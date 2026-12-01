@@ -319,10 +319,6 @@ export const validateTeamCompositionState = (
     return { valid: true };
   }
 
-  if (isDailyContext && teamPlayers.length < maxPlayersPerTeam) {
-    return { valid: true };
-  }
-
   if (teamPlayers.length > maxPlayersPerTeam) {
     return {
       valid: false,
@@ -332,6 +328,8 @@ export const validateTeamCompositionState = (
 
   const isFemaleTeam = championshipType === "feminin";
   const isParis = isParisChampionship(equipe);
+  const isIncompleteDaily =
+    isDailyContext && teamPlayers.length < maxPlayersPerTeam;
 
   // Pour le championnat de Paris : pas de limite sur les joueurs étrangers
   if (!isParis) {
@@ -356,13 +354,13 @@ export const validateTeamCompositionState = (
 
   const division = equipe.team.division || "";
   const teamNumber = extractTeamNumber(equipe.team.name);
-  
-  // Pour le championnat de Paris, la vérification du brûlage se fait via l'Article 12 (par groupe)
-  // Pour le championnat par équipes, on vérifie le brûlage général
+
+  // Brûlage championnat par équipes : aussi sur les compos incomplètes
+  // (Paris : Article 12 par groupe, uniquement équipe complète — voir plus bas)
   if (teamNumber > 0 && !isParis) {
     const phaseValue = selectedPhase ?? "aller";
-    
-    const burnedPlayer = teamPlayers.find((player) => {
+
+    const illegalBurnedPlayers = teamPlayers.filter((player) => {
       const burnedTeam = isFemaleTeam
         ? player.highestFeminineTeamNumberByPhase?.[phaseValue]
         : player.highestMasculineTeamNumberByPhase?.[phaseValue];
@@ -373,16 +371,28 @@ export const validateTeamCompositionState = (
       );
     });
 
-    if (burnedPlayer) {
-      const burnedTeamNumber = isFemaleTeam
-        ? burnedPlayer.highestFeminineTeamNumberByPhase?.[phaseValue]
-        : burnedPlayer.highestMasculineTeamNumberByPhase?.[phaseValue];
+    if (illegalBurnedPlayers.length > 0) {
+      const details = illegalBurnedPlayers
+        .map((player) => {
+          const burnedTeamNumber = isFemaleTeam
+            ? player.highestFeminineTeamNumberByPhase?.[phaseValue]
+            : player.highestMasculineTeamNumberByPhase?.[phaseValue];
+          return `${player.firstName} ${player.name} (autorisé éq. ${burnedTeamNumber ?? "?"})`;
+        })
+        .join(", ");
+      const verb =
+        illegalBurnedPlayers.length > 1 ? "sont brûlés(es)" : "est brûlé(e)";
       return {
         valid: false,
-        reason: `${burnedPlayer.firstName} ${burnedPlayer.name} est brûlé(e) : équipe autorisée ${burnedTeamNumber ?? "?"}, équipe actuelle ${teamNumber}`,
-        offendingPlayerIds: [burnedPlayer.id],
+        reason: `${details} ${verb} : équipe actuelle ${teamNumber}`,
+        offendingPlayerIds: illegalBurnedPlayers.map((player) => player.id),
       };
     }
+  }
+
+  // Points FFTT / Article 8-12 Paris / J2 : uniquement une fois l'équipe complète
+  if (isIncompleteDaily) {
+    return { valid: true };
   }
 
   // Pour le championnat de Paris : pas de points minimum
