@@ -44,11 +44,13 @@ function BurnoutCell({
   matchesByTeam,
   phaseLabel,
   color,
+  ruleHint,
 }: {
   burnedTeam: number | undefined;
   matchesByTeam: Record<string, number> | undefined;
   phaseLabel: string;
   color: "warning" | "secondary";
+  ruleHint: string;
 }) {
   const hasData =
     burnedTeam !== undefined ||
@@ -72,7 +74,7 @@ function BurnoutCell({
                 Brule dans l&apos;equipe {burnedTeam} ({phaseLabel})
               </Typography>
               <Typography variant="caption" sx={{ display: "block", mb: 1 }}>
-                Ne peut pas jouer dans les equipes inferieures
+                {ruleHint}
               </Typography>
             </>
           ) : null}
@@ -260,6 +262,7 @@ export function PlayersActiveTable({
                   matchesByTeam={player.masculineMatchesByTeamByPhase?.[currentPhase]}
                   phaseLabel={`Masculin - Phase ${currentPhase}`}
                   color="warning"
+                  ruleHint="France : ne peut pas jouer dans une equipe de numero superieur (regle du 2e match)."
                 />
               </TableCell>
               <TableCell>
@@ -268,6 +271,7 @@ export function PlayersActiveTable({
                   matchesByTeam={player.feminineMatchesByTeamByPhase?.[currentPhase]}
                   phaseLabel={`Feminin - Phase ${currentPhase}`}
                   color="secondary"
+                  ruleHint="France : ne peut pas jouer dans une equipe de numero superieur (regle du 2e match)."
                 />
               </TableCell>
               <TableCell>
@@ -276,6 +280,7 @@ export function PlayersActiveTable({
                   matchesByTeam={player.matchesByTeamByPhaseParis?.[currentPhase]}
                   phaseLabel={`Paris - Phase ${currentPhase}`}
                   color="secondary"
+                  ruleHint="Paris (Art. 12) : brule apres 3 matchs dans une equipe de numero inferieur."
                 />
               </TableCell>
               <TableCell>
