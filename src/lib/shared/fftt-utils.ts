@@ -82,12 +82,12 @@ export const isFemaleTeam = (
   idEpreuve?: number
 ): boolean => {
   // Vérifier d'abord l'ID d'épreuve (le plus fiable)
-  // 15955 = Championnat de France par Equipes Féminin
-  if (idEpreuve === 15955) {
+  // 15955 / 18369 = Championnat de France par Equipes Féminin
+  if (idEpreuve === 15955 || idEpreuve === 18369) {
     return true;
   }
-  // 15954 = Championnat de France par Equipes Masculin (probablement)
-  if (idEpreuve === 15954) {
+  // 15954 / 18368 = Championnat de France par Equipes Masculin
+  if (idEpreuve === 15954 || idEpreuve === 18368) {
     return false;
   }
 

@@ -17,12 +17,16 @@ import {
   extractClubIdFromLien,
 } from "./team-matches-sync-enrichment";
 import { recalculateJourneesByDate } from "./team-matches-sync-journee";
-import {
-  isParisChampionshipIdEpreuve,
-  isTrackedClubChampionshipEpreuve,
-} from "./epreuve-utils";
+import { isTrackedClubChampionshipEpreuve } from "./epreuve-utils";
 import { saveMatchesToTeamSubcollections } from "./team-matches-sync-save";
 import { listLicensedSqyPlayersInMatch } from "./match-composition-utils";
+import {
+  accumulateEquipesMatchCountsByGender,
+  accumulatePlayedMatchCounts,
+  computeBurnedTeamFromCounts,
+  partitionMatchesByChampionship,
+  type MatchCountByPlayerPhaseTeam,
+} from "./team-matches-burnout-partition";
 import { readPublishedSeasonLabel } from "@/lib/championship/season-label";
 import { listChampionshipPlayers } from "@/lib/championship/store";
 import { rosterDocIdsWithSeasonalMatchStats } from "@/lib/championship/roster-match-stats";
@@ -468,14 +472,11 @@ export class TeamMatchesSyncService {
             matches.map((match) => enrichSQYPlayersFromClub(match, db))
           );
 
-      // Séparer les matchs du championnat par équipes et du championnat de Paris
-      // (IDs FFTT Paris varient par saison ; ne pas hardcoder 15980 seul).
-      const matchesChampionnatEquipes = enrichedMatches.filter(
-        (match) => !isParisChampionshipIdEpreuve(match.idEpreuve)
-      );
-      const matchesChampionnatParis = enrichedMatches.filter((match) =>
-        isParisChampionshipIdEpreuve(match.idEpreuve)
-      );
+      // Séparer Paris / France via idEpreuve + libellé (pas seulement la whitelist d'IDs).
+      const {
+        equipes: matchesChampionnatEquipes,
+        paris: matchesChampionnatParis,
+      } = partitionMatchesByChampionship(enrichedMatches);
 
       console.log(
         `📊 ${matchesChampionnatEquipes.length} matchs championnat par équipes, ${matchesChampionnatParis.length} matchs championnat de Paris`
@@ -557,181 +558,55 @@ export class TeamMatchesSyncService {
         `📊 ${participatingPlayers.size} joueurs participants championnat par équipes, ${participatingPlayersParis.size} joueurs participants championnat de Paris`
       );
 
-      // Calculer les équipes de brûlage séparément pour masculin et féminin
+      // Calculer les équipes de brûlage séparément (France M/F + Paris mixte)
       console.log("🔄 Calcul des équipes de brûlage...");
 
-      // Structures séparées pour masculin et féminin (championnat par équipes): Map<licence, Map<phase, Map<teamNumber, count>>>
-      const matchCountByPlayerPhaseTeamMasculin = new Map<
-        string,
-        Map<string, Map<number, number>>
-      >();
-      const matchCountByPlayerPhaseTeamFeminin = new Map<
-        string,
-        Map<string, Map<number, number>>
-      >();
+      const {
+        masculin: matchCountByPlayerPhaseTeamMasculin,
+        feminin: matchCountByPlayerPhaseTeamFeminin,
+      } = accumulateEquipesMatchCountsByGender(
+        matchesChampionnatEquipes,
+        listLicensedSqyPlayersInMatch
+      );
+      const matchCountByPlayerPhaseTeamParis = accumulatePlayedMatchCounts(
+        matchesChampionnatParis,
+        listLicensedSqyPlayersInMatch
+      );
 
-      // Structure unifiée pour le championnat de Paris (mixte): Map<licence, Map<phase, Map<teamNumber, count>>>
-      const matchCountByPlayerPhaseTeamParis = new Map<
-        string,
-        Map<string, Map<number, number>>
-      >();
-
-      // Compter les matchs par joueur, phase et équipe pour le championnat par équipes (séparer masculin et féminin)
-      for (const match of matchesChampionnatEquipes) {
-        const isFeminin = match.isFemale;
-        // if (isFeminin) {
-        //   debugCountFeminin++;
-        // } else {
-        //   debugCountMasculin++;
-        // }
-        const matchCountMap = isFeminin
-          ? matchCountByPlayerPhaseTeamFeminin
-          : matchCountByPlayerPhaseTeamMasculin;
-
-        // Vérifier que le match est réellement joué
-        let matchIsPlayed = false;
-        if (match.score) {
-          const scoreParts = match.score.split("-");
-          if (scoreParts.length === 2) {
-            const scoreA = parseInt(scoreParts[0], 10);
-            const scoreB = parseInt(scoreParts[1], 10);
-            matchIsPlayed = scoreA > 0 || scoreB > 0;
-          }
-        }
-
-        if (!matchIsPlayed) {
-          continue;
-        }
-
-        const phase = match.phase || "aller";
-        const teamNumber = match.teamNumber;
-
-        for (const joueur of listLicensedSqyPlayersInMatch(match)) {
-          const playerLicence = joueur.licence?.trim();
-          if (!playerLicence) {
-            continue;
-          }
-
-          if (!matchCountMap.has(playerLicence)) {
-            matchCountMap.set(playerLicence, new Map());
-          }
-
-          const phaseMap = matchCountMap.get(playerLicence)!;
-          if (!phaseMap.has(phase)) {
-            phaseMap.set(phase, new Map());
-          }
-
-          const teamMap = phaseMap.get(phase)!;
-          if (!teamMap.has(teamNumber)) {
-            teamMap.set(teamNumber, 0);
-          }
-
-          const currentCount = teamMap.get(teamNumber)!;
-          teamMap.set(teamNumber, currentCount + 1);
-        }
-      }
-
-      // Fonction helper pour calculer le brûlage pour un type d'équipe (masculin ou féminin)
       const calculateBurnoutForTeamType = (
-        matchCountByPlayerPhaseTeam: Map<
-          string,
-          Map<string, Map<number, number>>
-        >,
+        matchCountByPlayerPhaseTeam: MatchCountByPlayerPhaseTeam,
         typeName: string,
         isParisChampionship = false
       ): {
-        highestBurnedTeamByPlayerByPhase: Map<string, Map<string, number>>; // licence -> phase -> teamNumber
-        matchesByTeamByPlayerByPhase: Map<
-          string,
-          Map<string, Map<number, number>>
-        >; // licence -> phase -> teamNumber -> count
+        highestBurnedTeamByPlayerByPhase: Map<string, Map<string, number>>;
+        matchesByTeamByPlayerByPhase: MatchCountByPlayerPhaseTeam;
       } => {
         const highestBurnedTeamByPlayerByPhase = new Map<
           string,
           Map<string, number>
         >();
-        const matchesByTeamByPlayerByPhase = new Map<
-          string,
-          Map<string, Map<number, number>>
-        >();
+        const matchesByTeamByPlayerByPhase: MatchCountByPlayerPhaseTeam =
+          new Map();
 
         for (const [playerLicence, phaseMap] of matchCountByPlayerPhaseTeam) {
           const playerBurnoutByPhase = new Map<string, number>();
           const playerMatchesByPhase = new Map<string, Map<number, number>>();
 
-          // Calculer le brûlage pour chaque phase séparément
           for (const [phase, teamMap] of phaseMap) {
-            // Calculer le total de matchs pour cette phase uniquement
-            // let totalMatchesInPhase = 0;
-            const matchesByTeamInPhase = new Map<number, number>();
-
-            for (const [teamNumber, matchCount] of teamMap) {
-              // totalMatchesInPhase += matchCount;
-              matchesByTeamInPhase.set(teamNumber, matchCount);
-            }
-
-            // Stocker les matchs par équipe pour cette phase
+            const matchesByTeamInPhase = new Map<number, number>(teamMap);
             if (matchesByTeamInPhase.size > 0) {
               playerMatchesByPhase.set(phase, matchesByTeamInPhase);
             }
 
-            // Déterminer l'équipe de brûlage pour cette phase
-            let highestBurnedTeamInPhase: number | null = null;
-
-            if (isParisChampionship) {
-              // Règle Article 12 du championnat de Paris :
-              // Un joueur est brûlé s'il a joué 3 fois ou plus dans UNE équipe de numéro inférieur
-              // On cherche la plus basse équipe (numéro le plus élevé) où il est brûlé
-              const teamNumbers = Array.from(matchesByTeamInPhase.keys()).sort((a, b) => a - b);
-              
-              for (let i = 0; i < teamNumbers.length; i++) {
-                const currentTeamNumber = teamNumbers[i];
-                
-                // Vérifier s'il y a une équipe de numéro inférieur où le joueur a joué 3 fois ou plus
-                for (let j = 0; j < i; j++) {
-                  const lowerTeamNumber = teamNumbers[j];
-                  const matchCountInLowerTeam = matchesByTeamInPhase.get(lowerTeamNumber) || 0;
-                  
-                  // Si le joueur a 3 matchs ou plus dans cette équipe inférieure, il est brûlé dans l'équipe actuelle
-                  if (matchCountInLowerTeam >= 3) {
-                    highestBurnedTeamInPhase = currentTeamNumber;
-                    break; // Prendre la première équipe où il est brûlé (la plus basse)
-                  }
-                }
-                
-                if (highestBurnedTeamInPhase !== null) {
-                  break;
-                }
-              }
-            } else {
-              // Règle FFTT championnat par équipes : Un joueur est brûlé dans l'équipe où il a joué son 2ème match
-              // (en comptant tous les matchs dans l'ordre croissant des numéros d'équipe)
-              // Exemple : {1: 3, 2: 1} -> liste triée : [1, 1, 1, 2] -> 2ème match = équipe 1
-              // Créer une liste de tous les matchs triés par numéro d'équipe croissant
-              const allMatches: number[] = [];
-              for (const [teamNumber, matchCount] of matchesByTeamInPhase) {
-                // Ajouter le numéro d'équipe autant de fois qu'il y a de matchs
-                for (let i = 0; i < matchCount; i++) {
-                  allMatches.push(teamNumber);
-                }
-              }
-
-              // Trier par numéro d'équipe croissant
-              allMatches.sort((a, b) => a - b);
-
-              // Si le joueur a joué au moins 2 matchs, il est brûlé dans l'équipe du 2ème match
-              if (allMatches.length >= 2) {
-                highestBurnedTeamInPhase = allMatches[1]; // 2ème élément (index 1)
-              }
-            }
-
-            // Si le joueur est brûlé dans cette phase, enregistrer
-            if (highestBurnedTeamInPhase !== null) {
-              playerBurnoutByPhase.set(phase, highestBurnedTeamInPhase);
+            const burnedTeam = computeBurnedTeamFromCounts(
+              matchesByTeamInPhase,
+              { paris: isParisChampionship }
+            );
+            if (burnedTeam !== null) {
+              playerBurnoutByPhase.set(phase, burnedTeam);
             }
           }
 
-          // Stocker les résultats pour ce joueur
           if (playerBurnoutByPhase.size > 0) {
             highestBurnedTeamByPlayerByPhase.set(
               playerLicence,
@@ -745,12 +620,6 @@ export class TeamMatchesSyncService {
             );
           }
         }
-
-        // Compter le nombre total de joueurs brûlés (toutes phases confondues pour le log)
-        // let totalBurnedPlayers = 0;
-        // for (const phaseMap of highestBurnedTeamByPlayerByPhase.values()) {
-        //   totalBurnedPlayers += phaseMap.size;
-        // }
 
         console.log(
           `✅ ${highestBurnedTeamByPlayerByPhase.size} joueurs brûlés en ${typeName}`
