@@ -21,6 +21,6 @@
     "src/lib/openapi.ts": 561,
     "src/lib/services/firestore-player-service.ts": 543,
     "src/lib/shared/fftt-utils.ts": 755,
-    "src/lib/shared/team-matches-sync.ts": 1218
+    "src/lib/shared/team-matches-sync.ts": 915
   }
 }
