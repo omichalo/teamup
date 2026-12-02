@@ -2,6 +2,7 @@ import {
   calculateFutureBurnout,
   calculateFutureBurnoutParis,
   isMatchPlayed,
+  willBecomeBurnedAfterMatch,
 } from "@/lib/compositions/validators";
 import type { Match } from "@/types";
 
@@ -15,6 +16,15 @@ describe("validators helpers", () => {
     it("returns the second team number when player becomes burned", () => {
       const result = calculateFutureBurnout({ 4: 1, 6: 1 }, 4, "masculin");
       expect(result).toBe(4);
+    });
+  });
+
+  describe("willBecomeBurnedAfterMatch", () => {
+    it("hides the future chip once the player is already burned", () => {
+      expect(willBecomeBurnedAfterMatch(18, 9)).toBe(false);
+      expect(willBecomeBurnedAfterMatch(null, 9)).toBe(true);
+      expect(willBecomeBurnedAfterMatch(undefined, 9)).toBe(true);
+      expect(willBecomeBurnedAfterMatch(null, null)).toBe(false);
     });
   });
 

@@ -29,6 +29,20 @@ export const calculateFutureBurnout = (
   return allMatches.length >= 2 ? allMatches[1] : null;
 };
 
+/**
+ * Chip / warning « Sera brûlé » : uniquement si le joueur n'est pas encore brûlé.
+ * Sinon le recalcul futur peut contredire le brûlage stocké (ex. compteurs pollués).
+ */
+export function willBecomeBurnedAfterMatch(
+  burnedTeam: number | null | undefined,
+  futureBurnedTeam: number | null
+): boolean {
+  if (futureBurnedTeam == null) {
+    return false;
+  }
+  return burnedTeam == null;
+}
+
 export const calculateFutureBurnoutParis = (
   matchesByTeamByPhase: MatchesByTeamByPhase,
   targetTeamNumber: number,
