@@ -19,7 +19,12 @@ import { PreviousMatchesOpponents } from "@/components/compositions/PreviousMatc
 import { TeamCompositionHistoryPopover } from "@/components/teams/TeamCompositionHistoryPopover";
 import { DiscordMatchMessageCard } from "@/components/compositions/DiscordMatchMessageCard";
 import { EpreuveType, isParisEpreuve } from "@/lib/shared/epreuve-utils";
-import { calculateFutureBurnout, extractTeamNumber, isMatchPlayed } from "@/lib/compositions/validators";
+import {
+  calculateFutureBurnout,
+  extractTeamNumber,
+  isMatchPlayed,
+  willBecomeBurnedAfterMatch,
+} from "@/lib/compositions/validators";
 import { getPlayersFromMatch } from "@/lib/compositions/validators/team-utils";
 import type { MentionAnchorState } from "@/lib/compositions/mention-autocomplete";
 import type { MentionableMember } from "@/components/compositions/MentionSuggestions";
@@ -196,9 +201,7 @@ export function TeamCompositionRow({
       championshipType === "masculin" && teamNumber > 0
         ? calculateFutureBurnout(matchesByTeamByPhase, teamNumber, championshipType)
         : null;
-    const willBeBurned =
-      futureBurnedTeam !== null &&
-      (burnedTeam === null || burnedTeam === undefined || futureBurnedTeam !== burnedTeam);
+    const willBeBurned = willBecomeBurnedAfterMatch(burnedTeam, futureBurnedTeam);
     const availability = teamAvailabilityMap[player.id];
     const isPlayerAvailable = availability?.available === true;
     const showUnavailableIndicator = !isPlayerAvailable;

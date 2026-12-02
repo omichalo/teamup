@@ -20,6 +20,7 @@ import {
 import {
   calculateFutureBurnout,
   calculateFutureBurnoutParis,
+  willBecomeBurnedAfterMatch,
 } from "@/lib/compositions/validators/burnout-utils";
 import {
   validateParisBurnoutByGroup,
@@ -46,7 +47,11 @@ export {
   isParisChampionship,
   getParisTeamStructure,
 } from "@/lib/compositions/validators/team-utils";
-export { calculateFutureBurnout, calculateFutureBurnoutParis } from "@/lib/compositions/validators/burnout-utils";
+export {
+  calculateFutureBurnout,
+  calculateFutureBurnoutParis,
+  willBecomeBurnedAfterMatch,
+} from "@/lib/compositions/validators/burnout-utils";
 export { validateParisGroupPointsOrder, isPlayerBurnedParis, validateParisBurnoutByGroup } from "@/lib/compositions/validators/paris-rules";
 
 
@@ -165,12 +170,7 @@ export const canAssignPlayerToTeam = (
     ? calculateFutureBurnoutParis(matchesByTeamByPhase, teamNumber, championshipType)
     : calculateFutureBurnout(matchesByTeamByPhase, teamNumber, championshipType);
   
-  // Le joueur sera brûlé si :
-  // 1. Le brûlage futur est différent du brûlage actuel (changement d'équipe brûlée)
-  // 2. OU le joueur devient brûlé alors qu'il ne l'était pas (actuel = null/undefined, futur ≠ null)
-  const willBeBurned = 
-    futureBurnedTeam !== null && 
-    (burnedTeam === null || burnedTeam === undefined || futureBurnedTeam !== burnedTeam);
+  const willBeBurned = willBecomeBurnedAfterMatch(burnedTeam, futureBurnedTeam);
 
   if (!isFemaleTeam) {
     const femalePlayersCount = simulatedTeamPlayers.filter(
