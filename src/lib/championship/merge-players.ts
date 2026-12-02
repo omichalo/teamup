@@ -6,6 +6,7 @@ import type {
   ChampionshipPlayerRecord,
   LicensePresence,
 } from "./records";
+import { SEASONAL_MATCH_STAT_KEYS } from "./roster-match-stats";
 import type { Player } from "@/types/team-management";
 
 export type { ChampionshipAlertCode };
@@ -17,17 +18,6 @@ export type ChampionshipRosterView = ChampionshipPlayerRecord & {
 };
 
 const EMPTY_TEAMS = { masculine: [] as string[], feminine: [] as string[] };
-
-const SEASONAL_MATCH_STAT_KEYS = [
-  "hasPlayedAtLeastOneMatch",
-  "hasPlayedAtLeastOneMatchParis",
-  "highestMasculineTeamNumberByPhase",
-  "highestFeminineTeamNumberByPhase",
-  "highestTeamNumberByPhaseParis",
-  "masculineMatchesByTeamByPhase",
-  "feminineMatchesByTeamByPhase",
-  "matchesByTeamByPhaseParis",
-] as const;
 
 function withoutSeasonalMatchStats(player: Player): Player {
   const rest: Record<string, unknown> = { ...player };

@@ -2,6 +2,10 @@ import {
   classifyClubChampionshipEpreuve,
   type EpreuveType,
 } from "@/lib/shared/epreuve-utils";
+import {
+  filterToCurrentEpreuveGeneration,
+  resolveEpreuveGenerationState,
+} from "@/lib/shared/epreuve-generation";
 import type { MatchData } from "@/lib/shared/team-matches-sync-types";
 
 /** licence → phase → teamNumber → count */
@@ -32,13 +36,26 @@ export function isMatchScorePlayed(score: string | undefined): boolean {
   return scoreA > 0 || scoreB > 0;
 }
 
+/** Ne garde que la génération d'épreuve courante (ex. drop 15954 si 18368 présent). */
+export function filterMatchesToCurrentEpreuveGeneration(
+  matches: MatchData[]
+): MatchData[] {
+  return filterToCurrentEpreuveGeneration(matches, (match) =>
+    resolveEpreuveGenerationState({
+      idEpreuve: match.idEpreuve,
+      epreuve: match.epreuve,
+      libelleEpreuve: match.epreuve,
+    })
+  );
+}
+
 export function partitionMatchesByChampionship(matches: MatchData[]): {
   equipes: MatchData[];
   paris: MatchData[];
 } {
   const equipes: MatchData[] = [];
   const paris: MatchData[] = [];
-  for (const match of matches) {
+  for (const match of filterMatchesToCurrentEpreuveGeneration(matches)) {
     const kind = classifyMatchChampionship(match);
     if (kind === "championnat_paris") {
       paris.push(match);

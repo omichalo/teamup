@@ -7,6 +7,7 @@ import {
   playerNameKey,
 } from "./team-matches-roster-utils";
 import { markMatchesListedInFftt } from "./mark-matches-listed-in-fftt";
+import { deleteMatchesOutsideTeamEpreuveGeneration } from "./purge-stale-team-matches";
 
 type SyncPlayer = NonNullable<MatchData["joueursSQY"]>[number];
 type ResultPlayer = { nom: string; prenom: string; points?: number };
@@ -444,6 +445,19 @@ export async function saveMatchesToTeamSubcollections(
         .map((match) => (typeof match.id === "string" ? match.id.trim() : ""))
         .filter((id) => id.length > 0);
       await markMatchesListedInFftt(db, teamId, listedIds);
+      const teamIdEpreuve = teamMatches.find(
+        (match) => match.idEpreuve != null
+      )?.idEpreuve;
+      const purged = await deleteMatchesOutsideTeamEpreuveGeneration(
+        db,
+        teamId,
+        teamIdEpreuve
+      );
+      if (purged > 0) {
+        console.log(
+          `🧹 ${purged} match(s) hors génération purgés sous ${teamId}`
+        );
+      }
     }
 
     console.log(
