@@ -24,7 +24,11 @@ export async function mergeLoadedPlayersWithRoster(
     const { roster } = await fetchChampionshipRoster();
     return mergePlayersWithChampionshipRoster(players, roster);
   } catch {
-    return players.filter((player) => !isOtherClubMirrorPlayer(player));
+    // Jamais réutiliser le brûlage / stats saison du miroir `players` (souvent N-1).
+    return mergePlayersWithChampionshipRoster(
+      players.filter((player) => !isOtherClubMirrorPlayer(player)),
+      []
+    );
   }
 }
 
