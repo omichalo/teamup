@@ -9,6 +9,22 @@ import {
 } from "./epreuve-utils";
 
 describe("classifyClubChampionshipEpreuve", () => {
+  it("coerces string FFTT ids and prefers Paris label on id/label conflict", () => {
+    expect(
+      classifyClubChampionshipEpreuve({
+        idEpreuve: "18394",
+        libelleEpreuve: "L08_Championnat de Paris IDF",
+      })
+    ).toBe("championnat_paris");
+    expect(
+      classifyClubChampionshipEpreuve({
+        idEpreuve: 18368,
+        libelleEpreuve: "L08_Championnat de Paris IDF",
+      })
+    ).toBe("championnat_paris");
+    expect(isParisChampionshipIdEpreuve("18394")).toBe(true);
+  });
+
   it("keeps previous-season numeric IDs", () => {
     expect(classifyClubChampionshipEpreuve({ idEpreuve: 15954 })).toBe(
       "championnat_equipes"

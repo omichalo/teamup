@@ -7,6 +7,7 @@ import {
   FFTTDetailsRencontre,
 } from "./fftt-types";
 import { Player } from "@/types/team-management";
+import { coerceEpreuveId } from "./epreuve-utils";
 
 let xml2jsPatched = false;
 
@@ -502,7 +503,12 @@ export const createBaseMatch = (
     isFemale,
     division: equipe.division,
     epreuve: equipe.libelleEpreuve,
-    idEpreuve: equipe.idEpreuve,
+    ...((): { idEpreuve?: number } => {
+      const idEpreuve = coerceEpreuveId(
+        equipe.idEpreuve as number | string | null | undefined
+      );
+      return idEpreuve != null ? { idEpreuve } : {};
+    })(),
     ...(scoreA !== null && scoreB !== null
       ? { score: `${scoreA}-${scoreB}` }
       : {}),

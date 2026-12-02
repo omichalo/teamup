@@ -3,10 +3,22 @@
 export type EpreuveType = "championnat_equipes" | "championnat_paris";
 
 export type FfttEpreuveRef = {
-  idEpreuve?: number | null | undefined;
+  idEpreuve?: number | string | null | undefined;
   libelleEpreuve?: string | null | undefined;
   epreuve?: string | null | undefined;
 };
+
+/** Normalise les id FFTT parfois renvoyés en string par l'API / Firestore. */
+export function coerceEpreuveId(
+  idEpreuve: number | string | null | undefined
+): number | null {
+  if (idEpreuve == null || idEpreuve === "") {
+    return null;
+  }
+  const value =
+    typeof idEpreuve === "number" ? idEpreuve : Number(String(idEpreuve).trim());
+  return Number.isFinite(value) ? value : null;
+}
 
 // IDs FFTT connus (saisons passées + courante). Ils changent chaque année :
 // le libellé reste la source de vérité pour la synchro.
@@ -35,9 +47,10 @@ const KNOWN_PARIS_EPREUVE_IDS: ReadonlySet<number> = new Set([
  * True si l’id FFTT (ou le marqueur doc `_15980`) désigne le championnat de Paris.
  */
 export function isParisChampionshipIdEpreuve(
-  idEpreuve: number | null | undefined
+  idEpreuve: number | string | null | undefined
 ): boolean {
-  return idEpreuve != null && KNOWN_PARIS_EPREUVE_IDS.has(idEpreuve);
+  const id = coerceEpreuveId(idEpreuve);
+  return id != null && KNOWN_PARIS_EPREUVE_IDS.has(id);
 }
 
 function normalizeEpreuveLabel(value: string): string {
@@ -78,14 +91,22 @@ function classifyFromLabel(label: string): EpreuveType | null {
 export function classifyClubChampionshipEpreuve(
   params: FfttEpreuveRef
 ): EpreuveType | null {
-  const idEpreuve = params.idEpreuve ?? null;
+  const idEpreuve = coerceEpreuveId(params.idEpreuve);
+  const fromLabel = classifyFromLabel(epreuveLabelOf(params));
+
+  let fromId: EpreuveType | null = null;
   if (idEpreuve != null && KNOWN_FRANCE_TEAM_EPREUVE_IDS.has(idEpreuve)) {
-    return "championnat_equipes";
+    fromId = "championnat_equipes";
+  } else if (idEpreuve != null && KNOWN_PARIS_EPREUVE_IDS.has(idEpreuve)) {
+    fromId = "championnat_paris";
   }
-  if (idEpreuve != null && KNOWN_PARIS_EPREUVE_IDS.has(idEpreuve)) {
+
+  // Conflit id/libellé : prioriser Paris pour ne pas polluer le brûlage France.
+  if (fromLabel === "championnat_paris" && fromId === "championnat_equipes") {
     return "championnat_paris";
   }
-  return classifyFromLabel(epreuveLabelOf(params));
+
+  return fromId ?? fromLabel;
 }
 
 export function isTrackedClubChampionshipEpreuve(params: FfttEpreuveRef): boolean {
