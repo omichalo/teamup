@@ -3,6 +3,7 @@ import {
   accumulatePlayedMatchCounts,
   classifyMatchChampionship,
   computeBurnedTeamFromCounts,
+  filterMatchesToCurrentEpreuveGeneration,
   partitionMatchesByChampionship,
 } from "./team-matches-burnout-partition";
 import type { MatchData } from "./team-matches-sync-types";
@@ -136,5 +137,181 @@ describe("team-matches-burnout-partition", () => {
         { paris: true }
       )
     ).toBe(2);
+  });
+
+  it("drops N-1 France/Paris matches when current generation is present", () => {
+    const matches = [
+      match({
+        id: "old-fr",
+        teamNumber: 18,
+        idEpreuve: 15954,
+        score: "14-10",
+      }),
+      match({
+        id: "new-fr",
+        teamNumber: 19,
+        idEpreuve: 18368,
+        score: "16-12",
+      }),
+      match({
+        id: "old-paris",
+        teamNumber: 2,
+        idEpreuve: 15980,
+        epreuve: "L08_Championnat de Paris IDF",
+        score: "90-70",
+      }),
+      match({
+        id: "new-paris",
+        teamNumber: 2,
+        idEpreuve: 18394,
+        epreuve: "L08_Championnat de Paris IDF",
+        score: "92-70",
+      }),
+    ];
+    const filtered = filterMatchesToCurrentEpreuveGeneration(matches);
+    expect(filtered.map((m) => m.id).sort()).toEqual(["new-fr", "new-paris"]);
+    const { equipes, paris } = partitionMatchesByChampionship(matches);
+    expect(equipes.map((m) => m.id)).toEqual(["new-fr"]);
+    expect(paris.map((m) => m.id)).toEqual(["new-paris"]);
+  });
+
+  it("computes Beaujard-like France burn without Paris team 2 pollution", () => {
+    const licence = "7828116";
+    const matches = [
+      match({
+        id: "t10",
+        teamNumber: 10,
+        idEpreuve: 18368,
+        score: "26-16",
+      }),
+      match({
+        id: "t19",
+        teamNumber: 19,
+        idEpreuve: 18368,
+        score: "24-18",
+      }),
+      match({
+        id: "t24a",
+        teamNumber: 24,
+        idEpreuve: 18368,
+        score: "26-16",
+      }),
+      match({
+        id: "t24b",
+        teamNumber: 24,
+        idEpreuve: 18368,
+        score: "17-25",
+      }),
+      match({
+        id: "t24c",
+        teamNumber: 24,
+        idEpreuve: 18368,
+        score: "21-21",
+      }),
+      match({
+        id: "paris2",
+        teamNumber: 2,
+        idEpreuve: 18394,
+        epreuve: "L08_Championnat de Paris IDF",
+        score: "92-70",
+      }),
+      match({
+        id: "old18",
+        teamNumber: 18,
+        idEpreuve: 15954,
+        score: "20-22",
+      }),
+    ];
+    const { equipes, paris } = partitionMatchesByChampionship(matches);
+    expect(equipes).toHaveLength(5);
+    expect(paris).toHaveLength(1);
+
+    const { masculin } = accumulateEquipesMatchCountsByGender(
+      equipes,
+      listPlayers(licence)
+    );
+    const aller = masculin.get(licence)!.get("aller")!;
+    expect(aller).toEqual(
+      new Map([
+        [10, 1],
+        [19, 1],
+        [24, 3],
+      ])
+    );
+    expect(
+      computeBurnedTeamFromCounts(aller, { paris: false })
+    ).toBe(19);
+  });
+
+  it("computes BUI-like France burn without Paris team 3 pollution", () => {
+    const licence = "7894577";
+    const matches = [
+      match({
+        id: "paris3",
+        teamNumber: 3,
+        idEpreuve: 18394,
+        epreuve: "L08_Championnat de Paris IDF",
+        score: "14-49",
+      }),
+      match({
+        id: "t11",
+        teamNumber: 11,
+        idEpreuve: 18368,
+        score: "16-26",
+      }),
+      match({
+        id: "t17",
+        teamNumber: 17,
+        idEpreuve: 18368,
+        score: "24-18",
+      }),
+      match({
+        id: "t19a",
+        teamNumber: 19,
+        idEpreuve: 18368,
+        score: "19-23",
+      }),
+      match({
+        id: "t19b",
+        teamNumber: 19,
+        idEpreuve: 18368,
+        score: "23-19",
+      }),
+      match({
+        id: "t23",
+        teamNumber: 23,
+        idEpreuve: 18368,
+        score: "22-20",
+      }),
+    ];
+    const { equipes, paris } = partitionMatchesByChampionship(matches);
+    expect(equipes).toHaveLength(5);
+    expect(paris).toHaveLength(1);
+
+    const { masculin } = accumulateEquipesMatchCountsByGender(
+      equipes,
+      listPlayers(licence)
+    );
+    const parisCounts = accumulatePlayedMatchCounts(
+      paris,
+      listPlayers(licence)
+    );
+    const aller = masculin.get(licence)!.get("aller")!;
+    expect(aller).toEqual(
+      new Map([
+        [11, 1],
+        [17, 1],
+        [19, 2],
+        [23, 1],
+      ])
+    );
+    expect(parisCounts.get(licence)?.get("aller")).toEqual(new Map([[3, 1]]));
+    // Sans pollution Paris 3 : [11,17,19,19,23] → 2e match = 17 (pas 11)
+    expect(computeBurnedTeamFromCounts(aller, { paris: false })).toBe(17);
+    expect(
+      computeBurnedTeamFromCounts(parisCounts.get(licence)!.get("aller")!, {
+        paris: true,
+      })
+    ).toBeNull();
   });
 });

@@ -1,6 +1,6 @@
 import type { ChampionshipPlayerRecord } from "./records";
 
-const SEASONAL_MATCH_STAT_KEYS = [
+export const SEASONAL_MATCH_STAT_KEYS = [
   "hasPlayedAtLeastOneMatch",
   "hasPlayedAtLeastOneMatchParis",
   "highestMasculineTeamNumberByPhase",

@@ -8,6 +8,7 @@ import {
 import type { Firestore } from "firebase-admin/firestore";
 import { Timestamp } from "firebase-admin/firestore";
 import { markTeamsListedInFftt } from "./mark-teams-listed-in-fftt";
+import { filterTrackedClubEquipesToCurrentGeneration } from "./epreuve-generation";
 import { isTrackedClubChampionshipEpreuve } from "./epreuve-utils";
 import type { FFTTEquipe } from "./fftt-types";
 
@@ -97,15 +98,14 @@ export class TeamSyncService {
 
       console.log(`✅ ${equipes.length} équipes récupérées depuis l&apos;API FFTT`);
 
-      // Les IDs d'épreuve FFTT changent chaque saison : filtrer par ID connus + libellé.
-      const filteredEquipes = equipes.filter((equipe: FFTTEquipe) =>
-        isTrackedClubChampionshipEpreuve(equipe)
-      );
+      // IDs connus + libellé, puis génération d'épreuve courante uniquement.
+      const filteredEquipes =
+        filterTrackedClubEquipesToCurrentGeneration(equipes);
       const ignoredEquipes = equipes.filter(
         (equipe: FFTTEquipe) => !isTrackedClubChampionshipEpreuve(equipe)
       );
       console.log(
-        `Équipes filtrées (championnat France / Paris): ${filteredEquipes.length}`
+        `Équipes filtrées (génération courante France / Paris): ${filteredEquipes.length}`
       );
       if (ignoredEquipes.length > 0) {
         console.log(

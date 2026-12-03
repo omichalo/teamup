@@ -30,6 +30,17 @@ function remapMatchSyncUpdates(
   return omitUndefinedFields(next);
 }
 
+/**
+ * `set({ merge: true })` deep-merge les maps imbriquées : les anciennes clés
+ * d'équipes (ex. pollution Paris 2/3) survivraient. `mergeFields` remplace
+ * chaque champ top-level en entier.
+ */
+export function rosterSetOptions(payload: Record<string, unknown>): {
+  mergeFields: string[];
+} {
+  return { mergeFields: Object.keys(payload) };
+}
+
 export async function applyMatchSyncUpdatesToRoster(
   db: Firestore,
   seasonLabel: string,
@@ -39,9 +50,10 @@ export async function applyMatchSyncUpdatesToRoster(
   if (Object.keys(updates).length === 0) {
     return;
   }
+  const payload = remapMatchSyncUpdates(playerId, seasonLabel, updates);
   await championshipPlayersCollection(db, seasonLabel)
     .doc(playerId)
-    .set(remapMatchSyncUpdates(playerId, seasonLabel, updates), { merge: true });
+    .set(payload, rosterSetOptions(payload));
 }
 
 export async function loadChampionshipPlayersByIds(
@@ -79,10 +91,11 @@ export async function commitMatchSyncUpdatesToRoster(
     const batch = db.batch();
     const slice = playersToUpdate.slice(i, i + batchSize);
     for (const { playerId, updates } of slice) {
+      const payload = remapMatchSyncUpdates(playerId, seasonLabel, updates);
       batch.set(
         championshipPlayersCollection(db, seasonLabel).doc(playerId),
-        remapMatchSyncUpdates(playerId, seasonLabel, updates),
-        { merge: true }
+        payload,
+        rosterSetOptions(payload)
       );
       updated += 1;
     }

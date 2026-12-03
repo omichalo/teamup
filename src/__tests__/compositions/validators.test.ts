@@ -20,11 +20,26 @@ describe("validators helpers", () => {
   });
 
   describe("willBecomeBurnedAfterMatch", () => {
-    it("hides the future chip once the player is already burned", () => {
-      expect(willBecomeBurnedAfterMatch(18, 9)).toBe(false);
+    it("shows the chip for a first burnout or when the burned team changes", () => {
       expect(willBecomeBurnedAfterMatch(null, 9)).toBe(true);
       expect(willBecomeBurnedAfterMatch(undefined, 9)).toBe(true);
       expect(willBecomeBurnedAfterMatch(null, null)).toBe(false);
+      // Déjà brûlé au même niveau → pas de chip « Sera brûlé »
+      expect(willBecomeBurnedAfterMatch(18, 18)).toBe(false);
+      // BUI : brûlé 17, placé en 7 → futur 11
+      expect(willBecomeBurnedAfterMatch(17, 11)).toBe(true);
+    });
+  });
+
+  describe("calculateFutureBurnout BUI-like", () => {
+    it("returns team 11 when placing a multi-match player into team 7", () => {
+      expect(
+        calculateFutureBurnout(
+          { 11: 1, 17: 1, 19: 2, 23: 1 },
+          7,
+          "masculin"
+        )
+      ).toBe(11);
     });
   });
 

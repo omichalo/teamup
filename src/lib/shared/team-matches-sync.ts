@@ -17,7 +17,7 @@ import {
   extractClubIdFromLien,
 } from "./team-matches-sync-enrichment";
 import { recalculateJourneesByDate } from "./team-matches-sync-journee";
-import { isTrackedClubChampionshipEpreuve } from "./epreuve-utils";
+import { filterTrackedClubEquipesToCurrentGeneration } from "./epreuve-generation";
 import { saveMatchesToTeamSubcollections } from "./team-matches-sync-save";
 import { listLicensedSqyPlayersInMatch } from "./match-composition-utils";
 import {
@@ -250,9 +250,9 @@ export class TeamMatchesSyncService {
       // Récupérer les équipes du club
       const equipes = await this.ffttApi.getEquipesByClub(this.clubCode);
 
-      const filteredEquipes = equipes
-        .filter((equipe: FFTTEquipe) => isTrackedClubChampionshipEpreuve(equipe))
-        .map((equipe: FFTTEquipe) => {
+      const filteredEquipes = filterTrackedClubEquipesToCurrentGeneration(
+        equipes
+      ).map((equipe: FFTTEquipe) => {
           // S'assurer que isFemale est défini en utilisant toutes les informations disponibles
           return {
             ...equipe,
