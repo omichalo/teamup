@@ -55,6 +55,13 @@ export async function POST(req: Request) {
   }
 }
 
+const PUBLIC_IMAGE_UPLOAD_ERRORS = new Set([
+  "Type d'image non supporté",
+  "Image trop volumineuse",
+  "Stockage d'images non configuré côté serveur",
+  "Le bucket Storage n'existe pas. Activez Firebase Storage dans la console ou définissez FIREBASE_STORAGE_BUCKET.",
+]);
+
 function formatSuggestionImageUploadError(error: unknown): string {
   if (!(error instanceof Error)) {
     return "Impossible d'envoyer l'image";
@@ -64,15 +71,18 @@ function formatSuggestionImageUploadError(error: unknown): string {
     return "Stockage d'images non configuré côté serveur";
   }
 
-  if (error.message.includes("Le bucket Storage n'existe pas")) {
-    return error.message;
-  }
-
-  if (error.message.includes("bucket does not exist")) {
+  if (
+    error.message.includes("Le bucket Storage n'existe pas") ||
+    error.message.includes("bucket does not exist")
+  ) {
     return "Le bucket Storage n'existe pas. Activez Firebase Storage dans la console ou définissez FIREBASE_STORAGE_BUCKET.";
   }
 
-  return error.message || "Impossible d'envoyer l'image";
+  if (PUBLIC_IMAGE_UPLOAD_ERRORS.has(error.message)) {
+    return error.message;
+  }
+
+  return "Impossible d'envoyer l'image";
 }
 
 /** DELETE /api/club/suggestions/images — supprime des images orphelines du brouillon. */

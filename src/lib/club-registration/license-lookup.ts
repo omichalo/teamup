@@ -12,21 +12,10 @@ export type FFTTLicenseLookupPlayer = {
   pointsLicence?: number | null;
 };
 
+/** Résumé public : pas de nom ni d'identifiant de dossier. */
 export type RegistrationLicenseUsageSummary = {
-  blocking: Array<{
-    id: string;
-    firstName: string;
-    lastName: string;
-    displayName: string;
-    status: string;
-  }>;
-  warnings: Array<{
-    id: string;
-    firstName: string;
-    lastName: string;
-    displayName: string;
-    status: string;
-  }>;
+  blockingCount: number;
+  warningCount: number;
 };
 
 export type FFTTLicenseLookupResult =
@@ -38,6 +27,23 @@ export type FFTTLicenseLookupResult =
     }
   | { ok: true; found: false; licenseUsage?: RegistrationLicenseUsageSummary }
   | { ok: false; error: string };
+
+function readPublicLicenseUsage(
+  value: RegistrationLicenseUsageSummary | undefined
+): RegistrationLicenseUsageSummary | undefined {
+  if (!value || typeof value !== "object") {
+    return undefined;
+  }
+  const blockingCount =
+    typeof value.blockingCount === "number" && Number.isFinite(value.blockingCount)
+      ? value.blockingCount
+      : 0;
+  const warningCount =
+    typeof value.warningCount === "number" && Number.isFinite(value.warningCount)
+      ? value.warningCount
+      : 0;
+  return { blockingCount, warningCount };
+}
 
 export function normalizeFFTTLicenseInput(value: string): string {
   return value.replace(/\D/g, "").slice(0, 12);
@@ -91,7 +97,7 @@ export async function lookupFFTTLicense(
     licenseUsage?: RegistrationLicenseUsageSummary;
   };
 
-  const licenseUsage = body.licenseUsage;
+  const licenseUsage = readPublicLicenseUsage(body.licenseUsage);
 
   if (body.found && body.player) {
     return {
