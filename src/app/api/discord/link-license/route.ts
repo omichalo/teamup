@@ -8,6 +8,7 @@ import {
   getPlayerDocByLicence,
 } from "@/lib/players/resolve-player-doc";
 import { FieldValue } from "firebase-admin/firestore";
+import { secureEqualString } from "@/lib/auth/secure-compare";
 
 const DISCORD_LICENSE_CHANNEL_ID = process.env.DISCORD_LICENSE_CHANNEL_ID;
 const DISCORD_WEBHOOK_SECRET = process.env.DISCORD_WEBHOOK_SECRET;
@@ -41,7 +42,10 @@ export async function POST(req: Request) {
     }
 
     const authHeader = req.headers.get("authorization");
-    if (!authHeader || authHeader !== `Bearer ${DISCORD_WEBHOOK_SECRET}`) {
+    if (
+      !authHeader ||
+      !secureEqualString(authHeader, `Bearer ${DISCORD_WEBHOOK_SECRET}`)
+    ) {
       return jsonNoStore(
         { success: false, error: "Non autorisé" },
         { status: 401 }
@@ -70,7 +74,7 @@ export async function POST(req: Request) {
     
     // Vérifier que le message ne contient que des chiffres
     if (!/^\d+$/.test(trimmedContent)) {
-      console.log(`[Discord Link License] Message ignoré (contient autre chose que des chiffres): "${trimmedContent}"`);
+      console.log("[Discord Link License] Message ignoré (contenu non numérique)");
       return jsonNoStore({ success: true, message: "Message ignoré (doit contenir uniquement des chiffres)" });
     }
 
@@ -164,7 +168,6 @@ export async function POST(req: Request) {
       {
         success: false,
         error: "Erreur lors de l'association de la licence",
-        details: error instanceof Error ? error.message : "Unknown error",
       },
       { status: 500 }
     );

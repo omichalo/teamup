@@ -1,6 +1,22 @@
 import type { NextConfig } from "next";
 
+const securityHeaders = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  {
+    key: "Permissions-Policy",
+    value: "camera=(), microphone=(), geolocation=()",
+  },
+  { key: "X-DNS-Prefetch-Control", value: "off" },
+  {
+    key: "Strict-Transport-Security",
+    value: "max-age=15552000; includeSubDomains",
+  },
+];
+
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   typescript: {
     ignoreBuildErrors: false,
   },
@@ -52,6 +68,14 @@ const nextConfig: NextConfig = {
   productionBrowserSourceMaps: false,
   // Les variables NEXT_PUBLIC_* sont injectées par Next.js depuis `process.env` au build
   // (.env.local, CI, apphosting.yaml). Ne pas dupliquer de valeurs par défaut ici (voir Epic E).
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: securityHeaders,
+      },
+    ];
+  },
 };
 
 export default nextConfig;

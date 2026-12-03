@@ -3,10 +3,10 @@ import { adminAuth } from "@/lib/firebase-admin";
 import { buildVerificationEmail } from "@/lib/email/auth-emails";
 import { getSqyPingLogoAttachment } from "@/lib/email/logo-attachment";
 import { sendMail } from "@/lib/mailer";
-import { getFirebaseErrorMessage } from "@/lib/firebase-error-utils";
 import { validateOrigin } from "@/lib/auth/csrf-utils";
 import {
   authEmailRateLimitExceededMessage,
+  checkAuthEmailIpRateLimit,
   checkAuthEmailRateLimit,
 } from "@/lib/auth/auth-email-rate-limit";
 import {
@@ -40,6 +40,28 @@ export async function POST(req: Request) {
       );
     }
 
+    const ipLimit = checkAuthEmailIpRateLimit("verification", req);
+    if (!ipLimit.allowed) {
+      return jsonNoStore(
+        {
+          error: "Trop de requêtes",
+          message: authEmailRateLimitExceededMessage(ipLimit.resetAt),
+        },
+        { status: 429 }
+      );
+    }
+
+    const rateLimitResult = checkAuthEmailRateLimit("verification", email);
+    if (!rateLimitResult.allowed) {
+      return jsonNoStore(
+        {
+          error: "Trop de requêtes",
+          message: authEmailRateLimitExceededMessage(rateLimitResult.resetAt),
+        },
+        { status: 429 }
+      );
+    }
+
     const origin = resolveAppOrigin(req);
     const redirectUrl = `${origin}/auth/verify-email`;
 
@@ -63,26 +85,12 @@ export async function POST(req: Request) {
       await adminAuth.getUserByEmail(email);
     } catch (error) {
       if (isFirebaseUserNotFoundError(error)) {
-        return jsonNoStore(
-          { error: "Utilisateur non trouvé", message: "Aucun compte n'est associé à cet email" },
-          { status: 404 }
-        );
+        return jsonNoStore({ ok: true });
       }
       console.error("[send-verification] Erreur lookup utilisateur:", error);
       return jsonNoStore(
         { error: "Erreur serveur", message: "Impossible de traiter la demande" },
         { status: 500 }
-      );
-    }
-
-    const rateLimitResult = checkAuthEmailRateLimit("verification", email);
-    if (!rateLimitResult.allowed) {
-      return jsonNoStore(
-        {
-          error: "Trop de requêtes",
-          message: authEmailRateLimitExceededMessage(rateLimitResult.resetAt),
-        },
-        { status: 429 }
       );
     }
 
@@ -101,10 +109,7 @@ export async function POST(req: Request) {
       const authCode = getAuthErrorCode(error);
 
       if (isFirebaseUserNotFoundError(error)) {
-        return jsonNoStore(
-          { error: "Utilisateur non trouvé", message: "Aucun compte n'est associé à cet email" },
-          { status: 404 }
-        );
+        return jsonNoStore({ ok: true });
       }
 
       if (
@@ -124,13 +129,16 @@ export async function POST(req: Request) {
         authCode,
       });
       return jsonNoStore(
-        { error: "Erreur lors de la génération du lien", message: getFirebaseErrorMessage(error) },
+        {
+          error: "Erreur lors de la génération du lien",
+          message: "Impossible de traiter la demande",
+        },
         { status: 500 }
       );
     }
 
     if (isAuthOriginDebugEnabled()) {
-      console.log("[send-verification] Generated link:", link);
+      console.log("[send-verification] Lien de vérification généré");
     }
 
     const { html, text } = buildVerificationEmail({
@@ -158,21 +166,26 @@ export async function POST(req: Request) {
   } catch (error) {
     console.error("[send-verification] error", error);
 
-    const errorMessage = getFirebaseErrorMessage(error);
     const errorString = error instanceof Error ? error.message : String(error);
-
-    let statusCode = 500;
     if (errorString.includes("user-not-found") || errorString.includes("USER_NOT_FOUND")) {
-      statusCode = 404;
-    } else if (errorString.includes("invalid-email") || errorString.includes("INVALID_EMAIL")) {
-      statusCode = 400;
-    } else if (errorString.includes("too-many-requests") || errorString.includes("TOO_MANY_REQUESTS")) {
-      statusCode = 429;
+      return jsonNoStore({ ok: true });
+    }
+    if (errorString.includes("invalid-email") || errorString.includes("INVALID_EMAIL")) {
+      return jsonNoStore(
+        { error: "Email invalide", message: "L'adresse email n'est pas valide" },
+        { status: 400 }
+      );
+    }
+    if (errorString.includes("too-many-requests") || errorString.includes("TOO_MANY_REQUESTS")) {
+      return jsonNoStore(
+        { error: "Trop de requêtes", message: "Veuillez patienter avant de réessayer." },
+        { status: 429 }
+      );
     }
 
     return jsonNoStore(
-      { error: errorMessage },
-      { status: statusCode }
+      { error: "Erreur serveur", message: "Impossible de traiter la demande" },
+      { status: 500 }
     );
   }
 }
