@@ -58,6 +58,11 @@ Ce guide couvre la configuration des workflows GitHub Actions du projet TeamUp (
 
 **Secret** : même `FIREBASE_SERVICE_ACCOUNT` (droits Cloud Functions Admin / Firebase Admin sur les deux projets). Le `predeploy` de `firebase.json` compile via `functions` (`npm run build`).
 
+**IAM requis** : le SA GitHub doit avoir `roles/iam.serviceAccountUser` sur
+`{projectId}@appspot.gserviceaccount.com` (sinon `iam.serviceAccounts.ActAs` échoue).
+
+**Runtime** : `nodejs22` (`firebase.json` + `functions/package.json` `engines`).
+
 **Secrets runtime** (FFTT, etc.) : déjà provisionnés dans Secret Manager de chaque projet ; le workflow ne les recrée pas.
 
 ### 5. App Hosting (Firebase, hors GHA)
