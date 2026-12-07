@@ -87,15 +87,20 @@ service cloud.firestore {
     // Les règles empêchent l'escalade de privilèges en restreignant les champs modifiables.
     // Seuls les admins peuvent lire/supprimer les profils d'autres utilisateurs via le client.
     match /users/{userId} {
-      // Création : uniquement son propre profil, le rôle doit être 'player'
+      // Création : uniquement son propre profil, le rôle doit être 'player'.
+      // appMaintainer est un privilège serveur (Admin SDK) : interdit à la création client.
       allow create: if isAuthenticated() && request.auth.uid == userId
                     && request.resource.data.get('role', 'player') == 'player'
-                    && request.resource.data.get('coachRequestStatus', 'none') == 'none';
+                    && request.resource.data.get('coachRequestStatus', 'none') == 'none'
+                    && request.resource.data.get('appMaintainer', false) == false;
 
-      // Mise à jour : uniquement son propre profil, empêche la modification des champs sensibles
+      // Mise à jour : uniquement son propre profil, empêche la modification des champs sensibles.
+      // appMaintainer ne peut pas être auto-attribué (triage des suggestions, e-mails mainteneurs).
       allow update: if isAuthenticated() && request.auth.uid == userId
                     && !request.resource.data.diff(resource.data).affectedKeys()
                         .hasAny(['role', 'playerId', 'coachRequestHandledBy', 'coachRequestHandledAt'])
+                    && request.resource.data.get('appMaintainer', false)
+                       == resource.data.get('appMaintainer', false)
                     && (
                       // Soit le statut de demande coach ne change pas
                       !request.resource.data.diff(resource.data).affectedKeys().hasAny(['coachRequestStatus'])
@@ -266,10 +271,9 @@ service cloud.firestore {
     //            membre du bureau ou coach (même lecture que le tableau)
     // - list   : compte lié (array-contains) ou legacy submitterUid, limit <= 50
     //            (listes secrétariat via API / Admin SDK)
-    // - create : soumettant = auth.uid ; linkedAccountUids figés côté client hors create
-    // - update : compte lié / legacy soumettant, tant que status != 'approved' ;
-    //            submitterUid + linkedAccount* immuables côté client (Admin SDK) ;
-    //            les suivis secrétariat et n° facture/reçu sont figés
+    // - create / update : interdits côté client. Toutes les mutations passent par
+    //            l'API (Admin SDK) pour empêcher l'auto-validation, le marquage
+    //            « payé » et la modification des montants depuis le SDK navigateur.
     // - delete : interdit côté client (l'admin gère via Admin SDK)
     match /clubRegistrations/{registrationId} {
       allow get: if isAuthenticated()
@@ -277,34 +281,8 @@ service cloud.firestore {
                      || isClubRegistrationPortalOwner());
       allow list: if isAuthenticated()
                   && isPersonalClubRegistrationListQuery();
-      allow create: if isAuthenticated()
-                    && request.resource.data.submitterUid == request.auth.uid
-                    && request.resource.data.schemaVersion == 1
-                    && !request.resource.data.keys().hasAny([
-                      'criteriumFederalRegistrationStatus',
-                      'jerseyFollowUpStatus',
-                      'registrationCertificateFollowUpStatus',
-                      'teamupInvoiceNumber',
-                      'teamupReceiptNumber',
-                    ]);
-      allow update: if isAuthenticated()
-                    && isClubRegistrationPortalOwner()
-                    && request.resource.data.submitterUid == resource.data.submitterUid
-                    && request.resource.data.get('linkedAccountUids', [])
-                       == resource.data.get('linkedAccountUids', [])
-                    && request.resource.data.get('linkedAccountEmails', [])
-                       == resource.data.get('linkedAccountEmails', [])
-                    && resource.data.get('status', 'draft') != 'approved'
-                    && request.resource.data.get('criteriumFederalRegistrationStatus', '')
-                       == resource.data.get('criteriumFederalRegistrationStatus', '')
-                    && request.resource.data.get('jerseyFollowUpStatus', '')
-                       == resource.data.get('jerseyFollowUpStatus', '')
-                    && request.resource.data.get('registrationCertificateFollowUpStatus', '')
-                       == resource.data.get('registrationCertificateFollowUpStatus', '')
-                    && request.resource.data.get('teamupInvoiceNumber', '')
-                       == resource.data.get('teamupInvoiceNumber', '')
-                    && request.resource.data.get('teamupReceiptNumber', '')
-                       == resource.data.get('teamupReceiptNumber', '');
+      allow create: if false;
+      allow update: if false;
       allow delete: if false;
     }
 

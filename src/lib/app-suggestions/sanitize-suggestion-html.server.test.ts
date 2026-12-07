@@ -11,6 +11,11 @@ describe("sanitize-suggestion-html.server", () => {
     expect(sanitized).not.toContain("javascript:");
   });
 
+  it("retire une image interne qui pourrait déclencher une requête authentifiée", () => {
+    const sanitized = sanitizeSuggestionHtml('<img src="/api/session" alt="x" />');
+    expect(sanitized).not.toContain("/api/session");
+  });
+
   it("keeps allowed firebase image urls", () => {
     const sanitized = sanitizeSuggestionHtml(
       '<img src="https://firebasestorage.googleapis.com/v0/b/demo/o/img.png?alt=media&token=abc" alt="capture" />'

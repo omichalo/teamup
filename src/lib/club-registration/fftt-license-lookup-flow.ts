@@ -18,8 +18,8 @@ export type FfttLicenseLookupUiState = {
 };
 
 const EMPTY_USAGE: RegistrationLicenseUsageSummary = {
-  blocking: [],
-  warnings: [],
+  blockingCount: 0,
+  warningCount: 0,
 };
 
 export async function runFfttLicenseLookupFlow(params: {
@@ -86,7 +86,7 @@ export const buildApplyFfttNamesPatch = buildApplyFfttIdentityPatch;
 export function hasBlockingLicenseUsage(
   usage: RegistrationLicenseUsageSummary | undefined
 ): boolean {
-  return (usage?.blocking.length ?? 0) > 0;
+  return (usage?.blockingCount ?? 0) > 0;
 }
 
 export type { RegistrationLicenseConflict };
