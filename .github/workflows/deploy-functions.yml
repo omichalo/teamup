@@ -36,9 +36,15 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
           cache: "npm"
-          cache-dependency-path: functions/package-lock.json
+          cache-dependency-path: |
+            package-lock.json
+            functions/package-lock.json
+
+      # Root deps required: functions/tsc imports ../src/lib (firebase-admin types, etc.)
+      - name: Install root dependencies
+        run: npm ci
 
       - name: Install functions dependencies
         working-directory: functions
@@ -97,9 +103,15 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
           cache: "npm"
-          cache-dependency-path: functions/package-lock.json
+          cache-dependency-path: |
+            package-lock.json
+            functions/package-lock.json
+
+      # Root deps required: functions/tsc imports ../src/lib (firebase-admin types, etc.)
+      - name: Install root dependencies
+        run: npm ci
 
       - name: Install functions dependencies
         working-directory: functions
