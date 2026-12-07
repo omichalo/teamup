@@ -59,6 +59,7 @@ export const useAuth = () => {
     isAdmin: role === USER_ROLES.ADMIN,
     isSecretary: role === USER_ROLES.SECRETARY,
     isBoardMember: role === USER_ROLES.BOARD_MEMBER,
+    isTreasurer: role === USER_ROLES.TREASURER,
     isAssistantSecretary: isAssistantSecretary(role),
     isPlayerLike: hasPlayerLikeAccess(role),
     isCoach: role === USER_ROLES.COACH || role === USER_ROLES.ADMIN,

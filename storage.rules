@@ -1,0 +1,25 @@
+rules_version = '2';
+
+/**
+ * Firebase Storage — moindre privilège.
+ *
+ * Les objets métier sensibles (notes de frais, images boîte à idées) sont
+ * écrits/lus uniquement via l’Admin SDK (routes API Next.js).
+ * Aucun accès client SDK n’est autorisé ici.
+ */
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /expense-receipts/{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    match /app-suggestions/{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    // Tout le reste : refuser par défaut (pas d’ouverture large).
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

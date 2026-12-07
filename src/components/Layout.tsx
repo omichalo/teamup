@@ -47,6 +47,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
     isAssistantSecretary,
     isSecretary,
     isBoardMember,
+    isTreasurer,
   } = useAuth();
 
   const router = useRouter();
@@ -62,6 +63,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
       isAssistantSecretary,
       isSecretary,
       isBoardMember,
+      isTreasurer,
       canAccessSpreadsheet: Boolean(
         user && canAccessRegistrationsSpreadsheet(user.role),
       ),
@@ -72,6 +74,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
       isBoardMember,
       isPlayerLike,
       isSecretary,
+      isTreasurer,
       user,
     ],
   );

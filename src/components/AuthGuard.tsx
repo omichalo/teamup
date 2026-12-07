@@ -55,6 +55,7 @@ export const AuthGuard: React.FC<AuthGuardProps> = ({
       }
       const fallbackByRole: Record<string, string> = {
         [USER_ROLES.SECRETARY]: "/",
+        [USER_ROLES.TREASURER]: "/",
         [USER_ROLES.COACH]: "/",
         [USER_ROLES.ADMIN]: "/",
       };

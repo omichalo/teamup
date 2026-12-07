@@ -31,7 +31,7 @@ export const openApiSpec = {
           photoURL: { type: ["string", "null"], format: "uri" },
           role: {
             type: "string",
-            enum: ["admin", "secretary", "assistant_secretary", "board_member", "coach", "player"],
+            enum: ["admin", "secretary", "assistant_secretary", "board_member", "treasurer", "coach", "player"],
           },
           playerId: { type: ["string", "null"] },
           emailVerified: { type: "boolean" },
@@ -316,7 +316,7 @@ export const openApiSpec = {
                   userId: { type: "string" },
                   role: {
                     type: "string",
-                    enum: ["admin", "secretary", "assistant_secretary", "board_member", "coach", "player"],
+                    enum: ["admin", "secretary", "assistant_secretary", "board_member", "treasurer", "coach", "player"],
                   },
                   coachRequestStatus: {
                     type: "string",

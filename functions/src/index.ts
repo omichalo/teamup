@@ -17,6 +17,7 @@ const ALLOWED_ROLES = new Set([
   "secretary",
   "assistant_secretary",
   "board_member",
+  "treasurer",
   "coach",
   "player",
 ]);
@@ -32,6 +33,7 @@ type AllowedRole =
   | "secretary"
   | "assistant_secretary"
   | "board_member"
+  | "treasurer"
   | "coach"
   | "player";
 

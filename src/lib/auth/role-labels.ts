@@ -10,6 +10,8 @@ export function getRoleLabel(role: UserRole): string {
       return "secrétaire adjoint";
     case USER_ROLES.BOARD_MEMBER:
       return "membre du bureau";
+    case USER_ROLES.TREASURER:
+      return "trésorier";
     case USER_ROLES.COACH:
       return "coach";
     case USER_ROLES.PLAYER:

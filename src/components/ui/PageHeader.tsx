@@ -38,11 +38,11 @@ export function PageHeader({
     <Box sx={[{ mb: marginBottom }, ...(Array.isArray(sx) ? sx : sx ? [sx] : [])]}>
       <Stack
         direction={{ xs: "column", sm: "row" }}
-        alignItems={{ xs: "flex-start", sm: "flex-end" }}
+        alignItems={{ xs: "stretch", sm: "flex-start" }}
         justifyContent="space-between"
         spacing={{ xs: 2, sm: 3 }}
       >
-        <Stack spacing={0.75} sx={{ minWidth: 0 }}>
+        <Stack spacing={0.75} sx={{ minWidth: 0, flex: 1 }}>
           {eyebrow ? (
             <Typography
               variant="overline"
@@ -71,7 +71,16 @@ export function PageHeader({
         </Stack>
 
         {actions ? (
-          <Stack direction="row" spacing={1.5} flexShrink={0}>
+          <Stack
+            direction="row"
+            spacing={1.5}
+            flexShrink={0}
+            sx={{
+              alignSelf: { xs: "stretch", sm: "flex-start" },
+              pt: { sm: 0.5 },
+              "& > *": { width: { xs: "100%", sm: "auto" } },
+            }}
+          >
             {actions}
           </Stack>
         ) : null}

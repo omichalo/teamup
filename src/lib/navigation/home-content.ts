@@ -15,7 +15,11 @@ export type HomeLinkCard = LayoutNavigationItem & {
   color: HomeLinkColor;
 };
 
-export type HomeDashboardSectionId = "championnat" | "adhesions" | "club";
+export type HomeDashboardSectionId =
+  | "championnat"
+  | "adhesions"
+  | "tresorerie"
+  | "club";
 
 export type HomeDashboardSection = {
   id: HomeDashboardSectionId;
@@ -203,6 +207,7 @@ function playerHome(): RoleHomeContent {
           LAYOUT_NAV.nouvelleAdhesion,
           LAYOUT_NAV.mesDossiers,
           LAYOUT_NAV.maFiche,
+          LAYOUT_NAV.mesNotesDeFrais,
         ]),
       },
       {
@@ -234,6 +239,7 @@ function boardMemberHome(): RoleHomeContent {
           LAYOUT_NAV.nouvelleAdhesion,
           LAYOUT_NAV.mesDossiers,
           LAYOUT_NAV.maFiche,
+          LAYOUT_NAV.mesNotesDeFrais,
         ]),
       },
       {
@@ -264,6 +270,7 @@ function assistantSecretaryHome(): RoleHomeContent {
           LAYOUT_NAV.nouvelleAdhesion,
           LAYOUT_NAV.mesDossiers,
           LAYOUT_NAV.maFiche,
+          LAYOUT_NAV.mesNotesDeFrais,
         ]),
       },
       {
@@ -304,6 +311,7 @@ function coachHome(): RoleHomeContent {
           LAYOUT_NAV.nouvelleAdhesion,
           LAYOUT_NAV.mesDossiers,
           LAYOUT_NAV.maFiche,
+          LAYOUT_NAV.mesNotesDeFrais,
         ]),
       },
       {
@@ -312,6 +320,33 @@ function coachHome(): RoleHomeContent {
         description:
           "Présences aux entraînements et remontées sur l'application.",
         items: cards([LAYOUT_NAV.presences, LAYOUT_NAV.creneaux, LAYOUT_NAV.boiteIdees]),
+      },
+    ],
+  );
+}
+
+function treasurerHome(): RoleHomeContent {
+  return intro(
+    "Espace trésorerie",
+    "Validez et suivez les notes de frais du club, puis exportez pour la comptabilité.",
+    [
+      {
+        id: "tresorerie",
+        title: "Notes de frais",
+        description: "File de validation, remboursements et vos propres notes.",
+        items: cards([
+          LAYOUT_NAV.notesDeFraisGestion,
+          LAYOUT_NAV.mesNotesDeFrais,
+          LAYOUT_NAV.mesDossiers,
+          LAYOUT_NAV.maFiche,
+          LAYOUT_NAV.nouvelleAdhesion,
+        ]),
+      },
+      {
+        id: "club",
+        title: "Vie du club",
+        description: "Proposer une idée ou signaler un problème.",
+        items: cards([LAYOUT_NAV.boiteIdees]),
       },
     ],
   );
@@ -338,6 +373,7 @@ function secretaryHome(): RoleHomeContent {
             LAYOUT_NAV.matchsHorsInscription,
             LAYOUT_NAV.mesDossiers,
             LAYOUT_NAV.maFiche,
+            LAYOUT_NAV.mesNotesDeFrais,
           ]),
         ),
       },
@@ -390,6 +426,8 @@ function adminHome(): RoleHomeContent {
             LAYOUT_NAV.matchsHorsInscription,
             LAYOUT_NAV.mesDossiers,
             LAYOUT_NAV.maFiche,
+            LAYOUT_NAV.mesNotesDeFrais,
+            LAYOUT_NAV.notesDeFraisGestion,
           ]),
         ),
       },
@@ -419,6 +457,8 @@ export function buildRoleHomeContent(role: UserRole): RoleHomeContent {
       return assistantSecretaryHome();
     case USER_ROLES.BOARD_MEMBER:
       return boardMemberHome();
+    case USER_ROLES.TREASURER:
+      return treasurerHome();
     case USER_ROLES.COACH:
       return coachHome();
     case USER_ROLES.PLAYER:

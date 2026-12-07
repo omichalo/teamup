@@ -25,7 +25,42 @@ Ce guide couvre la configuration des workflows GitHub Actions du projet TeamUp (
 
 **Secret** : `FIREBASE_SERVICE_ACCOUNT` (compte de service avec accès aux **deux** projets Firebase).
 
-### 3. App Hosting (Firebase, hors GHA)
+### 3. Deploy Storage (`deploy-storage.yml`)
+
+**Déclenchement** :
+
+- Push sur `staging` si `storage.rules` / `firebase.json` (bloc storage) modifiés → projet **sqyping-teamup-dev**
+- Push sur `main` (mêmes paths) → projet **sqyping-teamup**
+- `workflow_dispatch` avec choix `staging` ou `production`
+
+**Secret** : même `FIREBASE_SERVICE_ACCOUNT` (droits Storage Rules sur les deux projets).
+
+**Prérequis infra** (une fois par projet) :
+
+1. App Engine application (irréversible) — régions retenues :
+   - staging `sqyping-teamup-dev` → `europe-west`
+   - prod `sqyping-teamup` → `us-central` (aligné bucket Storage `US-EAST1`)
+2. Default Firebase Storage bucket via API
+   `POST .../firebasestorage/v1beta/projects/{id}/defaultBucket` avec
+   `{"location":"EUROPE-WEST1"}` (staging) ou `{"location":"us-east1"}` (prod)
+3. Le workflow force ensuite le bucket
+   `{projectId}.firebasestorage.app` dans un `firebase.json` temporaire
+   (l’API Management n’expose pas toujours `resources.storageBucket`, ce qui
+   fait échouer un `firebase deploy --only storage` « nu »).
+
+### 4. Deploy Cloud Functions (`deploy-functions.yml`)
+
+**Déclenchement** :
+
+- Push sur `staging` si `functions/**` / `firebase.json` modifiés → projet **sqyping-teamup-dev**
+- Push sur `main` (mêmes paths) → projet **sqyping-teamup**
+- `workflow_dispatch` avec choix `staging` ou `production`
+
+**Secret** : même `FIREBASE_SERVICE_ACCOUNT` (droits Cloud Functions Admin / Firebase Admin sur les deux projets). Le `predeploy` de `firebase.json` compile via `functions` (`npm run build`).
+
+**Secrets runtime** (FFTT, etc.) : déjà provisionnés dans Secret Manager de chaque projet ; le workflow ne les recrée pas.
+
+### 5. App Hosting (Firebase, hors GHA)
 
 Les déploiements Next.js ne passent **plus** par GitHub Actions. Au merge :
 

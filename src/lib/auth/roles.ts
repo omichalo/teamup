@@ -7,6 +7,7 @@ export const USER_ROLES = {
   SECRETARY: "secretary",
   ASSISTANT_SECRETARY: "assistant_secretary",
   BOARD_MEMBER: "board_member",
+  TREASURER: "treasurer",
   COACH: "coach",
   PLAYER: "player",
 } as const satisfies Record<string, UserRole>;
@@ -16,6 +17,7 @@ export const ALL_USER_ROLES: readonly UserRole[] = [
   USER_ROLES.SECRETARY,
   USER_ROLES.ASSISTANT_SECRETARY,
   USER_ROLES.BOARD_MEMBER,
+  USER_ROLES.TREASURER,
   USER_ROLES.COACH,
   USER_ROLES.PLAYER,
 ];
@@ -30,6 +32,7 @@ export const COACH_REQUEST_STATUS = {
 export const ROLE_PRIORITY: Record<UserRole, number> = {
   [USER_ROLES.ADMIN]: 3,
   [USER_ROLES.SECRETARY]: 2,
+  [USER_ROLES.TREASURER]: 2,
   [USER_ROLES.COACH]: 2,
   [USER_ROLES.ASSISTANT_SECRETARY]: 1,
   [USER_ROLES.BOARD_MEMBER]: 1,
@@ -63,6 +66,9 @@ export const isAssistantSecretary = (role?: UserRole | null): boolean =>
 
 export const isBoardMember = (role?: UserRole | null): boolean =>
   role === USER_ROLES.BOARD_MEMBER;
+
+export const isTreasurer = (role?: UserRole | null): boolean =>
+  role === USER_ROLES.TREASURER;
 
 export const isPlayer = (role?: UserRole | null): boolean =>
   role === USER_ROLES.PLAYER;

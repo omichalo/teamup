@@ -16,6 +16,7 @@ import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
 import type { SageExportControl } from "@/lib/accounting-export";
 import { formatCentsAsEuros } from "@/lib/pricing/format";
 import { AccountingExportChartPanel } from "./AccountingExportChartPanel";
+import { AccountingExpenseExportPanel } from "./AccountingExpenseExportPanel";
 
 type LoadState = "idle" | "loading" | "ready" | "error";
 
@@ -133,7 +134,8 @@ export function AccountingExportClient() {
         Génère un ZIP avec les deux formats d&apos;écritures : XIMPORT.TXT
         (Sage 50 natif) et CSV TeamUp (import paramétrable), plus tiers,
         anomalies et contrôle. Importez l&apos;un ou l&apos;autre, pas les deux.
-        Chaque ZIP est un journal complet de la saison.
+        Chaque ZIP est un journal complet de la saison. Les notes de frais ont
+        un export CSV dédié ci-dessous (mêmes droits : admin / secrétariat).
       </Typography>
 
       <Paper variant="outlined" sx={{ p: 2.5, mb: 2 }}>
@@ -180,10 +182,12 @@ export function AccountingExportClient() {
         </Alert>
       ) : null}
 
+      <AccountingExpenseExportPanel />
+
       {control ? (
         <Paper variant="outlined" sx={{ p: 2.5, mb: 2 }}>
           <Typography variant="h6" gutterBottom>
-            Dernier export
+            Dernier export adhésions
           </Typography>
           <Stack spacing={0.75}>
             <Typography variant="body2">

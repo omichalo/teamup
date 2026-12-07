@@ -18,3 +18,11 @@ alwaysApply: true
 - Utiliser du HTML sémantique : <button> pour les actions, <a> pour les liens, <label> pour les champs de formulaire, etc.
 - Fournir des 'alt' pertinents sur les images, et les attributs ARIA si nécessaire.
 - Veiller à ce que les composants soient utilisables au clavier et lisibles par un lecteur d'écran.
+
+## Microcopy produit (titres, sous-titres, empty states, helpers)
+
+- Rédiger **pour l’utilisateur métier** (trésorier, secrétaire, coach…), jamais pour documenter un choix technique ou un échange agent/humain.
+- Une phrase = **ce que la personne peut faire ici** ou **ce qu’elle doit faire ensuite**. Pas de changelog, pas de « par défaut : … », pas de « X se trouve sur Y » sauf si l’action principale de l’écran est d’y aller.
+- Interdit dans l’UI : résumés de débat (« on a décidé que… »), pointeurs vers d’autres écrans hors parcours, jargon d’implémentation, meta (« filtre replié », « hors brouillons tiers »).
+- S’aligner sur le ton des écrans existants du même domaine (ex. « Mes notes de frais » : court, actionnable).
+- Quand un skill UX copy existe (`teamup-ux-copy`), l’appliquer pour les libellés sensibles.
