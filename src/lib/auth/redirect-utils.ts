@@ -1,6 +1,23 @@
+const CONTROL_CHARS = /[\u0000-\u001F\u007F]/;
+
+function isUnsafeInternalPath(value: string): boolean {
+  return (
+    !value.startsWith("/") ||
+    value.startsWith("//") ||
+    value.includes("\\") ||
+    value.includes("://") ||
+    value.includes("..") ||
+    value.includes("@") ||
+    CONTROL_CHARS.test(value) ||
+    value.toLowerCase().startsWith("/javascript:") ||
+    value.toLowerCase().startsWith("/data:") ||
+    value.toLowerCase().startsWith("/vbscript:")
+  );
+}
+
 /**
  * Valide qu'une URL de redirection est un chemin interne sécurisé.
- * Empêche les open redirects en s'assurant que l'URL est relative et ne contient pas de protocole.
+ * Empêche les open redirects (protocole, //, backslash, encodage, ..).
  *
  * @param url - L'URL à valider
  * @returns L'URL validée (chemin relatif) ou "/" par défaut si invalide
@@ -10,32 +27,21 @@ export function validateInternalRedirect(url: string | null | undefined): string
     return "/";
   }
 
-  // Supprimer les espaces et caractères de contrôle
   const trimmed = url.trim();
-
-  // Rejeter les URLs absolues avec protocole (http://, https://, //, etc.)
-  if (
-    trimmed.includes("://") ||
-    trimmed.startsWith("//") ||
-    trimmed.startsWith("javascript:") ||
-    trimmed.startsWith("data:") ||
-    trimmed.startsWith("vbscript:")
-  ) {
+  if (isUnsafeInternalPath(trimmed)) {
     return "/";
   }
 
-  // S'assurer que c'est un chemin relatif qui commence par /
-  if (!trimmed.startsWith("/")) {
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(trimmed);
+  } catch {
     return "/";
   }
 
-  // Rejeter les chemins qui tentent de sortir du répertoire racine
-  // (ex: /../../../etc/passwd)
-  if (trimmed.includes("..")) {
+  if (decoded !== trimmed && isUnsafeInternalPath(decoded)) {
     return "/";
   }
 
-  // Accepter les chemins valides (commençant par / et sans protocole)
   return trimmed;
 }
-

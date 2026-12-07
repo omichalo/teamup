@@ -187,10 +187,7 @@ export async function POST(
   } catch (error) {
     console.error("[api/club/registration/checkout]", error);
     return jsonNoStore(
-      {
-        error:
-          error instanceof Error ? error.message : "Impossible d'ouvrir la page de paiement",
-      },
+      { error: "Impossible d'ouvrir la page de paiement" },
       { status: 500 }
     );
   }

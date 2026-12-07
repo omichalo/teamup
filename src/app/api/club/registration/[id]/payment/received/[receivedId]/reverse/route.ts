@@ -1,6 +1,7 @@
 export const runtime = "nodejs";
 
 import { jsonNoStore } from "@/lib/http/cache-headers";
+import { validateOrigin } from "@/lib/auth/csrf-utils";
 import { getFirestoreAdmin } from "@/lib/firebase-admin";
 import { requireRegistrationManager } from "@/lib/club-registration/payment/api-auth";
 import { reverseRegistrationReceivedPaymentFromRequest } from "@/lib/club-registration/payment/reverse-received-payment";
@@ -10,6 +11,10 @@ export async function POST(
   context: { params: Promise<{ id: string; receivedId: string }> }
 ) {
   try {
+    if (!validateOrigin(req)) {
+      return jsonNoStore({ error: "Invalid origin" }, { status: 403 });
+    }
+
     const auth = await requireRegistrationManager();
     if (!auth.ok) {
       return jsonNoStore({ error: auth.error }, { status: auth.status });

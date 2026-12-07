@@ -72,7 +72,14 @@ function formatSuggestionImageUploadError(error: unknown): string {
     return "Le bucket Storage n'existe pas. Activez Firebase Storage dans la console ou définissez FIREBASE_STORAGE_BUCKET.";
   }
 
-  return error.message || "Impossible d'envoyer l'image";
+  if (
+    error.message === "Type d'image non supporté" ||
+    error.message === "Image trop volumineuse"
+  ) {
+    return error.message;
+  }
+
+  return "Impossible d'envoyer l'image";
 }
 
 /** DELETE /api/club/suggestions/images — supprime des images orphelines du brouillon. */

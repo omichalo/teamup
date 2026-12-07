@@ -158,7 +158,7 @@ export const openApiSpec = {
         },
         responses: {
           "200": {
-            description: "Email envoyé ou en file d'attente.",
+            description: "Demande acceptée, sans indiquer si le compte existe.",
             content: {
               "application/json": {
                 schema: {
@@ -196,7 +196,7 @@ export const openApiSpec = {
           },
         },
         responses: {
-          "200": { description: "Email de réinitialisation envoyé." },
+          "200": { description: "Demande acceptée, sans indiquer si le compte existe." },
           "400": { description: "Email manquant ou invalide." },
           "500": { description: "Erreur lors de l'envoi de l'email." },
         },

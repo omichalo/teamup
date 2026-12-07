@@ -36,8 +36,8 @@ type Props = {
 };
 
 const EMPTY_LICENSE_USAGE: RegistrationLicenseUsageSummary = {
-  blocking: [],
-  warnings: [],
+  blockingCount: 0,
+  warningCount: 0,
 };
 
 export function AudienceStep({
@@ -195,8 +195,8 @@ export function AudienceStep({
         </Stack>
 
         <FfttLicenseConflictAlert
-          blocking={licenseUsage.blocking}
-          warnings={licenseUsage.warnings}
+          blockingCount={licenseUsage.blockingCount}
+          warningCount={licenseUsage.warningCount}
         />
 
         {draft.ffttLicenseLookup ? (

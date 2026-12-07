@@ -1,4 +1,5 @@
 import { checkRateLimit } from "@/lib/auth/rate-limit";
+import { getClientIp } from "@/lib/auth/request-ip";
 
 export const AUTH_EMAIL_RATE_LIMIT_MAX = 3;
 export const AUTH_EMAIL_RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
@@ -10,6 +11,19 @@ export function authEmailRateLimitKey(
   email: string
 ): string {
   return `auth:${scope}:${email.trim().toLowerCase()}`;
+}
+
+export const AUTH_EMAIL_IP_RATE_LIMIT_MAX = 10;
+
+export function checkAuthEmailIpRateLimit(
+  scope: AuthEmailRateLimitScope,
+  req: Request
+): ReturnType<typeof checkRateLimit> {
+  return checkRateLimit(
+    `auth:${scope}:ip:${getClientIp(req)}`,
+    AUTH_EMAIL_IP_RATE_LIMIT_MAX,
+    AUTH_EMAIL_RATE_LIMIT_WINDOW_MS
+  );
 }
 
 export function checkAuthEmailRateLimit(

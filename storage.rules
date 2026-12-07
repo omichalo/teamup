@@ -1,0 +1,10 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Les images (suggestions) sont écrites par l'Admin SDK et lues via URL à jeton.
+    // Aucun accès client SDK : le moindre privilège tant qu'il n'y a pas de parcours navigateur.
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
