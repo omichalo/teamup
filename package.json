@@ -65,7 +65,7 @@
     "emoji-picker-react": "^4.19.1",
     "firebase": "^12.2.1",
     "firebase-admin": "^14.5.0",
-    "next": "^15.5.28",
+    "next": "^15.5.29",
     "node-cron": "^3.0.3",
     "nodemailer": "^10.1.7",
     "pdfkit": "^0.20.2",
@@ -95,7 +95,7 @@
     "@types/xml2js": "^0.4.14",
     "dotenv": "^17.2.3",
     "eslint": "^9",
-    "eslint-config-next": "15.5.28",
+    "eslint-config-next": "15.5.29",
     "husky": "^9.1.7",
     "jest": "^30.5.2",
     "jest-environment-jsdom": "^30.5.2",
@@ -113,12 +113,17 @@
     "xml2js": "^0.5.0",
     "postcss": "^8.5.10",
     "@tootallnate/once": "^3.0.1",
-    "websocket-driver": "^0.7.5",
+    "websocket-driver": "^0.8.3",
     "proxy-addr": "^2.0.8",
     "@grpc/grpc-js": "^1.14.6",
     "braces": "^3.0.3",
     "tar": "^7.5.22",
-    "ws": "^8.22.0",
+    "ws": "^8.23.1",
+    "cross-spawn": "^7.0.6",
+    "follow-redirects": "^1.16.2",
+    "fast-xml-parser": "^5.12.1",
+    "rimraf": "^6.1.4",
+    "glob": "^14.0.6",
     "protobufjs": "^7.6.6",
     "node-forge": "^1.4.0",
     "micromatch": {
@@ -145,6 +150,9 @@
     },
     "minimatch@10": {
       "brace-expansion": "5.0.12"
-    }
+    },
+    "gaxios": "^7.3.1",
+    "gcp-metadata": "^8.1.4",
+    "@google-cloud/firestore": "^9.4.1"
   }
 }
