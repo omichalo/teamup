@@ -67,6 +67,7 @@ const ADHERENT_ROLE_LABELS: Record<string, string> = {
 const SUBMITTER_ROLE_LABELS: Record<string, string> = {
   admin: "Administrateur",
   secretary: "Secrétariat",
+  treasurer: "Trésorier",
   coach: "Coach",
   player: "Joueur",
 };

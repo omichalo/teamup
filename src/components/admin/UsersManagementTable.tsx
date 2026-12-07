@@ -156,6 +156,9 @@ export function UsersManagementTable({
                     <MenuItem value={USER_ROLES.BOARD_MEMBER}>
                       {getRoleLabel(USER_ROLES.BOARD_MEMBER)}
                     </MenuItem>
+                    <MenuItem value={USER_ROLES.TREASURER}>
+                      {getRoleLabel(USER_ROLES.TREASURER)}
+                    </MenuItem>
                     <MenuItem
                       value={USER_ROLES.ADMIN}
                       disabled={

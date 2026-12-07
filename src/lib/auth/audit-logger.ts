@@ -122,4 +122,10 @@ export const AUDIT_ACTIONS = {
   CHAMPIONSHIP_ROSTER_DELETED: "championship.roster.deleted",
   CHAMPIONSHIP_UNREGISTERED_PLAY_PAYMENT_UPDATED:
     "championship.unregistered_play.payment_updated",
+  EXPENSE_SUBMITTED: "expense.submitted",
+  EXPENSE_APPROVED: "expense.approved",
+  EXPENSE_REJECTED: "expense.rejected",
+  EXPENSE_REIMBURSED: "expense.reimbursed",
+  EXPENSE_EXPORTED: "expense.exported",
+  EXPENSE_DRAFT_DELETED: "expense.draft_deleted",
 } as const;

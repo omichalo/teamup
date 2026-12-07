@@ -16,6 +16,7 @@ import {
   PlaylistAddCheck,
   Preview,
   RateReview,
+  ReceiptLong,
   TableChart,
   BarChart,
   TipsAndUpdates,
@@ -92,6 +93,16 @@ const NAV = {
     href: "/club/export-comptable",
     icon: <AccountBalance />,
   },
+  mesNotesDeFrais: {
+    label: "Mes notes de frais",
+    href: "/club/notes-de-frais",
+    icon: <ReceiptLong />,
+  },
+  notesDeFraisGestion: {
+    label: "Notes à traiter",
+    href: "/club/notes-de-frais/gestion",
+    icon: <ReceiptLong />,
+  },
   apercuFormulaire: {
     label: "Saisir une adhésion",
     href: "/club/inscription",
@@ -155,6 +166,7 @@ type LayoutNavOptions = {
   isAssistantSecretary: boolean;
   isSecretary: boolean;
   isBoardMember: boolean;
+  isTreasurer: boolean;
   canAccessSpreadsheet: boolean;
 };
 
@@ -167,20 +179,24 @@ export function hasLayoutNavigation(nav: LayoutNavigationStructure): boolean {
 export function buildLayoutAccountMenuItems(
   options: LayoutNavOptions,
 ): LayoutNavigationItem[] {
-  const { hasUser, isAdmin, isPlayerLike, isSecretary } = options;
+  const { hasUser, isAdmin, isPlayerLike, isSecretary, isTreasurer } = options;
   if (!hasUser || isPlayerLike) {
     return [];
   }
 
   if (isAdmin) {
-    return [NAV.mesDossiers, NAV.maFiche];
+    return [NAV.mesDossiers, NAV.maFiche, NAV.mesNotesDeFrais];
+  }
+
+  if (isTreasurer) {
+    return [NAV.mesDossiers, NAV.maFiche, NAV.mesNotesDeFrais, NAV.nouvelleAdhesion];
   }
 
   if (isSecretary) {
-    return [NAV.mesDossiers, NAV.maFiche, NAV.nouvelleAdhesion];
+    return [NAV.mesDossiers, NAV.maFiche, NAV.mesNotesDeFrais, NAV.nouvelleAdhesion];
   }
 
-  return [NAV.mesDossiers, NAV.maFiche, NAV.nouvelleAdhesion];
+  return [NAV.mesDossiers, NAV.maFiche, NAV.mesNotesDeFrais, NAV.nouvelleAdhesion];
 }
 
 export function buildLayoutNavigation(
@@ -193,6 +209,7 @@ export function buildLayoutNavigation(
     isAssistantSecretary,
     isSecretary,
     isBoardMember,
+    isTreasurer,
     canAccessSpreadsheet,
   } = options;
   if (!hasUser) {
@@ -205,6 +222,7 @@ export function buildLayoutNavigation(
       NAV.nouvelleAdhesion,
       NAV.mesDossiers,
       NAV.maFiche,
+      NAV.mesNotesDeFrais,
     ];
     if (canAccessSpreadsheet) {
       primary.push(NAV.tableauAdhesions, NAV.statistiquesAdherents);
@@ -219,6 +237,24 @@ export function buildLayoutNavigation(
     return { primary, groups: [] };
   }
 
+  if (isTreasurer) {
+    return {
+      primary: [
+        NAV.accueilStaff,
+        NAV.notesDeFraisGestion,
+        NAV.mesNotesDeFrais,
+        NAV.boiteIdees,
+      ],
+      groups: [
+        {
+          id: "adhesions",
+          label: "Adhésions",
+          items: [NAV.mesDossiers, NAV.maFiche, NAV.nouvelleAdhesion],
+        },
+      ],
+    };
+  }
+
   if (isSecretary) {
     return {
       primary: [
@@ -226,6 +262,7 @@ export function buildLayoutNavigation(
         NAV.dossiersAValider,
         NAV.presences,
         NAV.creneaux,
+        NAV.mesNotesDeFrais,
         NAV.boiteIdees,
       ],
       groups: [
@@ -252,6 +289,8 @@ export function buildLayoutNavigation(
       primary: [
         NAV.accueilStaff,
         NAV.dossiersAValider,
+        NAV.notesDeFraisGestion,
+        NAV.mesNotesDeFrais,
         NAV.boiteIdees,
         NAV.administration,
       ],
@@ -295,6 +334,7 @@ export function buildLayoutNavigation(
       NAV.disponibilites,
       NAV.tableauAdhesions,
       NAV.statistiquesAdherents,
+      NAV.mesNotesDeFrais,
       NAV.boiteIdees,
     ],
     groups: [

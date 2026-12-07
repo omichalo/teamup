@@ -44,6 +44,10 @@ service cloud.firestore {
       return authRole() == "board_member";
     }
 
+    function isTreasurer() {
+      return authRole() == "treasurer";
+    }
+
     function isClubRegistrationViewer() {
       return isClubRegistrationManager()
              || isAssistantSecretary()
@@ -335,6 +339,11 @@ service cloud.firestore {
     // ============================================
     // Accès Admin SDK uniquement via les routes API.
     match /appSuggestions/{document=**} {
+      allow read, write: if false;
+    }
+
+    // Notes de frais — accès uniquement via API Admin SDK
+    match /expenseClaims/{claimId} {
       allow read, write: if false;
     }
 

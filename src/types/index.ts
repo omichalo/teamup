@@ -164,6 +164,7 @@ export type UserRole =
   | "secretary"
   | "assistant_secretary"
   | "board_member"
+  | "treasurer"
   | "coach"
   | "player";
 
