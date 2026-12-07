@@ -3,9 +3,9 @@ import { adminAuth } from "@/lib/firebase-admin";
 import { buildPasswordResetEmail } from "@/lib/email/auth-emails";
 import { getSqyPingLogoAttachment } from "@/lib/email/logo-attachment";
 import { sendMail } from "@/lib/mailer";
-import { getFirebaseErrorMessage } from "@/lib/firebase-error-utils";
 import {
   authEmailRateLimitExceededMessage,
+  checkAuthEmailIpRateLimit,
   checkAuthEmailRateLimit,
 } from "@/lib/auth/auth-email-rate-limit";
 import { validateOrigin } from "@/lib/auth/csrf-utils";
@@ -42,6 +42,28 @@ export async function POST(req: Request) {
       );
     }
 
+    const ipLimit = checkAuthEmailIpRateLimit("password-reset", req);
+    if (!ipLimit.allowed) {
+      return jsonNoStore(
+        {
+          error: "Trop de requêtes",
+          message: authEmailRateLimitExceededMessage(ipLimit.resetAt),
+        },
+        { status: 429 }
+      );
+    }
+
+    const rateLimitResult = checkAuthEmailRateLimit("password-reset", email);
+    if (!rateLimitResult.allowed) {
+      return jsonNoStore(
+        {
+          error: "Trop de requêtes",
+          message: authEmailRateLimitExceededMessage(rateLimitResult.resetAt),
+        },
+        { status: 429 }
+      );
+    }
+
     const origin = resolveAppOrigin(req);
     const redirectUrl = `${origin}/reset-password`;
 
@@ -73,17 +95,6 @@ export async function POST(req: Request) {
       return jsonNoStore(
         { error: "Erreur serveur", message: "Impossible de traiter la demande" },
         { status: 500 }
-      );
-    }
-
-    const rateLimitResult = checkAuthEmailRateLimit("password-reset", email);
-    if (!rateLimitResult.allowed) {
-      return jsonNoStore(
-        {
-          error: "Trop de requêtes",
-          message: authEmailRateLimitExceededMessage(rateLimitResult.resetAt),
-        },
-        { status: 429 }
       );
     }
 
@@ -124,14 +135,16 @@ export async function POST(req: Request) {
         authCode,
       });
       return jsonNoStore(
-        { error: "Erreur lors de la génération du lien", message: getFirebaseErrorMessage(error) },
+        {
+          error: "Erreur lors de la génération du lien",
+          message: "Impossible de traiter la demande",
+        },
         { status: 500 }
       );
     }
 
-    // Log uniquement en mode debug
     if (process.env.NODE_ENV === "development" && process.env.DEBUG === "true") {
-      console.log("[send-password-reset] Generated link:", link);
+      console.log("[send-password-reset] Lien de réinitialisation généré");
     }
 
     const { html, text } = buildPasswordResetEmail({
@@ -162,22 +175,12 @@ export async function POST(req: Request) {
   } catch (error) {
     // Logger l'erreur complète côté serveur pour le débogage
     console.error("[send-password-reset] error", error);
-    if (error instanceof Error) {
-      console.error("[send-password-reset] error message:", error.message);
-      console.error("[send-password-reset] error stack:", error.stack);
-    }
-    console.error(
-      "[send-password-reset] error details:",
-      JSON.stringify(error, null, 2)
-    );
 
-    // Retourner un message filtré au client
-    const errorMessage = getFirebaseErrorMessage(error);
+    const errorString = error instanceof Error ? error.message : String(error);
 
-    // Log supplémentaire pour déboguer le problème de domaine
     if (
-      errorMessage.includes("Domain not allowlisted") ||
-      errorMessage.includes("domain")
+      errorString.includes("Domain not allowlisted") ||
+      errorString.toLowerCase().includes("domain")
     ) {
       const envBase = process.env.NEXT_PUBLIC_APP_URL;
       const host =
@@ -189,19 +192,22 @@ export async function POST(req: Request) {
       });
     }
 
-    // Déterminer le code HTTP approprié
-    let statusCode = 500;
-    const errorString = error instanceof Error ? error.message : String(error);
-    
     if (errorString.includes("invalid-email") || errorString.includes("INVALID_EMAIL")) {
-      statusCode = 400;
-    } else if (errorString.includes("too-many-requests") || errorString.includes("TOO_MANY_REQUESTS")) {
-      statusCode = 429;
+      return jsonNoStore(
+        { error: "Email invalide", message: "L'adresse email n'est pas valide" },
+        { status: 400 }
+      );
+    }
+    if (errorString.includes("too-many-requests") || errorString.includes("TOO_MANY_REQUESTS")) {
+      return jsonNoStore(
+        { error: "Trop de requêtes", message: "Veuillez patienter avant de réessayer." },
+        { status: 429 }
+      );
     }
 
     return jsonNoStore(
-      { error: errorMessage },
-      { status: statusCode }
+      { error: "Erreur serveur", message: "Impossible de traiter la demande" },
+      { status: 500 }
     );
   }
 }

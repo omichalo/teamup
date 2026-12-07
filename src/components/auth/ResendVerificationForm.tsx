@@ -45,7 +45,7 @@ export function ResendVerificationForm() {
         throw new Error(result.error);
       }
       setInfo(
-        "Email de vérification envoyé. Vérifiez votre boîte de réception (et vos spams)."
+        "Si un compte correspond à cette adresse, un email de vérification a été envoyé. Vérifiez votre boîte de réception (et vos spams)."
       );
     } catch (e: unknown) {
       setErr(getFirebaseErrorMessage(e));

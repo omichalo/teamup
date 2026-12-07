@@ -1,12 +1,17 @@
 export const runtime = "nodejs";
 
 import { jsonNoStore } from "@/lib/http/cache-headers";
+import { validateOrigin } from "@/lib/auth/csrf-utils";
 import { getFirestoreAdmin } from "@/lib/firebase-admin";
 import { requireLicenseValidationActor } from "@/lib/license-validation/api-auth";
 import { searchLicenseValidations } from "@/lib/license-validation/list-license-validations";
 
 export async function POST(req: Request) {
   try {
+    if (!validateOrigin(req)) {
+      return jsonNoStore({ error: "Invalid origin" }, { status: 403 });
+    }
+
     const auth = await requireLicenseValidationActor();
     if (!auth.ok) {
       return jsonNoStore({ error: auth.error }, { status: auth.status });
@@ -27,12 +32,6 @@ export async function POST(req: Request) {
     return jsonNoStore({ registrations });
   } catch (error) {
     console.error("[api/club/license-validations/search POST] error", error);
-    return jsonNoStore(
-      {
-        error: "Erreur lors de la recherche",
-        details: error instanceof Error ? error.message : "Unknown error",
-      },
-      { status: 500 }
-    );
+    return jsonNoStore({ error: "Erreur lors de la recherche" }, { status: 500 });
   }
 }

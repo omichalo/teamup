@@ -400,7 +400,7 @@ function ForgotPasswordPanel({
         throw new Error(j.error || "Échec d'envoi de l'email de réinitialisation");
       }
       setInfo(
-        "Email de réinitialisation envoyé. Vérifiez votre boîte de réception (et vos spams)."
+        "Si un compte correspond à cette adresse, un email de réinitialisation a été envoyé. Vérifiez votre boîte de réception (et vos spams)."
       );
     } catch (e: unknown) {
       setErr(getFirebaseErrorMessage(e));

@@ -1,6 +1,7 @@
 export const runtime = "nodejs";
 
 import { jsonNoStore } from "@/lib/http/cache-headers";
+import { validateOrigin } from "@/lib/auth/csrf-utils";
 import { getFirestoreAdmin } from "@/lib/firebase-admin";
 import { requireLicenseValidationActor } from "@/lib/license-validation/api-auth";
 import { COLLECTION } from "@/lib/club-registration/list-registrations";
@@ -29,13 +30,7 @@ export async function GET(
     });
   } catch (error) {
     console.error("[api/club/license-validations/[id] GET] error", error);
-    return jsonNoStore(
-      {
-        error: "Erreur lors du chargement du dossier",
-        details: error instanceof Error ? error.message : "Unknown error",
-      },
-      { status: 500 }
-    );
+    return jsonNoStore({ error: "Erreur lors du chargement du dossier" }, { status: 500 });
   }
 }
 
@@ -44,6 +39,10 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
+    if (!validateOrigin(req)) {
+      return jsonNoStore({ error: "Invalid origin" }, { status: 403 });
+    }
+
     const auth = await requireLicenseValidationActor();
     if (!auth.ok) {
       return jsonNoStore({ error: auth.error }, { status: auth.status });
@@ -54,12 +53,6 @@ export async function PATCH(
     return patchLicenseValidationFromRequest(req, db, id, auth.uid);
   } catch (error) {
     console.error("[api/club/license-validations/[id] PATCH] error", error);
-    return jsonNoStore(
-      {
-        error: "Erreur lors de la mise à jour du dossier",
-        details: error instanceof Error ? error.message : "Unknown error",
-      },
-      { status: 500 }
-    );
+    return jsonNoStore({ error: "Erreur lors de la mise à jour du dossier" }, { status: 500 });
   }
 }

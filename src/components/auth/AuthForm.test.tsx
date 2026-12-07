@@ -183,7 +183,7 @@ describe("AuthForm", () => {
         expect.objectContaining({ method: "POST" })
       );
       expect(
-        await screen.findByText(/email de réinitialisation envoyé/i)
+        await screen.findByText(/email de réinitialisation a été envoyé/i)
       ).toBeInTheDocument();
     });
   });

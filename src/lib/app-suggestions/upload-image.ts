@@ -1,5 +1,6 @@
 import { randomUUID } from "crypto";
 import { getStorageBucketAdmin } from "@/lib/firebase-admin";
+import { imageBufferMatchesContentType } from "@/lib/app-suggestions/image-bytes";
 import {
   SUGGESTION_IMAGE_ALLOWED_TYPES,
   SUGGESTION_IMAGE_MAX_BYTES,
@@ -35,6 +36,10 @@ export async function uploadSuggestionImage(params: {
 
   if (params.buffer.byteLength > SUGGESTION_IMAGE_MAX_BYTES) {
     throw new Error("Image trop volumineuse");
+  }
+
+  if (!imageBufferMatchesContentType(params.buffer, params.contentType)) {
+    throw new Error("Type d'image non supporté");
   }
 
   const extension =

@@ -419,9 +419,23 @@ export async function createStripePaymentForRegistration(params: {
   return { supported: true };
 }
 
+const STRIPE_WEBHOOK_TOLERANCE_SEC = 5 * 60;
+
+function isFreshStripeTimestamp(timestamp: string, nowMs: number): boolean {
+  if (!/^\d{1,12}$/.test(timestamp)) {
+    return false;
+  }
+  const timestampSec = Number(timestamp);
+  if (!Number.isFinite(timestampSec)) {
+    return false;
+  }
+  return Math.abs(nowMs / 1000 - timestampSec) <= STRIPE_WEBHOOK_TOLERANCE_SEC;
+}
+
 export function verifyStripeWebhookSignature(
   payload: string,
-  signatureHeader: string | null
+  signatureHeader: string | null,
+  nowMs: number = Date.now()
 ): boolean {
   if (!signatureHeader) {
     return false;
@@ -436,7 +450,7 @@ export function verifyStripeWebhookSignature(
   );
   const timestamp = parts.t;
   const signature = parts.v1;
-  if (!timestamp || !signature) {
+  if (!timestamp || !signature || !isFreshStripeTimestamp(timestamp, nowMs)) {
     return false;
   }
 

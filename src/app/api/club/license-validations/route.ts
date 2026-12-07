@@ -43,10 +43,7 @@ export async function GET(req: Request) {
   } catch (error) {
     console.error("[api/club/license-validations GET] error", error);
     return jsonNoStore(
-      {
-        error: "Erreur lors du chargement des validations de licence",
-        details: error instanceof Error ? error.message : "Unknown error",
-      },
+      { error: "Erreur lors du chargement des validations de licence" },
       { status: 500 }
     );
   }
