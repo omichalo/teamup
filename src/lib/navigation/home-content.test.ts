@@ -20,6 +20,7 @@ function navOptionsForRole(role: UserRole) {
     isAssistantSecretary: role === USER_ROLES.ASSISTANT_SECRETARY,
     isSecretary: role === USER_ROLES.SECRETARY,
     isBoardMember: role === USER_ROLES.BOARD_MEMBER,
+    isTreasurer: role === USER_ROLES.TREASURER,
     canAccessSpreadsheet:
       role === USER_ROLES.ADMIN ||
       role === USER_ROLES.SECRETARY ||
@@ -99,6 +100,7 @@ describe("buildRoleHomeContent", () => {
       "/club/inscription",
       "/club/mes-inscriptions",
       "/club/ma-fiche",
+      "/club/notes-de-frais",
       "/club/idees",
     ]);
   });
@@ -108,6 +110,7 @@ describe("buildRoleHomeContent", () => {
       "/club/inscription",
       "/club/mes-inscriptions",
       "/club/ma-fiche",
+      "/club/notes-de-frais",
       "/club/idees",
     ]);
   });

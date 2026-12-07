@@ -1,0 +1,170 @@
+name: Deploy Storage Rules
+
+on:
+  push:
+    branches:
+      - staging
+      - main
+      - master
+    paths:
+      - "storage.rules"
+      - "firebase.json"
+      - ".github/workflows/deploy-storage.yml"
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Environnement cible"
+        required: true
+        default: production
+        type: choice
+        options:
+          - staging
+          - production
+
+jobs:
+  deploy-storage-staging:
+    name: Deploy Storage to staging (sqyping-teamup-dev)
+    runs-on: ubuntu-latest
+    if: |
+      (github.event_name == 'push' && github.ref == 'refs/heads/staging') ||
+      (github.event_name == 'workflow_dispatch' && github.event.inputs.environment == 'staging')
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Firebase CLI
+        run: npm install -g firebase-tools
+
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Authenticate with Firebase Service Account
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT_JSON" ]; then
+            echo "❌ Erreur: Le secret FIREBASE_SERVICE_ACCOUNT n'est pas défini"
+            exit 1
+          fi
+          SERVICE_ACCOUNT_FILE="${{ github.workspace }}/firebase-service-account.json"
+          printf '%s\n' "$FIREBASE_SERVICE_ACCOUNT_JSON" > "$SERVICE_ACCOUNT_FILE"
+          if ! python3 -m json.tool "$SERVICE_ACCOUNT_FILE" > /dev/null 2>&1; then
+            echo "❌ Erreur: Le fichier JSON du service account est invalide"
+            exit 1
+          fi
+          gcloud auth activate-service-account --key-file="$SERVICE_ACCOUNT_FILE"
+          echo "SERVICE_ACCOUNT_FILE=$SERVICE_ACCOUNT_FILE" >> $GITHUB_ENV
+
+      - name: Deploy Storage Rules (staging)
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ env.SERVICE_ACCOUNT_FILE }}
+        run: |
+          # firebase deploy --only storage exige resources.storageBucket sur le
+          # projet Management API ; ce champ reste parfois vide même après
+          # defaultBucket. On force le bucket cible dans un config temporaire.
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          cfg = json.loads(Path("firebase.json").read_text())
+          cfg["storage"] = [
+              {
+                  "bucket": "sqyping-teamup-dev.firebasestorage.app",
+                  "rules": "storage.rules",
+              }
+          ]
+          Path("firebase.storage.ci.json").write_text(json.dumps(cfg, indent=2) + "\n")
+          PY
+          firebase deploy --only storage \
+            --project sqyping-teamup-dev \
+            --config firebase.storage.ci.json \
+            --non-interactive
+
+      - name: Verify deployment
+        run: echo "✅ Storage rules déployées sur sqyping-teamup-dev"
+
+      - name: Cleanup
+        if: always()
+        run: rm -f "${{ github.workspace }}/firebase-service-account.json"
+
+  deploy-storage-production:
+    name: Deploy Storage to production (sqyping-teamup)
+    runs-on: ubuntu-latest
+    if: |
+      (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')) ||
+      (github.event_name == 'workflow_dispatch' && github.event.inputs.environment == 'production')
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Firebase CLI
+        run: npm install -g firebase-tools
+
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Authenticate with Firebase Service Account
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT_JSON" ]; then
+            echo "❌ Erreur: Le secret FIREBASE_SERVICE_ACCOUNT n'est pas défini"
+            exit 1
+          fi
+          SERVICE_ACCOUNT_FILE="${{ github.workspace }}/firebase-service-account.json"
+          printf '%s\n' "$FIREBASE_SERVICE_ACCOUNT_JSON" > "$SERVICE_ACCOUNT_FILE"
+          if ! python3 -m json.tool "$SERVICE_ACCOUNT_FILE" > /dev/null 2>&1; then
+            echo "❌ Erreur: Le fichier JSON du service account est invalide"
+            exit 1
+          fi
+          gcloud auth activate-service-account --key-file="$SERVICE_ACCOUNT_FILE"
+          echo "SERVICE_ACCOUNT_FILE=$SERVICE_ACCOUNT_FILE" >> $GITHUB_ENV
+
+      - name: Deploy Storage Rules (production)
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ env.SERVICE_ACCOUNT_FILE }}
+        run: |
+          # Voir job staging : bucket explicite pour contourner
+          # resources.storageBucket manquant sur l’API Management.
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          cfg = json.loads(Path("firebase.json").read_text())
+          cfg["storage"] = [
+              {
+                  "bucket": "sqyping-teamup.firebasestorage.app",
+                  "rules": "storage.rules",
+              }
+          ]
+          Path("firebase.storage.ci.json").write_text(json.dumps(cfg, indent=2) + "\n")
+          PY
+          firebase deploy --only storage \
+            --project sqyping-teamup \
+            --config firebase.storage.ci.json \
+            --non-interactive
+
+      - name: Verify deployment
+        run: echo "✅ Storage rules déployées sur sqyping-teamup"
+
+      - name: Cleanup
+        if: always()
+        run: rm -f "${{ github.workspace }}/firebase-service-account.json"

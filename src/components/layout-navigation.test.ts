@@ -12,6 +12,7 @@ describe("buildLayoutNavigation", () => {
     isAssistantSecretary: false,
     isSecretary: false,
     isBoardMember: false,
+    isTreasurer: false,
     canAccessSpreadsheet: false,
   };
 
@@ -22,6 +23,7 @@ describe("buildLayoutNavigation", () => {
       "/club/inscription",
       "/club/mes-inscriptions",
       "/club/ma-fiche",
+      "/club/notes-de-frais",
       "/club/idees",
     ]);
     expect(nav.primary.map((item) => item.label)).toEqual([
@@ -29,6 +31,7 @@ describe("buildLayoutNavigation", () => {
       "Nouvelle adhésion",
       "Mes dossiers",
       "Ma fiche",
+      "Mes notes de frais",
       "Boîte à idées",
     ]);
     expect(nav.groups).toHaveLength(0);
@@ -45,6 +48,7 @@ describe("buildLayoutNavigation", () => {
       "/club/inscription",
       "/club/mes-inscriptions",
       "/club/ma-fiche",
+      "/club/notes-de-frais",
       "/club/adhesions-tableau",
       "/club/statistiques-adherents",
       "/club/idees",
@@ -63,6 +67,7 @@ describe("buildLayoutNavigation", () => {
       "/club/inscription",
       "/club/mes-inscriptions",
       "/club/ma-fiche",
+      "/club/notes-de-frais",
       "/club/adhesions-tableau",
       "/club/statistiques-adherents",
       "/club/presences",
@@ -84,6 +89,7 @@ describe("buildLayoutNavigation", () => {
       "/club/inscription",
       "/club/mes-inscriptions",
       "/club/ma-fiche",
+      "/club/notes-de-frais",
       "/club/adhesions-tableau",
       "/club/statistiques-adherents",
       "/club/validations-licence",
@@ -99,6 +105,7 @@ describe("buildLayoutNavigation", () => {
       "/club/demandes-adhesion",
       "/club/presences",
       "/club/creneaux",
+      "/club/notes-de-frais",
       "/club/idees",
     ]);
     expect(nav.groups).toHaveLength(1);
@@ -125,6 +132,7 @@ describe("buildLayoutNavigation", () => {
       "/disponibilites",
       "/club/adhesions-tableau",
       "/club/statistiques-adherents",
+      "/club/notes-de-frais",
       "/club/idees",
     ]);
     expect(nav.groups.map((group) => group.id)).toEqual(["championnat"]);
@@ -142,8 +150,18 @@ describe("buildLayoutNavigation", () => {
     expect(nav.primary.map((item) => item.href)).toEqual([
       "/",
       "/club/demandes-adhesion",
+      "/club/notes-de-frais/gestion",
+      "/club/notes-de-frais",
       "/club/idees",
       "/admin",
+    ]);
+    expect(nav.primary.map((item) => item.label)).toEqual([
+      "Accueil",
+      "Dossiers à valider",
+      "Notes à traiter",
+      "Mes notes de frais",
+      "Boîte à idées",
+      "Administration",
     ]);
     expect(nav.groups.map((group) => group.id)).toEqual([
       "championnat",
@@ -169,6 +187,22 @@ describe("buildLayoutNavigation", () => {
       "/club/matchs-hors-inscription",
     ]);
   });
+
+  it("exposes expense management for treasurer", () => {
+    const nav = buildLayoutNavigation({ ...base, isTreasurer: true });
+    expect(nav.primary.map((item) => item.href)).toEqual([
+      "/",
+      "/club/notes-de-frais/gestion",
+      "/club/notes-de-frais",
+      "/club/idees",
+    ]);
+    expect(nav.primary.map((item) => item.label)).toEqual([
+      "Accueil",
+      "Notes à traiter",
+      "Mes notes de frais",
+      "Boîte à idées",
+    ]);
+  });
 });
 
 describe("buildLayoutAccountMenuItems", () => {
@@ -179,6 +213,7 @@ describe("buildLayoutAccountMenuItems", () => {
     isAssistantSecretary: false,
     isSecretary: false,
     isBoardMember: false,
+    isTreasurer: false,
     canAccessSpreadsheet: false,
   };
 
@@ -194,6 +229,7 @@ describe("buildLayoutAccountMenuItems", () => {
     expect(buildLayoutAccountMenuItems(base).map((item) => item.href)).toEqual([
       "/club/mes-inscriptions",
       "/club/ma-fiche",
+      "/club/notes-de-frais",
       "/club/inscription",
     ]);
   });
@@ -203,7 +239,7 @@ describe("buildLayoutAccountMenuItems", () => {
       buildLayoutAccountMenuItems({ ...base, isAdmin: true }).map(
         (item) => item.href,
       ),
-    ).toEqual(["/club/mes-inscriptions", "/club/ma-fiche"]);
+    ).toEqual(["/club/mes-inscriptions", "/club/ma-fiche", "/club/notes-de-frais"]);
   });
 });
 

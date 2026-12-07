@@ -46,7 +46,7 @@ Quand `staging` est validé (QA, métier) :
 # Sur GitHub : PR staging → main (release)
 ```
 
-Après merge sur `main` : rollout App Hosting prod + déploiement Firestore prod si `firestore.rules` / index modifiés.
+Après merge sur `main` : rollout App Hosting prod + déploiement Firestore / Storage / Cloud Functions prod si les fichiers concernés sont modifiés (`firestore.rules` / index, `storage.rules`, `functions/**`).
 
 ### 4. Resynchroniser `staging` après une release (recommandé)
 
@@ -76,7 +76,9 @@ Feature Branch
       ▼
     main ─────────► App Hosting (sqyping-teamup)
       │
-      └──► Firestore rules/index (si fichiers modifiés)
+      ├──► Firestore rules/index (si fichiers modifiés)
+      ├──► Storage rules (si fichiers modifiés)
+      └──► Cloud Functions (si functions/** modifié)
 ```
 
 ## Protections de branche (à configurer sur GitHub)
