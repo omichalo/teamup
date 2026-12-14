@@ -27,59 +27,6 @@ service cloud.firestore {
       return isAdmin() || authRole() == "coach";
     }
 
-    // Secrétariat (gestion des dossiers d'inscription côté client limitée ; API Admin SDK en prod)
-    function isSecretary() {
-      return authRole() == "secretary";
-    }
-
-    function isClubRegistrationManager() {
-      return isAdmin() || isSecretary();
-    }
-
-    function isAssistantSecretary() {
-      return authRole() == "assistant_secretary";
-    }
-
-    function isBoardMember() {
-      return authRole() == "board_member";
-    }
-
-    function isTreasurer() {
-      return authRole() == "treasurer";
-    }
-
-    function isClubRegistrationViewer() {
-      return isClubRegistrationManager()
-             || isAssistantSecretary()
-             || isBoardMember()
-             || authRole() == "coach";
-    }
-
-    // Liste client : dossiers liés au compte (array-contains) ou legacy submitterUid.
-    // Les listes secrétariat passent par l'API (Admin SDK).
-    function isPersonalClubRegistrationListQuery() {
-      return request.query.limit <= 50
-             && request.query.filters.size() == 1
-             && (
-               (request.query.filters[0].field.path == 'submitterUid'
-                && request.query.filters[0].op == '=='
-                && request.query.filters[0].value == request.auth.uid)
-               ||
-               (request.query.filters[0].field.path == 'linkedAccountUids'
-                && request.query.filters[0].op == 'array-contains'
-                && request.query.filters[0].value == request.auth.uid)
-             );
-    }
-
-    // Accès portail : compte dans linkedAccountUids, ou legacy submitterUid
-    // si le champ linkedAccountUids n'existe pas encore.
-    function isClubRegistrationPortalOwner() {
-      return (resource.data.keys().hasAll(['linkedAccountUids'])
-              && request.auth.uid in resource.data.linkedAccountUids)
-          || (!resource.data.keys().hasAll(['linkedAccountUids'])
-              && resource.data.submitterUid == request.auth.uid);
-    }
-    
     // ============================================
     // Collection: users
     // ============================================
@@ -87,15 +34,17 @@ service cloud.firestore {
     // Les règles empêchent l'escalade de privilèges en restreignant les champs modifiables.
     // Seuls les admins peuvent lire/supprimer les profils d'autres utilisateurs via le client.
     match /users/{userId} {
-      // Création : uniquement son propre profil, le rôle doit être 'player'
+      // Création : uniquement son propre profil, le rôle doit être 'player'.
+      // appMaintainer ne s'auto-attribue pas (réservé à l'API admin).
       allow create: if isAuthenticated() && request.auth.uid == userId
                     && request.resource.data.get('role', 'player') == 'player'
-                    && request.resource.data.get('coachRequestStatus', 'none') == 'none';
+                    && request.resource.data.get('coachRequestStatus', 'none') == 'none'
+                    && request.resource.data.get('appMaintainer', false) == false;
 
       // Mise à jour : uniquement son propre profil, empêche la modification des champs sensibles
       allow update: if isAuthenticated() && request.auth.uid == userId
                     && !request.resource.data.diff(resource.data).affectedKeys()
-                        .hasAny(['role', 'playerId', 'coachRequestHandledBy', 'coachRequestHandledAt'])
+                        .hasAny(['role', 'playerId', 'coachRequestHandledBy', 'coachRequestHandledAt', 'appMaintainer'])
                     && (
                       // Soit le statut de demande coach ne change pas
                       !request.resource.data.diff(resource.data).affectedKeys().hasAny(['coachRequestStatus'])
@@ -115,10 +64,10 @@ service cloud.firestore {
     // ============================================
     // Collection: players
     // ============================================
-    // Lecture pour tous les utilisateurs authentifiés (documents individuels et list queries)
-    // Écriture uniquement pour les admins/coaches (synchronisation FFTT)
+    // Lecture et écriture réservées aux admins/coaches (écran joueurs, synchro FFTT).
+    // Un compte joueur ne liste pas les fiches (e-mail, téléphone) via le SDK client.
     match /players/{playerId} {
-      allow read: if isAuthenticated();
+      allow read: if isCoach();
       allow write: if isCoach();
     }
     
@@ -126,21 +75,21 @@ service cloud.firestore {
     // Note: allow read dans match /players/{playerId} couvre les documents individuels,
     // mais les list queries nécessitent une règle explicite au niveau de la collection
     match /players/{document=**} {
-      allow list: if isAuthenticated();
+      allow list: if isCoach();
     }
 
     // ============================================
     // Collection: playersArchive
     // ============================================
-    // Miroir FFTT historique (joueurs hors liste club). Lecture authentifiée ;
-    // écriture réservée aux admins/coaches (synchro FFTT).
+    // Miroir FFTT historique (joueurs hors liste club).
+    // Lecture et écriture réservées aux admins/coaches.
     match /playersArchive/{playerId} {
-      allow read: if isAuthenticated();
+      allow read: if isCoach();
       allow write: if isCoach();
     }
 
     match /playersArchive/{document=**} {
-      allow list: if isAuthenticated();
+      allow list: if isCoach();
     }
     
     // ============================================
@@ -258,54 +207,11 @@ service cloud.firestore {
     // ============================================
     // Collection: clubRegistrations
     // ============================================
-    // Dossier d'inscription au club. Un soumettant (parent ou adulte qui s'inscrit lui-même)
-    // peut créer plusieurs dossiers (ex. inscription de 2 enfants). Accès portail via
-    // linkedAccountUids (submitterUid reste l'audit de dépôt).
-    //
-    // - get    : compte lié / legacy soumettant, admin, secrétariat, secrétaire adjoint,
-    //            membre du bureau ou coach (même lecture que le tableau)
-    // - list   : compte lié (array-contains) ou legacy submitterUid, limit <= 50
-    //            (listes secrétariat via API / Admin SDK)
-    // - create : soumettant = auth.uid ; linkedAccountUids figés côté client hors create
-    // - update : compte lié / legacy soumettant, tant que status != 'approved' ;
-    //            submitterUid + linkedAccount* immuables côté client (Admin SDK) ;
-    //            les suivis secrétariat et n° facture/reçu sont figés
-    // - delete : interdit côté client (l'admin gère via Admin SDK)
+    // Dossiers d'adhésion (identité, paiement, santé). Toutes les lectures et
+    // écritures passent par l'API (Admin SDK). Le SDK client ne peut ni créer
+    // un dossier « payé », ni modifier un statut, ni lire un dossier par identifiant.
     match /clubRegistrations/{registrationId} {
-      allow get: if isAuthenticated()
-                 && (isClubRegistrationViewer()
-                     || isClubRegistrationPortalOwner());
-      allow list: if isAuthenticated()
-                  && isPersonalClubRegistrationListQuery();
-      allow create: if isAuthenticated()
-                    && request.resource.data.submitterUid == request.auth.uid
-                    && request.resource.data.schemaVersion == 1
-                    && !request.resource.data.keys().hasAny([
-                      'criteriumFederalRegistrationStatus',
-                      'jerseyFollowUpStatus',
-                      'registrationCertificateFollowUpStatus',
-                      'teamupInvoiceNumber',
-                      'teamupReceiptNumber',
-                    ]);
-      allow update: if isAuthenticated()
-                    && isClubRegistrationPortalOwner()
-                    && request.resource.data.submitterUid == resource.data.submitterUid
-                    && request.resource.data.get('linkedAccountUids', [])
-                       == resource.data.get('linkedAccountUids', [])
-                    && request.resource.data.get('linkedAccountEmails', [])
-                       == resource.data.get('linkedAccountEmails', [])
-                    && resource.data.get('status', 'draft') != 'approved'
-                    && request.resource.data.get('criteriumFederalRegistrationStatus', '')
-                       == resource.data.get('criteriumFederalRegistrationStatus', '')
-                    && request.resource.data.get('jerseyFollowUpStatus', '')
-                       == resource.data.get('jerseyFollowUpStatus', '')
-                    && request.resource.data.get('registrationCertificateFollowUpStatus', '')
-                       == resource.data.get('registrationCertificateFollowUpStatus', '')
-                    && request.resource.data.get('teamupInvoiceNumber', '')
-                       == resource.data.get('teamupInvoiceNumber', '')
-                    && request.resource.data.get('teamupReceiptNumber', '')
-                       == resource.data.get('teamupReceiptNumber', '');
-      allow delete: if false;
+      allow read, write: if false;
     }
 
     // ============================================

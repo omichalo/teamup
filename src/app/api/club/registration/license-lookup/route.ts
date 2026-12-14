@@ -79,16 +79,27 @@ export async function POST(req: Request) {
             nomClub: stringOrUndefined(details.nomClub),
             categorie: stringOrUndefined(details.categorie),
             typeLicence: stringOrUndefined(details.typeLicence),
-            certificat: stringOrUndefined(details.certificat),
             nationalite: stringOrUndefined(details.nationalite),
             pointsLicence: numberOrNull(details.pointsLicence),
           },
-          licenseUsage,
+          licenseUsage: {
+            blockingCount: licenseUsage.blocking.length,
+            warningCount: licenseUsage.warnings.length,
+          },
         },
         { status: 200 }
       );
     } catch {
-      return jsonNoStore({ found: false, licenseUsage }, { status: 200 });
+      return jsonNoStore(
+        {
+          found: false,
+          licenseUsage: {
+            blockingCount: licenseUsage.blocking.length,
+            warningCount: licenseUsage.warnings.length,
+          },
+        },
+        { status: 200 }
+      );
     }
   } catch (error) {
     console.error("[api/club/registration/license-lookup POST]", error);

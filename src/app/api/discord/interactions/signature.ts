@@ -1,5 +1,23 @@
 import nacl from "tweetnacl";
 
+/** Rejeu : une interaction signée trop ancienne est refusée. */
+export const DISCORD_INTERACTION_MAX_SKEW_MS = 5 * 60 * 1000;
+
+export function isDiscordInteractionTimestampFresh(
+  timestamp: string,
+  nowMs: number = Date.now()
+): boolean {
+  if (!/^\d{1,16}$/.test(timestamp)) {
+    return false;
+  }
+  const raw = Number(timestamp);
+  if (!Number.isFinite(raw)) {
+    return false;
+  }
+  const timestampMs = raw > 1_000_000_000_000 ? raw : raw * 1000;
+  return Math.abs(nowMs - timestampMs) <= DISCORD_INTERACTION_MAX_SKEW_MS;
+}
+
 export function verifyDiscordSignature(
   body: string,
   signature: string,

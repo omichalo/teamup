@@ -7,26 +7,16 @@ export type FFTTLicenseLookupPlayer = {
   nomClub?: string;
   categorie?: string;
   typeLicence?: string | null;
+  /** Code certificat FFTT (C, A, U, N). Absent de la recherche publique. */
   certificat?: string;
   nationalite?: string;
   pointsLicence?: number | null;
 };
 
+/** Compteurs seuls : le formulaire public ne reçoit ni nom ni identifiant de dossier. */
 export type RegistrationLicenseUsageSummary = {
-  blocking: Array<{
-    id: string;
-    firstName: string;
-    lastName: string;
-    displayName: string;
-    status: string;
-  }>;
-  warnings: Array<{
-    id: string;
-    firstName: string;
-    lastName: string;
-    displayName: string;
-    status: string;
-  }>;
+  blockingCount: number;
+  warningCount: number;
 };
 
 export type FFTTLicenseLookupResult =
@@ -38,6 +28,21 @@ export type FFTTLicenseLookupResult =
     }
   | { ok: true; found: false; licenseUsage?: RegistrationLicenseUsageSummary }
   | { ok: false; error: string };
+
+export function normalizeLicenseUsage(
+  value: RegistrationLicenseUsageSummary | undefined
+): RegistrationLicenseUsageSummary | undefined {
+  if (!value) return undefined;
+  const blockingCount =
+    typeof value.blockingCount === "number" && Number.isFinite(value.blockingCount)
+      ? value.blockingCount
+      : 0;
+  const warningCount =
+    typeof value.warningCount === "number" && Number.isFinite(value.warningCount)
+      ? value.warningCount
+      : 0;
+  return { blockingCount, warningCount };
+}
 
 export function normalizeFFTTLicenseInput(value: string): string {
   return value.replace(/\D/g, "").slice(0, 12);
@@ -91,7 +96,7 @@ export async function lookupFFTTLicense(
     licenseUsage?: RegistrationLicenseUsageSummary;
   };
 
-  const licenseUsage = body.licenseUsage;
+  const licenseUsage = normalizeLicenseUsage(body.licenseUsage);
 
   if (body.found && body.player) {
     return {

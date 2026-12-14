@@ -2,6 +2,7 @@ export const runtime = "nodejs";
 
 import { jsonNoStore } from "@/lib/http/cache-headers";
 import { checkRateLimit } from "@/lib/auth/rate-limit";
+import { getClientIp } from "@/lib/auth/request-ip";
 import type { BanFeature, BanSearchResponse } from "@/lib/geocoding/ban";
 import {
   buildSupplementalBanQuery,
@@ -25,15 +26,6 @@ async function fetchBanFeatures(query: string): Promise<BanFeature[]> {
   return data.features ?? [];
 }
 
-function clientIp(req: Request): string {
-  const forwarded = req.headers.get("x-forwarded-for");
-  if (forwarded) {
-    const first = forwarded.split(",")[0]?.trim();
-    if (first) return first;
-  }
-  return req.headers.get("x-real-ip") ?? "unknown";
-}
-
 /**
  * Proxy vers l’API Adresse (BAN / data.gouv), sans clé API.
  * Pas d’auth obligatoire : données publiques ; limitation par IP pour éviter l’abus.
@@ -41,7 +33,7 @@ function clientIp(req: Request): string {
  */
 export async function GET(req: Request) {
   try {
-    const ip = clientIp(req);
+    const ip = getClientIp(req);
     const rate = checkRateLimit(`ban-geo:${ip}`, 180, 60 * 1000);
     if (!rate.allowed) {
       return jsonNoStore({ error: "Trop de requêtes. Réessayez dans une minute." }, { status: 429 });
