@@ -96,6 +96,7 @@ describe("buildRoleHomeContent", () => {
       "/club/statistiques-adherents",
       "/club/presences",
       "/club/creneaux",
+      "/club/stages",
       "/club/presences/essais",
       "/club/inscription",
       "/club/mes-inscriptions",

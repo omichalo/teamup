@@ -73,6 +73,7 @@ describe("buildLayoutNavigation", () => {
       "/club/presences",
       "/club/creneaux",
       "/club/presences/essais",
+      "/club/stages",
       "/club/idees",
     ]);
   });
@@ -94,6 +95,7 @@ describe("buildLayoutNavigation", () => {
       "/club/statistiques-adherents",
       "/club/validations-licence",
       "/club/matchs-hors-inscription",
+      "/club/stages",
       "/club/idees",
     ]);
   });
@@ -105,6 +107,7 @@ describe("buildLayoutNavigation", () => {
       "/club/demandes-adhesion",
       "/club/presences",
       "/club/creneaux",
+      "/club/stages",
       "/club/notes-de-frais",
       "/club/idees",
     ]);
@@ -129,6 +132,7 @@ describe("buildLayoutNavigation", () => {
       "/",
       "/club/presences",
       "/club/creneaux",
+      "/club/stages",
       "/disponibilites",
       "/club/adhesions-tableau",
       "/club/statistiques-adherents",
@@ -179,6 +183,7 @@ describe("buildLayoutNavigation", () => {
       "/club/statistiques-adherents",
       "/club/presences",
       "/club/creneaux",
+      "/club/stages",
       "/club/presences/essais",
       "/club/parametrage-inscription",
       "/club/export-comptable",
