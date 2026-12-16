@@ -17,6 +17,7 @@ import {
   Preview,
   RateReview,
   ReceiptLong,
+  Sports,
   TableChart,
   BarChart,
   TipsAndUpdates,
@@ -155,6 +156,11 @@ const NAV = {
     href: "/club/presences/essais",
     icon: <HowToReg />,
   },
+  stages: {
+    label: "Stages",
+    href: "/club/stages",
+    icon: <Sports />,
+  },
 } as const satisfies Record<string, LayoutNavigationItem>;
 
 export const LAYOUT_NAV = NAV;
@@ -228,10 +234,10 @@ export function buildLayoutNavigation(
       primary.push(NAV.tableauAdhesions, NAV.statistiquesAdherents);
     }
     if (isBoardMember) {
-      primary.push(NAV.presences, NAV.creneaux, NAV.presencesEssais);
+      primary.push(NAV.presences, NAV.creneaux, NAV.presencesEssais, NAV.stages);
     }
     if (isAssistantSecretary) {
-      primary.push(NAV.validationsLicence, NAV.matchsHorsInscription);
+      primary.push(NAV.validationsLicence, NAV.matchsHorsInscription, NAV.stages);
     }
     primary.push(NAV.boiteIdees);
     return { primary, groups: [] };
@@ -262,6 +268,7 @@ export function buildLayoutNavigation(
         NAV.dossiersAValider,
         NAV.presences,
         NAV.creneaux,
+        NAV.stages,
         NAV.mesNotesDeFrais,
         NAV.boiteIdees,
       ],
@@ -314,6 +321,7 @@ export function buildLayoutNavigation(
             NAV.statistiquesAdherents,
             NAV.presences,
             NAV.creneaux,
+            NAV.stages,
             NAV.presencesEssais,
             NAV.campagnesTarifs,
             NAV.exportComptable,
@@ -331,6 +339,7 @@ export function buildLayoutNavigation(
       NAV.accueilStaff,
       NAV.presences,
       NAV.creneaux,
+      NAV.stages,
       NAV.disponibilites,
       NAV.tableauAdhesions,
       NAV.statistiquesAdherents,

@@ -382,6 +382,23 @@ service cloud.firestore {
     }
 
     // ============================================
+    // Collections: campStages / campSessions / campEnrollments / campAttendanceMarks
+    // ============================================
+    // Stages vacances — Admin SDK uniquement (routes /api/club/camps/*).
+    match /campStages/{stageId} {
+      allow read, write: if false;
+    }
+    match /campSessions/{sessionId} {
+      allow read, write: if false;
+    }
+    match /campEnrollments/{enrollmentId} {
+      allow read, write: if false;
+    }
+    match /campAttendanceMarks/{markId} {
+      allow read, write: if false;
+    }
+
+    // ============================================
     // Collections: seasons / championshipPlayers, playerClubProfiles
     // ============================================
     // Effectif championnat saisonnier + profils durables (Discord, fauteuil).
