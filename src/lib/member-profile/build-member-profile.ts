@@ -8,7 +8,10 @@ import {
 } from "@/lib/club-registration/effective-linked-accounts";
 import { projectRegistrationPaymentToLedger } from "@/lib/member-ledger/project-registration-payment";
 import { formatPersonDisplayName } from "@/lib/shared/person-name-format";
-import type { MemberProfileResponse } from "./types";
+import type {
+  MemberProfileCampEnrollment,
+  MemberProfileResponse,
+} from "./types";
 
 function readString(data: Record<string, unknown>, key: string): string {
   const value = data[key];
@@ -37,6 +40,7 @@ export function buildMemberProfile(params: {
   data: Record<string, unknown>;
   config: RegistrationConfigV1;
   marks: AttendanceMark[];
+  camps?: MemberProfileCampEnrollment[];
   viewerUid: string;
   canManage: boolean;
 }): MemberProfileResponse {
@@ -97,6 +101,7 @@ export function buildMemberProfile(params: {
     },
     slots,
     attendance,
+    camps: params.camps ?? [],
     finance: projectRegistrationPaymentToLedger(
       params.registrationId,
       params.data

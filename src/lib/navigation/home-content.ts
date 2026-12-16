@@ -146,6 +146,11 @@ const HOME_LINK_META: Record<
     cta: "Ouvrir les essais",
     color: "warning",
   },
+  "/club/stages": {
+    description: "Stages de vacances : créneaux, inscrits et pointage.",
+    cta: "Ouvrir les stages",
+    color: "info",
+  },
 };
 
 function isLayoutNavigationItem(
@@ -235,6 +240,7 @@ function boardMemberHome(): RoleHomeContent {
           LAYOUT_NAV.statistiquesAdherents,
           LAYOUT_NAV.presences,
           LAYOUT_NAV.creneaux,
+          LAYOUT_NAV.stages,
           LAYOUT_NAV.presencesEssais,
           LAYOUT_NAV.nouvelleAdhesion,
           LAYOUT_NAV.mesDossiers,
@@ -276,8 +282,8 @@ function assistantSecretaryHome(): RoleHomeContent {
       {
         id: "club",
         title: "Vie du club",
-        description: "Proposer une idée ou signaler un problème.",
-        items: cards([LAYOUT_NAV.boiteIdees]),
+        description: "Consulter les stages et proposer une idée.",
+        items: cards([LAYOUT_NAV.stages, LAYOUT_NAV.boiteIdees]),
       },
     ],
   );
@@ -319,7 +325,12 @@ function coachHome(): RoleHomeContent {
         title: "Vie du club",
         description:
           "Présences aux entraînements et remontées sur l'application.",
-        items: cards([LAYOUT_NAV.presences, LAYOUT_NAV.creneaux, LAYOUT_NAV.boiteIdees]),
+        items: cards([
+          LAYOUT_NAV.presences,
+          LAYOUT_NAV.creneaux,
+          LAYOUT_NAV.stages,
+          LAYOUT_NAV.boiteIdees,
+        ]),
       },
     ],
   );
@@ -385,6 +396,7 @@ function secretaryHome(): RoleHomeContent {
         items: cards([
           LAYOUT_NAV.presences,
           LAYOUT_NAV.creneaux,
+          LAYOUT_NAV.stages,
           LAYOUT_NAV.presencesEssais,
           LAYOUT_NAV.boiteIdees,
         ]),
@@ -438,6 +450,7 @@ function adminHome(): RoleHomeContent {
         items: cards([
           LAYOUT_NAV.presences,
           LAYOUT_NAV.creneaux,
+          LAYOUT_NAV.stages,
           LAYOUT_NAV.presencesEssais,
           LAYOUT_NAV.administration,
           LAYOUT_NAV.boiteIdees,

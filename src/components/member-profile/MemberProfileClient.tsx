@@ -22,6 +22,7 @@ import { MemberProfileHeader } from "./MemberProfileHeader";
 import { MemberClubDocumentsSection } from "./MemberClubDocumentsSection";
 import { MemberSlotsSection } from "./MemberSlotsSection";
 import { MemberAttendanceSection } from "./MemberAttendanceSection";
+import { MemberCampsSection } from "./MemberCampsSection";
 import { MemberFinanceSection } from "./MemberFinanceSection";
 
 type Props = {
@@ -181,6 +182,10 @@ export function MemberProfileClient({ registrationId }: Props) {
       >
         <Stack spacing={2.5}>
           <MemberSlotsSection slots={profile.slots} />
+          <MemberCampsSection
+            camps={profile.camps}
+            canOpenStage={profile.viewer.canManage}
+          />
           <MemberAttendanceSection attendance={profile.attendance} />
         </Stack>
         <MemberFinanceSection
