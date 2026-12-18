@@ -20,7 +20,7 @@ Comment travailler efficacement avec Cursor sur ce repo.
 | `teamup-feature-slice` | Nouvelle feature verticale (API + Firestore + UI) |
 | `teamup-ux-copy` | Libellés UI métier |
 | `teamup-ui-modernity` | Polish charte SQY Ping / responsive |
-| `teamup-verify-flow` | Vérifier avant PR (check + health) |
+| `teamup-verify-flow` | Vérifier avant PR (check + health + browser UI si UI touchée) |
 | `teamup-ship-staging` | Commit → push → PR vers **staging** |
 | `teamup-orchestrate-feature` | Gros chantier multi-couches |
 | `teamup-rpi` | Research → Plan → Implement documenté |

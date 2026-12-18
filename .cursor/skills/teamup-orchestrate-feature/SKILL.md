@@ -18,7 +18,7 @@ You are the **orchestrator**. Do not skip verify before claiming done. For tiny 
 2. **Explore** — Task/explore subagent if the codebase area is unfamiliar; keep only the conclusion in the main thread
 3. **Implement** — Apply `teamup-feature-slice` (vertical slice)
 4. **Polish if UI** — `teamup-ux-copy` then `teamup-ui-modernity`
-5. **Verify** — `teamup-verify-flow`
+5. **Verify** — `teamup-verify-flow` (includes integrated browser smoke when UI changed — do not claim done on checks alone)
 6. **Review** (if user asks) — Bugbot / security-review skills
 7. **Ship** (if user asks) — `teamup-ship-staging`
 
@@ -29,3 +29,4 @@ For multi-PR epics, prefer `teamup-rpi` to persist Research/Plan/Implement under
 - Do not horizontal-phase (all DB, then all API, then UI) unless forced by dependency
 - Offload long searches to subagents to protect main context
 - Stop and ask before destructive data or production-only operations
+- After UI work: always smoke the touched flow in the Cursor browser on localhost before closing verify
