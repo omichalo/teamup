@@ -28,6 +28,10 @@ Comment travailler efficacement avec Cursor sur ce repo.
 
 Skills Stripe : `.agents/skills/` (paiements / Connect).
 
+## Firebase MCP
+
+Ops Firebase à distance (Firestore, App Hosting, Auth, rules, deploy status) : préférer le MCP **`user-firebase`** quand il est `ready`. CLI / ADC (`firebase`, `gcloud`, `scripts/* --use-adc`) uniquement en fallback si le MCP est indisponible. Config locale : `~/.cursor/mcp.json` (binaire `firebase` en chemin absolu recommandé).
+
 ## Skills user (tous projets)
 
 Dans `~/.cursor/skills/` : `session-hygiene`, `ship-pr`, `verify-change`, `agent-kit-scaffold`.
