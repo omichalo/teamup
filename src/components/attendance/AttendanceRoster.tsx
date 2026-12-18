@@ -9,7 +9,7 @@ type Props = {
   people: AttendanceRosterPerson[];
   filter: string;
   onFilterChange?: (value: string) => void;
-  busyKey: string | null;
+  busyKeys: ReadonlySet<string>;
   disabled?: boolean;
   onToggle: (person: AttendanceRosterPerson) => void;
   onRemoveFromSlot?: ((person: AttendanceRosterPerson) => void) | undefined;
@@ -21,7 +21,7 @@ export function AttendanceRoster({
   people,
   filter,
   onFilterChange,
-  busyKey,
+  busyKeys,
   disabled = false,
   onToggle,
   onRemoveFromSlot,
@@ -53,7 +53,7 @@ export function AttendanceRoster({
           <AttendancePlayerCard
             key={person.personKey}
             person={person}
-            busy={disabled || busyKey === person.personKey}
+            busy={disabled || busyKeys.has(person.personKey)}
             disabled={disabled}
             onToggle={() => onToggle(person)}
             onRemoveFromSlot={

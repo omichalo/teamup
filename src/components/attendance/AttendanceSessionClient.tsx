@@ -51,7 +51,7 @@ export function AttendanceSessionClient() {
   const [removeBusy, setRemoveBusy] = useState(false);
   const [removeError, setRemoveError] = useState<string | null>(null);
 
-  const { session, loading, error, busyKey, reload, togglePresent } = useAttendanceSession(
+  const { session, loading, error, busyKeys, reload, togglePresent } = useAttendanceSession(
     date,
     slotId
   );
@@ -64,8 +64,6 @@ export function AttendanceSessionClient() {
     }
   }, [date, router, slotId]);
 
-  const waiting = session?.roster.filter((person) => !person.present) ?? [];
-  const present = session?.roster.filter((person) => person.present) ?? [];
   const counts = session?.counts;
   const cancelled = session?.cancelled === true;
 
@@ -305,31 +303,21 @@ export function AttendanceSessionClient() {
             <Alert severity="info">Chargement de la liste…</Alert>
           ) : null}
           <AttendanceRoster
-            title="À pointer"
-            people={waiting}
+            title="Inscrits"
+            people={session?.roster ?? []}
             filter={filter}
             onFilterChange={setFilter}
-            busyKey={busyKey}
+            busyKeys={busyKeys}
             disabled={cancelled}
             onToggle={onToggle}
             onRemoveFromSlot={cancelled ? undefined : requestRemoveFromSlot}
-            emptyLabel="Tout le monde est pointé, ou aucun inscrit."
-          />
-          <AttendanceRoster
-            title="Présents inscrits"
-            people={present}
-            filter={filter}
-            busyKey={busyKey}
-            disabled={cancelled}
-            onToggle={onToggle}
-            onRemoveFromSlot={cancelled ? undefined : requestRemoveFromSlot}
-            emptyLabel="Personne n'est encore pointé."
+            emptyLabel="Aucun inscrit sur ce créneau."
           />
           <AttendanceRoster
             title="Hors créneau / essais"
             people={session?.extras ?? []}
             filter=""
-            busyKey={busyKey}
+            busyKeys={busyKeys}
             disabled={cancelled}
             onToggle={onToggle}
             emptyLabel="Aucun visiteur pour cette séance."

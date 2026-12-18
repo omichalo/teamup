@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { readJsonResponse } from "@/lib/http/read-json-response";
 import type { AttendanceMarkKind } from "@/lib/attendance/constants";
+import { patchSessionPresence } from "@/lib/attendance/patch-session-presence";
 import type { AttendanceSessionPayload } from "@/lib/attendance/types";
 
 async function readError(res: Response, fallback: string): Promise<string> {
@@ -14,7 +15,25 @@ export function useAttendanceSession(date: string, slotId: string | null) {
   const [session, setSession] = useState<AttendanceSessionPayload | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [busyKey, setBusyKey] = useState<string | null>(null);
+  const [busyKeys, setBusyKeys] = useState<ReadonlySet<string>>(() => new Set());
+  const busyKeysRef = useRef(new Set<string>());
+
+  const markBusy = useCallback((personKey: string): boolean => {
+    if (busyKeysRef.current.has(personKey)) {
+      return false;
+    }
+    busyKeysRef.current.add(personKey);
+    setBusyKeys(new Set(busyKeysRef.current));
+    return true;
+  }, []);
+
+  const clearBusy = useCallback((personKey: string) => {
+    if (!busyKeysRef.current.has(personKey)) {
+      return;
+    }
+    busyKeysRef.current.delete(personKey);
+    setBusyKeys(new Set(busyKeysRef.current));
+  }, []);
 
   const load = useCallback(async () => {
     if (!slotId) {
@@ -55,7 +74,16 @@ export function useAttendanceSession(date: string, slotId: string | null) {
       present: boolean;
     }) => {
       if (!slotId) return;
-      setBusyKey(params.personKey);
+      if (!markBusy(params.personKey)) return;
+
+      const nextPresent = !params.present;
+      setError(null);
+      let previousSession: AttendanceSessionPayload | null = null;
+      setSession((prev) => {
+        previousSession = prev;
+        return prev ? patchSessionPresence(prev, params.personKey, nextPresent) : prev;
+      });
+
       try {
         if (params.present) {
           const query = new URLSearchParams({
@@ -83,15 +111,17 @@ export function useAttendanceSession(date: string, slotId: string | null) {
           });
           if (!res.ok) throw new Error(await readError(res, "Impossible de pointer"));
         }
-        await load();
       } catch (err) {
+        if (previousSession) {
+          setSession(previousSession);
+        }
         setError(err instanceof Error ? err.message : "Erreur");
       } finally {
-        setBusyKey(null);
+        clearBusy(params.personKey);
       }
     },
-    [date, slotId, load]
+    [date, slotId, markBusy, clearBusy]
   );
 
-  return { session, loading, error, setError, busyKey, reload: load, togglePresent };
+  return { session, loading, error, setError, busyKeys, reload: load, togglePresent };
 }
