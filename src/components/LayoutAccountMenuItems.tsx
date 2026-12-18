@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import { ListItemIcon, MenuItem } from "@mui/material";
 import Link from "next/link";
 import type { LayoutNavigationItem } from "@/components/layout-navigation";
@@ -16,6 +17,8 @@ export function LayoutAccountMenuItems({
   pathname,
   onNavigate,
 }: LayoutAccountMenuItemsProps) {
+  const allHrefs = useMemo(() => items.map((item) => item.href), [items]);
+
   if (items.length === 0) {
     return null;
   }
@@ -23,7 +26,7 @@ export function LayoutAccountMenuItems({
   return (
     <>
       {items.map((item) => {
-        const active = isNavItemActive(pathname, item.href);
+        const active = isNavItemActive(pathname, item.href, allHrefs);
         return (
           <MenuItem
             key={item.href}

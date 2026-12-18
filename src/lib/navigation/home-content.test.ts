@@ -94,14 +94,14 @@ describe("buildRoleHomeContent", () => {
     expect(listHomeCardHrefs(content)).toEqual([
       "/club/adhesions-tableau",
       "/club/statistiques-adherents",
-      "/club/presences",
-      "/club/creneaux",
-      "/club/stages",
-      "/club/presences/essais",
       "/club/inscription",
       "/club/mes-inscriptions",
       "/club/ma-fiche",
       "/club/notes-de-frais",
+      "/club/presences",
+      "/club/creneaux",
+      "/club/presences/essais",
+      "/club/stages",
       "/club/idees",
     ]);
   });

@@ -151,6 +151,16 @@ const HOME_LINK_META: Record<
     cta: "Ouvrir les stages",
     color: "info",
   },
+  "/club/notes-de-frais": {
+    description: "Déclarer une note et suivre le remboursement.",
+    cta: "Ouvrir mes notes",
+    color: "warning",
+  },
+  "/club/notes-de-frais/gestion": {
+    description: "Valider, payer ou refuser les notes soumises par les adhérents.",
+    cta: "Ouvrir la file",
+    color: "secondary",
+  },
 };
 
 function isLayoutNavigationItem(
@@ -233,15 +243,10 @@ function boardMemberHome(): RoleHomeContent {
       {
         id: "adhesions",
         title: "Adhésions",
-        description:
-          "Vos dossiers, le tableau du club et les présences aux entraînements.",
+        description: "Vos dossiers et la vue d'ensemble du club.",
         items: cards([
           LAYOUT_NAV.tableauAdhesions,
           LAYOUT_NAV.statistiquesAdherents,
-          LAYOUT_NAV.presences,
-          LAYOUT_NAV.creneaux,
-          LAYOUT_NAV.stages,
-          LAYOUT_NAV.presencesEssais,
           LAYOUT_NAV.nouvelleAdhesion,
           LAYOUT_NAV.mesDossiers,
           LAYOUT_NAV.maFiche,
@@ -251,8 +256,15 @@ function boardMemberHome(): RoleHomeContent {
       {
         id: "club",
         title: "Vie du club",
-        description: "Proposer une idée ou signaler un problème.",
-        items: cards([LAYOUT_NAV.boiteIdees]),
+        description:
+          "Présences aux entraînements, stages et idées pour le club.",
+        items: cards([
+          LAYOUT_NAV.presences,
+          LAYOUT_NAV.creneaux,
+          LAYOUT_NAV.presencesEssais,
+          LAYOUT_NAV.stages,
+          LAYOUT_NAV.boiteIdees,
+        ]),
       },
     ],
   );
@@ -379,7 +391,7 @@ function secretaryHome(): RoleHomeContent {
             LAYOUT_NAV.statistiquesAdherents,
             LAYOUT_NAV.campagnesTarifs,
             LAYOUT_NAV.exportComptable,
-            LAYOUT_NAV.apercuFormulaire,
+            LAYOUT_NAV.nouvelleAdhesion,
             LAYOUT_NAV.validationsLicence,
             LAYOUT_NAV.matchsHorsInscription,
             LAYOUT_NAV.mesDossiers,
@@ -433,7 +445,7 @@ function adminHome(): RoleHomeContent {
             LAYOUT_NAV.statistiquesAdherents,
             LAYOUT_NAV.campagnesTarifs,
             LAYOUT_NAV.exportComptable,
-            LAYOUT_NAV.apercuFormulaire,
+            LAYOUT_NAV.nouvelleAdhesion,
             LAYOUT_NAV.validationsLicence,
             LAYOUT_NAV.matchsHorsInscription,
             LAYOUT_NAV.mesDossiers,
