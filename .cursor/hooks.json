@@ -12,6 +12,12 @@
         "matcher": "npm run (check|build|deploy|functions:deploy|deploy:)|git push|firebase deploy|lsof -ti:3000"
       }
     ],
+    "afterFileEdit": [
+      {
+        "command": ".cursor/hooks/after-file-edit-nudge.sh",
+        "timeout": 15
+      }
+    ],
     "stop": [
       {
         "command": ".cursor/hooks/ensure-dev-on-stop.sh"

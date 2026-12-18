@@ -1,6 +1,7 @@
 ---
 description: API routes, CSRF, rate limit, cache headers, cookies, audit logs
-alwaysApply: true
+globs: src/app/api/**
+alwaysApply: false
 ---
 
 # API Security

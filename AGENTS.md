@@ -1,0 +1,45 @@
+# TeamUp — carte agent
+
+Comment travailler efficacement avec Cursor sur ce repo.
+
+## Rules (`.cursor/rules/`)
+
+| Toujours | Lazy (globs) |
+|----------|----------------|
+| `00` qualité / checks | `10` App Router → `src/app/**` |
+| `80` extension club | `20` UI/state → `src/**/*.{ts,tsx}` |
+| `90` git / PR / release | `21`–`22` tailles & modernité UI |
+| | `30`–`50` Firebase client / rules / functions |
+| | `60` API security → `src/app/api/**` |
+| | `70` auth / rôles |
+
+## Skills projet (`.cursor/skills/`)
+
+| Skill | Quand |
+|-------|--------|
+| `teamup-feature-slice` | Nouvelle feature verticale (API + Firestore + UI) |
+| `teamup-ux-copy` | Libellés UI métier |
+| `teamup-ui-modernity` | Polish charte SQY Ping / responsive |
+| `teamup-verify-flow` | Vérifier avant PR (check + health) |
+| `teamup-ship-staging` | Commit → push → PR vers **staging** |
+| `teamup-orchestrate-feature` | Gros chantier multi-couches |
+| `teamup-rpi` | Research → Plan → Implement documenté |
+
+Skills Stripe : `.agents/skills/` (paiements / Connect).
+
+## Skills user (tous projets)
+
+Dans `~/.cursor/skills/` : `session-hygiene`, `ship-pr`, `verify-change`, `agent-kit-scaffold`.
+
+## Hooks
+
+- Projet : relance dev-server + filet post-edit fail-open (`.cursor/hooks.json`)
+- User : hooks globaux optionnels (`~/.cursor/hooks.json`)
+
+## Gros chantiers
+
+Utiliser `teamup-rpi` → dossiers sous `docs/rpi/{feature}/`.
+
+## Pedago
+
+Ouvrir [`docs/agent-kit/presentation/index.html`](docs/agent-kit/presentation/index.html).
