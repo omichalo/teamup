@@ -139,12 +139,11 @@ export function ExpenseClaimForm({
     setBusy(true);
     setError(null);
     try {
-      let current = claim;
-      if (!current) {
-        current = await saveDraft();
-        setClaim(current);
-        setForm(formFromClaim(current));
-      }
+      // Toujours persister avant upload : une ligne ajoutée localement
+      // (ex. 2e dépense) n'existe pas encore côté serveur sinon → 400 « Ligne introuvable ».
+      const current = await saveDraft();
+      setClaim(current);
+      setForm(formFromClaim(current));
       const updated = await uploadExpenseAttachment({
         claimId: current.id,
         file,
