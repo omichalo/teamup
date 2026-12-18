@@ -11,11 +11,19 @@ description: >-
 
 ## Contract
 
-Every user-facing feature/fix that ships must be reflected in `appSuggestions` (collection Firestore, UI `/club/idees`) until **prod** is live. Do not leave ideas stale at `received` while code is shipping.
+Every user-facing feature/fix that ships must be reflected in `appSuggestions` until **prod** App Hosting is live. Do not leave ideas stale at `received` while code is shipping.
+
+## Source of truth = production only
+
+- **Canonical project** : Firestore **`sqyping-teamup`**
+- **Canonical UI** : `https://teamup.sqyping.fr/club/idees`
+- **Link format** : `https://teamup.sqyping.fr/club/idees?id=<id>` (also OK in PR body)
+
+**Do not** create or update product ideas on local (`localhost`) or `sqyping-teamup-dev` unless the user **explicitly** asks for a local/dev test idea. A local idea is invisible to the club and is not the product tracker.
 
 ## When the user starts from an idea URL / id
 
-1. Read the idea (title, description, id) and keep the id in the thread
+1. Prefer a **prod** URL (`teamup.sqyping.fr`). If they paste a local/dev id, recreate or migrate the tracker on **prod** and use that id going forward.
 2. As soon as implementation starts → status **`in_progress`** (+ short `maintainerNote` if useful)
 3. After PR merged to **staging** → keep **`in_progress`**; note PR / staging in `maintainerNote` or a comment if the product surface allows
 4. After merge to **main** **and** App Hosting **prod** rollout confirmed → status **`released`**
@@ -23,8 +31,8 @@ Every user-facing feature/fix that ships must be reflected in `appSuggestions` (
 
 ## When the user asks for a feature/fix without an idea
 
-1. **Create** (or find duplicate) a public idea in the boîte with a clear title + short description of the need
-2. Link it in the PR body (`Idée: /club/idees?id=…`)
+1. **Create** (or find duplicate) a public idea on **prod** with a clear title + short description of the need
+2. Link it in the PR body (`Idée: https://teamup.sqyping.fr/club/idees?id=…`)
 3. Same status ladder: `planned` or `in_progress` → update regularly → **`released`** after prod
 
 ## Status ladder (product)
@@ -38,11 +46,13 @@ Every user-facing feature/fix that ships must be reflected in `appSuggestions` (
 
 ## How to update (prefer in order)
 
-1. Maintainer PATCH via app session if available: `PATCH /api/club/suggestions/[id]` with `scope: "maintainer"`, `{ status, maintainerNote }`
-2. Else Firestore Admin / REST on the correct project:
-   - Local/staging ideas: `sqyping-teamup-dev`
-   - Prod ideas (`teamup.sqyping.fr`): **`sqyping-teamup`**
-3. Always append coherent `statusHistory` when writing status directly (mirror `patchSuggestionAsMaintainer`)
+1. **Firestore Admin on prod** (default for agents — no browser) :
+   - Project : `sqyping-teamup`
+   - Auth : Application Default Credentials (`gcloud auth application-default login` then `--use-adc`), same pattern as other prod scripts (`scripts/* --project sqyping-teamup --use-adc`)
+   - Collection : `appSuggestions`
+   - On status change : append a coherent `statusHistory` entry (mirror `patchSuggestionAsMaintainer` in `src/lib/app-suggestions/store.ts`)
+2. Maintainer PATCH via **prod** session only if already authenticated against `teamup.sqyping.fr` : `PATCH https://teamup.sqyping.fr/api/club/suggestions/[id]` with `scope: "maintainer"`, `{ status, maintainerNote }`
+3. **Never** treat `sqyping-teamup-dev` / localhost API as the product idea store
 
 ## Release reminder
 

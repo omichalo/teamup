@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   Button,
   ListItemIcon,
@@ -17,6 +17,7 @@ import type {
   LayoutNavigationStructure,
 } from "@/components/layout-navigation";
 import {
+  collectNavigationHrefs,
   isNavGroupActive,
   isNavItemActive,
   layoutNavButtonStateSx,
@@ -32,11 +33,13 @@ type LayoutNavDesktopProps = {
 function NavLinkButton({
   item,
   pathname,
+  allHrefs,
 }: {
   item: LayoutNavigationItem;
   pathname: string | null;
+  allHrefs: readonly string[];
 }) {
-  const active = isNavItemActive(pathname, item.href);
+  const active = isNavItemActive(pathname, item.href, allHrefs);
 
   return (
     <Button
@@ -58,13 +61,15 @@ function NavLinkButton({
 function NavGroupMenu({
   group,
   pathname,
+  allHrefs,
 }: {
   group: LayoutNavigationGroup;
   pathname: string | null;
+  allHrefs: readonly string[];
 }) {
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const open = Boolean(anchorEl);
-  const groupActive = isNavGroupActive(pathname, group.items);
+  const groupActive = isNavGroupActive(pathname, group.items, allHrefs);
 
   return (
     <>
@@ -92,7 +97,7 @@ function NavGroupMenu({
         slotProps={{ paper: { sx: { minWidth: 240, mt: 0.5 } } }}
       >
         {group.items.map((item) => {
-          const active = isNavItemActive(pathname, item.href);
+          const active = isNavItemActive(pathname, item.href, allHrefs);
           return (
             <MenuItem
               key={item.href}
@@ -121,6 +126,11 @@ function NavGroupMenu({
 }
 
 export function LayoutNavDesktop({ navigation, pathname }: LayoutNavDesktopProps) {
+  const allHrefs = useMemo(
+    () => collectNavigationHrefs(navigation.primary, navigation.groups),
+    [navigation],
+  );
+
   return (
     <Stack
       direction="row"
@@ -133,10 +143,20 @@ export function LayoutNavDesktop({ navigation, pathname }: LayoutNavDesktopProps
       }}
     >
       {navigation.primary.map((item) => (
-        <NavLinkButton key={item.href} item={item} pathname={pathname} />
+        <NavLinkButton
+          key={item.href}
+          item={item}
+          pathname={pathname}
+          allHrefs={allHrefs}
+        />
       ))}
       {navigation.groups.map((group) => (
-        <NavGroupMenu key={group.id} group={group} pathname={pathname} />
+        <NavGroupMenu
+          key={group.id}
+          group={group}
+          pathname={pathname}
+          allHrefs={allHrefs}
+        />
       ))}
     </Stack>
   );

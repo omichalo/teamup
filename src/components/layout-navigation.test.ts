@@ -2,7 +2,10 @@ import {
   buildLayoutAccountMenuItems,
   buildLayoutNavigation,
 } from "@/components/layout-navigation";
-import { resolveLayoutHomeHref } from "@/components/layout-nav-utils";
+import {
+  isNavItemActive,
+  resolveLayoutHomeHref,
+} from "@/components/layout-nav-utils";
 
 describe("buildLayoutNavigation", () => {
   const base = {
@@ -37,7 +40,7 @@ describe("buildLayoutNavigation", () => {
     expect(nav.groups).toHaveLength(0);
   });
 
-  it("adds spreadsheet only for board-like player access", () => {
+  it("groups spreadsheet for board-like player access", () => {
     const nav = buildLayoutNavigation({
       ...base,
       isPlayerLike: true,
@@ -49,13 +52,16 @@ describe("buildLayoutNavigation", () => {
       "/club/mes-inscriptions",
       "/club/ma-fiche",
       "/club/notes-de-frais",
+      "/club/idees",
+    ]);
+    expect(nav.groups.map((group) => group.id)).toEqual(["adhesions"]);
+    expect(nav.groups[0]?.items.map((item) => item.href)).toEqual([
       "/club/adhesions-tableau",
       "/club/statistiques-adherents",
-      "/club/idees",
     ]);
   });
 
-  it("adds attendance pages for board members", () => {
+  it("groups attendance pages for board members", () => {
     const nav = buildLayoutNavigation({
       ...base,
       isPlayerLike: true,
@@ -68,17 +74,18 @@ describe("buildLayoutNavigation", () => {
       "/club/mes-inscriptions",
       "/club/ma-fiche",
       "/club/notes-de-frais",
-      "/club/adhesions-tableau",
-      "/club/statistiques-adherents",
+      "/club/idees",
+    ]);
+    expect(nav.groups.map((group) => group.id)).toEqual(["adhesions", "club"]);
+    expect(nav.groups[1]?.items.map((item) => item.href)).toEqual([
       "/club/presences",
       "/club/creneaux",
       "/club/presences/essais",
       "/club/stages",
-      "/club/idees",
     ]);
   });
 
-  it("adds license validation page for assistant secretary", () => {
+  it("groups license tools for assistant secretary", () => {
     const nav = buildLayoutNavigation({
       ...base,
       isPlayerLike: true,
@@ -91,29 +98,29 @@ describe("buildLayoutNavigation", () => {
       "/club/mes-inscriptions",
       "/club/ma-fiche",
       "/club/notes-de-frais",
+      "/club/idees",
+    ]);
+    expect(nav.groups.map((group) => group.id)).toEqual(["adhesions", "club"]);
+    expect(nav.groups[0]?.items.map((item) => item.href)).toEqual([
       "/club/adhesions-tableau",
       "/club/statistiques-adherents",
       "/club/validations-licence",
       "/club/matchs-hors-inscription",
+    ]);
+    expect(nav.groups[1]?.items.map((item) => item.href)).toEqual([
       "/club/stages",
-      "/club/idees",
     ]);
   });
 
-  it("keeps secretary work in primary and adhesions in group", () => {
+  it("keeps secretary primary short with adhesions and club groups", () => {
     const nav = buildLayoutNavigation({ ...base, isSecretary: true });
     expect(nav.primary.map((item) => item.href)).toEqual([
       "/",
       "/club/demandes-adhesion",
-      "/club/presences",
-      "/club/creneaux",
-      "/club/stages",
       "/club/notes-de-frais",
       "/club/idees",
     ]);
-    expect(nav.groups).toHaveLength(1);
-    expect(nav.groups[0]?.id).toBe("adhesions");
-    expect(nav.groups[0]?.label).toBe("Adhésions");
+    expect(nav.groups.map((group) => group.id)).toEqual(["adhesions", "club"]);
     expect(nav.groups[0]?.items.map((item) => item.href)).toEqual([
       "/club/adhesions-tableau",
       "/club/statistiques-adherents",
@@ -124,22 +131,29 @@ describe("buildLayoutNavigation", () => {
       "/club/validations-licence",
       "/club/matchs-hors-inscription",
     ]);
-  });
-
-  it("prioritizes disponibilites for coach and keeps compositions in championnat", () => {
-    const nav = buildLayoutNavigation(base);
-    expect(nav.primary.map((item) => item.href)).toEqual([
-      "/",
+    expect(nav.groups[0]?.items.map((item) => item.label)).toContain(
+      "Nouvelle adhésion",
+    );
+    expect(nav.groups[1]?.items.map((item) => item.href)).toEqual([
       "/club/presences",
       "/club/creneaux",
       "/club/stages",
+    ]);
+  });
+
+  it("keeps coach primary short with championnat, adhesions and club groups", () => {
+    const nav = buildLayoutNavigation(base);
+    expect(nav.primary.map((item) => item.href)).toEqual([
+      "/",
       "/disponibilites",
-      "/club/adhesions-tableau",
-      "/club/statistiques-adherents",
       "/club/notes-de-frais",
       "/club/idees",
     ]);
-    expect(nav.groups.map((group) => group.id)).toEqual(["championnat"]);
+    expect(nav.groups.map((group) => group.id)).toEqual([
+      "championnat",
+      "adhesions",
+      "club",
+    ]);
     expect(nav.groups[0]?.items.map((item) => item.href)).toEqual([
       "/joueurs",
       "/equipes",
@@ -147,15 +161,23 @@ describe("buildLayoutNavigation", () => {
       "/compositions/defaults",
       "/club/matchs-hors-inscription",
     ]);
+    expect(nav.groups[1]?.items.map((item) => item.href)).toEqual([
+      "/club/adhesions-tableau",
+      "/club/statistiques-adherents",
+    ]);
+    expect(nav.groups[2]?.items.map((item) => item.href)).toEqual([
+      "/club/presences",
+      "/club/creneaux",
+      "/club/stages",
+    ]);
   });
 
-  it("splits admin navigation across primary and two groups", () => {
+  it("splits admin navigation across primary and three groups", () => {
     const nav = buildLayoutNavigation({ ...base, isAdmin: true });
     expect(nav.primary.map((item) => item.href)).toEqual([
       "/",
       "/club/demandes-adhesion",
       "/club/notes-de-frais/gestion",
-      "/club/notes-de-frais",
       "/club/idees",
       "/admin",
     ]);
@@ -163,13 +185,13 @@ describe("buildLayoutNavigation", () => {
       "Accueil",
       "Dossiers à valider",
       "Notes à traiter",
-      "Mes notes de frais",
       "Boîte à idées",
       "Administration",
     ]);
     expect(nav.groups.map((group) => group.id)).toEqual([
       "championnat",
       "adhesions",
+      "club",
     ]);
     expect(nav.groups[0]?.items.map((item) => item.href)).toEqual([
       "/joueurs",
@@ -181,15 +203,18 @@ describe("buildLayoutNavigation", () => {
     expect(nav.groups[1]?.items.map((item) => item.href)).toEqual([
       "/club/adhesions-tableau",
       "/club/statistiques-adherents",
-      "/club/presences",
-      "/club/creneaux",
-      "/club/stages",
-      "/club/presences/essais",
       "/club/parametrage-inscription",
       "/club/export-comptable",
       "/club/inscription",
       "/club/validations-licence",
       "/club/matchs-hors-inscription",
+      "/club/notes-de-frais",
+    ]);
+    expect(nav.groups[2]?.items.map((item) => item.href)).toEqual([
+      "/club/presences",
+      "/club/creneaux",
+      "/club/stages",
+      "/club/presences/essais",
     ]);
   });
 
@@ -230,21 +255,67 @@ describe("buildLayoutAccountMenuItems", () => {
     ).toEqual([]);
   });
 
-  it("moves personal links to account menu for coach", () => {
+  it("keeps personal links in account menu for coach without duplicating primary", () => {
     expect(buildLayoutAccountMenuItems(base).map((item) => item.href)).toEqual([
       "/club/mes-inscriptions",
       "/club/ma-fiche",
-      "/club/notes-de-frais",
       "/club/inscription",
     ]);
   });
 
-  it("omits new adhesion for admin account menu", () => {
+  it("omits hrefs already in admin navigation from account menu", () => {
     expect(
       buildLayoutAccountMenuItems({ ...base, isAdmin: true }).map(
         (item) => item.href,
       ),
-    ).toEqual(["/club/mes-inscriptions", "/club/ma-fiche", "/club/notes-de-frais"]);
+    ).toEqual(["/club/mes-inscriptions", "/club/ma-fiche"]);
+  });
+
+  it("omits account menu when treasurer personal links live in Adhésions", () => {
+    expect(
+      buildLayoutAccountMenuItems({ ...base, isTreasurer: true }).map(
+        (item) => item.href,
+      ),
+    ).toEqual([]);
+  });
+});
+
+describe("isNavItemActive", () => {
+  const expenseHrefs = [
+    "/club/notes-de-frais",
+    "/club/notes-de-frais/gestion",
+  ];
+  const compositionHrefs = ["/compositions", "/compositions/defaults"];
+
+  it("prefers the longest matching href among siblings", () => {
+    expect(
+      isNavItemActive(
+        "/club/notes-de-frais/gestion",
+        "/club/notes-de-frais",
+        expenseHrefs,
+      ),
+    ).toBe(false);
+    expect(
+      isNavItemActive(
+        "/club/notes-de-frais/gestion",
+        "/club/notes-de-frais/gestion",
+        expenseHrefs,
+      ),
+    ).toBe(true);
+    expect(
+      isNavItemActive(
+        "/compositions/defaults",
+        "/compositions",
+        compositionHrefs,
+      ),
+    ).toBe(false);
+    expect(
+      isNavItemActive(
+        "/compositions/defaults",
+        "/compositions/defaults",
+        compositionHrefs,
+      ),
+    ).toBe(true);
   });
 });
 

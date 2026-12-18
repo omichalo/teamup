@@ -1,19 +1,41 @@
 import type { LayoutNavigationItem } from "@/components/layout-navigation";
 
-/** Breakpoint : nav horizontale à partir de lg, drawer en dessous. */
-export const NAV_DESKTOP_BREAKPOINT = "lg" as const;
+/** Breakpoint : nav horizontale à partir de md, drawer en dessous (tablette portrait). */
+export const NAV_DESKTOP_BREAKPOINT = "md" as const;
 
-export function isNavItemActive(pathname: string | null, href: string): boolean {
+function pathnameMatchesHref(pathname: string, href: string): boolean {
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/**
+ * Active si le pathname correspond à href, en privilégiant le href le plus
+ * spécifique parmi `allHrefs` (évite le double highlight compositions /
+ * notes-de-frais).
+ */
+export function isNavItemActive(
+  pathname: string | null,
+  href: string,
+  allHrefs: readonly string[] = [],
+): boolean {
   if (!pathname) return false;
-  if (pathname === href) return true;
-  return pathname.startsWith(`${href}/`);
+  if (!pathnameMatchesHref(pathname, href)) return false;
+  if (allHrefs.length === 0) {
+    return true;
+  }
+  const bestMatch = allHrefs
+    .filter((candidate) => pathnameMatchesHref(pathname, candidate))
+    .sort((a, b) => b.length - a.length)[0];
+  return bestMatch === href;
 }
 
 export function isNavGroupActive(
   pathname: string | null,
-  items: LayoutNavigationItem[]
+  items: LayoutNavigationItem[],
+  allHrefs: readonly string[] = [],
 ): boolean {
-  return items.some((item) => isNavItemActive(pathname, item.href));
+  const hrefs =
+    allHrefs.length > 0 ? allHrefs : items.map((item) => item.href);
+  return items.some((item) => isNavItemActive(pathname, item.href, hrefs));
 }
 
 export const layoutNavButtonSx = {
@@ -43,4 +65,16 @@ export function resolveLayoutHomeHref(options: {
     return "/joueur";
   }
   return "/";
+}
+
+export function collectNavigationHrefs(
+  primary: LayoutNavigationItem[],
+  groups: Array<{ items: LayoutNavigationItem[] }>,
+  accountItems: LayoutNavigationItem[] = [],
+): string[] {
+  return [
+    ...primary.map((item) => item.href),
+    ...groups.flatMap((group) => group.items.map((item) => item.href)),
+    ...accountItems.map((item) => item.href),
+  ];
 }

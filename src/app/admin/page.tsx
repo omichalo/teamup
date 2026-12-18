@@ -3,7 +3,13 @@
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, {
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import {
   Alert,
   Box,
@@ -45,6 +51,7 @@ import { CoachRequestsSection } from "@/components/admin/CoachRequestsSection";
 import { UsersManagementTable } from "@/components/admin/UsersManagementTable";
 import { useUserAdminActions } from "@/components/admin/useUserAdminActions";
 import { TabPanel } from "@/components/ui/TabPanel";
+import { useAdminTabQuery } from "@/components/admin/useAdminTabQuery";
 import { useTeamManagementStore } from "@/stores/teamManagementStore";
 
 const ADMIN_TAB_PANEL_PROPS = {
@@ -78,9 +85,23 @@ interface SyncStatus {
 }
 
 export default function AdminPage() {
+  return (
+    <Suspense
+      fallback={
+        <Box sx={{ p: 2, display: "flex", justifyContent: "center" }}>
+          <CircularProgress size={32} />
+        </Box>
+      }
+    >
+      <AdminPageContent />
+    </Suspense>
+  );
+}
+
+function AdminPageContent() {
   const { user } = useAuth();
 
-  const [tabValue, setTabValue] = useState(0);
+  const { tabValue, setTabValue } = useAdminTabQuery();
 
   const [syncStatus, setSyncStatus] = useState<SyncStatus>({
     players: { lastSync: null, count: 0, archivedCount: 0, status: "idle", error: null, duration: null },
@@ -581,13 +602,12 @@ export default function AdminPage() {
       allowedRoles={[USER_ROLES.ADMIN]}
       redirectWhenUnauthorized="/joueur"
     >
-      <Box sx={{ p: 5 }}>
+      <Box sx={{ p: { xs: 2, sm: 3, md: 4 } }}>
           <Typography variant="h4" gutterBottom>
             Administration
           </Typography>
           <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
-            Accédez aux opérations de synchronisation et à la gestion des
-            utilisateurs.
+            Synchronisation FFTT, utilisateurs, lieux et Discord.
           </Typography>
 
           <Tabs
@@ -596,6 +616,11 @@ export default function AdminPage() {
             aria-label="Onglets d'administration"
             variant="scrollable"
             allowScrollButtonsMobile
+            sx={{
+              borderBottom: 1,
+              borderColor: "divider",
+              minHeight: 48,
+            }}
           >
             <Tab
               label="Synchronisation FFTT"

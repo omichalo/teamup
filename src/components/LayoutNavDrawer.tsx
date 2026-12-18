@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment } from "react";
+import { Fragment, useMemo } from "react";
 import {
   Box,
   Divider,
@@ -23,6 +23,7 @@ import type {
   LayoutNavigationStructure,
 } from "@/components/layout-navigation";
 import {
+  collectNavigationHrefs,
   isNavItemActive,
   NAV_DESKTOP_BREAKPOINT,
 } from "@/components/layout-nav-utils";
@@ -38,13 +39,15 @@ type LayoutNavDrawerProps = {
 function DrawerNavItem({
   item,
   pathname,
+  allHrefs,
   onNavigate,
 }: {
   item: LayoutNavigationItem;
   pathname: string | null;
+  allHrefs: readonly string[];
   onNavigate: () => void;
 }) {
-  const active = isNavItemActive(pathname, item.href);
+  const active = isNavItemActive(pathname, item.href, allHrefs);
 
   return (
     <ListItem disablePadding>
@@ -99,6 +102,16 @@ export function LayoutNavDrawer({
   open,
   onClose,
 }: LayoutNavDrawerProps) {
+  const allHrefs = useMemo(
+    () =>
+      collectNavigationHrefs(
+        navigation.primary,
+        navigation.groups,
+        accountItems,
+      ),
+    [navigation, accountItems],
+  );
+
   return (
     <Drawer
       anchor="left"
@@ -170,6 +183,7 @@ export function LayoutNavDrawer({
             key={item.href}
             item={item}
             pathname={pathname}
+            allHrefs={allHrefs}
             onNavigate={onClose}
           />
         ))}
@@ -193,6 +207,7 @@ export function LayoutNavDrawer({
                 key={item.href}
                 item={item}
                 pathname={pathname}
+                allHrefs={allHrefs}
                 onNavigate={onClose}
               />
             ))}
@@ -218,6 +233,7 @@ export function LayoutNavDrawer({
                 key={item.href}
                 item={item}
                 pathname={pathname}
+                allHrefs={allHrefs}
                 onNavigate={onClose}
               />
             ))}

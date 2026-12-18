@@ -1,169 +1,22 @@
 "use client";
 
-import type React from "react";
 import {
-  AccountBalance,
-  AdminPanelSettings,
-  Assignment,
-  Event,
-  EventAvailable,
-  FactCheck,
-  Groups,
-  Home,
-  HowToReg,
-  Person,
-  PersonSearch,
-  PlaylistAddCheck,
-  Preview,
-  RateReview,
-  ReceiptLong,
-  Sports,
-  TableChart,
-  BarChart,
-  TipsAndUpdates,
-  Tune,
-  VerifiedUser,
-  ViewWeek,
-  WarningAmber,
-} from "@mui/icons-material";
+  LAYOUT_NAV,
+  type LayoutNavigationGroup,
+  type LayoutNavigationItem,
+  type LayoutNavigationStructure,
+} from "@/components/layout-nav-items";
 
-export interface LayoutNavigationItem {
-  label: string;
-  href: string;
-  icon: React.ReactNode;
-}
+export type {
+  LayoutNavigationGroup,
+  LayoutNavigationItem,
+  LayoutNavigationStructure,
+  LayoutNavGroupId,
+} from "@/components/layout-nav-items";
 
-export type LayoutNavGroupId = "championnat" | "adhesions";
+export { LAYOUT_NAV } from "@/components/layout-nav-items";
 
-export interface LayoutNavigationGroup {
-  id: LayoutNavGroupId;
-  label: string;
-  items: LayoutNavigationItem[];
-}
-
-export interface LayoutNavigationStructure {
-  primary: LayoutNavigationItem[];
-  groups: LayoutNavigationGroup[];
-}
-
-const NAV = {
-  accueil: { label: "Accueil", href: "/joueur", icon: <Home /> },
-  accueilStaff: { label: "Accueil", href: "/", icon: <Home /> },
-  nouvelleAdhesion: {
-    label: "Nouvelle adhésion",
-    href: "/club/inscription",
-    icon: <HowToReg />,
-  },
-  mesDossiers: {
-    label: "Mes dossiers",
-    href: "/club/mes-inscriptions",
-    icon: <FactCheck />,
-  },
-  maFiche: {
-    label: "Ma fiche",
-    href: "/club/ma-fiche",
-    icon: <PersonSearch />,
-  },
-  dossiersAValider: {
-    label: "Dossiers à valider",
-    href: "/club/demandes-adhesion",
-    icon: <RateReview />,
-  },
-  tableauAdhesions: {
-    label: "Tableau des adhésions",
-    href: "/club/adhesions-tableau",
-    icon: <TableChart />,
-  },
-  statistiquesAdherents: {
-    label: "Statistiques adhérents",
-    href: "/club/statistiques-adherents",
-    icon: <BarChart />,
-  },
-  boiteIdees: {
-    label: "Boîte à idées",
-    href: "/club/idees",
-    icon: <TipsAndUpdates />,
-  },
-  campagnesTarifs: {
-    label: "Campagnes & tarifs",
-    href: "/club/parametrage-inscription",
-    icon: <Tune />,
-  },
-  exportComptable: {
-    label: "Export comptable",
-    href: "/club/export-comptable",
-    icon: <AccountBalance />,
-  },
-  mesNotesDeFrais: {
-    label: "Mes notes de frais",
-    href: "/club/notes-de-frais",
-    icon: <ReceiptLong />,
-  },
-  notesDeFraisGestion: {
-    label: "Notes à traiter",
-    href: "/club/notes-de-frais/gestion",
-    icon: <ReceiptLong />,
-  },
-  apercuFormulaire: {
-    label: "Saisir une adhésion",
-    href: "/club/inscription",
-    icon: <Preview />,
-  },
-  joueurs: { label: "Joueurs", href: "/joueurs", icon: <Person /> },
-  equipes: { label: "Équipes", href: "/equipes", icon: <Groups /> },
-  disponibilites: {
-    label: "Disponibilités",
-    href: "/disponibilites",
-    icon: <Event />,
-  },
-  compositions: {
-    label: "Compositions",
-    href: "/compositions",
-    icon: <Assignment />,
-  },
-  modelesComposition: {
-    label: "Modèles de composition",
-    href: "/compositions/defaults",
-    icon: <PlaylistAddCheck />,
-  },
-  administration: {
-    label: "Administration",
-    href: "/admin",
-    icon: <AdminPanelSettings />,
-  },
-  validationsLicence: {
-    label: "Licences & encaissements",
-    href: "/club/validations-licence",
-    icon: <VerifiedUser />,
-  },
-  matchsHorsInscription: {
-    label: "Suivi championnat",
-    href: "/club/matchs-hors-inscription",
-    icon: <WarningAmber />,
-  },
-  presences: {
-    label: "Présences",
-    href: "/club/presences",
-    icon: <EventAvailable />,
-  },
-  creneaux: {
-    label: "Créneaux",
-    href: "/club/creneaux",
-    icon: <ViewWeek />,
-  },
-  presencesEssais: {
-    label: "Essais présence",
-    href: "/club/presences/essais",
-    icon: <HowToReg />,
-  },
-  stages: {
-    label: "Stages",
-    href: "/club/stages",
-    icon: <Sports />,
-  },
-} as const satisfies Record<string, LayoutNavigationItem>;
-
-export const LAYOUT_NAV = NAV;
+const NAV = LAYOUT_NAV;
 
 type LayoutNavOptions = {
   hasUser: boolean;
@@ -182,27 +35,33 @@ export function hasLayoutNavigation(nav: LayoutNavigationStructure): boolean {
   );
 }
 
+function navigationHrefSet(nav: LayoutNavigationStructure): Set<string> {
+  return new Set([
+    ...nav.primary.map((item) => item.href),
+    ...nav.groups.flatMap((group) => group.items.map((item) => item.href)),
+  ]);
+}
+
+/**
+ * Liens personnels (avatar / drawer « MON COMPTE »).
+ * Jamais les href déjà présents en primary/groups (pas de doublon shell).
+ */
 export function buildLayoutAccountMenuItems(
   options: LayoutNavOptions,
 ): LayoutNavigationItem[] {
-  const { hasUser, isAdmin, isPlayerLike, isSecretary, isTreasurer } = options;
+  const { hasUser, isPlayerLike } = options;
   if (!hasUser || isPlayerLike) {
     return [];
   }
 
-  if (isAdmin) {
-    return [NAV.mesDossiers, NAV.maFiche, NAV.mesNotesDeFrais];
-  }
-
-  if (isTreasurer) {
-    return [NAV.mesDossiers, NAV.maFiche, NAV.mesNotesDeFrais, NAV.nouvelleAdhesion];
-  }
-
-  if (isSecretary) {
-    return [NAV.mesDossiers, NAV.maFiche, NAV.mesNotesDeFrais, NAV.nouvelleAdhesion];
-  }
-
-  return [NAV.mesDossiers, NAV.maFiche, NAV.mesNotesDeFrais, NAV.nouvelleAdhesion];
+  const navHrefs = navigationHrefSet(buildLayoutNavigation(options));
+  const candidates: LayoutNavigationItem[] = [
+    NAV.mesDossiers,
+    NAV.maFiche,
+    NAV.mesNotesDeFrais,
+    NAV.nouvelleAdhesion,
+  ];
+  return candidates.filter((item) => !navHrefs.has(item.href));
 }
 
 export function buildLayoutNavigation(
@@ -229,18 +88,49 @@ export function buildLayoutNavigation(
       NAV.mesDossiers,
       NAV.maFiche,
       NAV.mesNotesDeFrais,
+      NAV.boiteIdees,
     ];
-    if (canAccessSpreadsheet) {
-      primary.push(NAV.tableauAdhesions, NAV.statistiquesAdherents);
+
+    const groups: LayoutNavigationGroup[] = [];
+
+    if (canAccessSpreadsheet || isBoardMember || isAssistantSecretary) {
+      const adhesionsItems: LayoutNavigationItem[] = [];
+      if (canAccessSpreadsheet) {
+        adhesionsItems.push(NAV.tableauAdhesions, NAV.statistiquesAdherents);
+      }
+      if (isAssistantSecretary) {
+        adhesionsItems.push(NAV.validationsLicence, NAV.matchsHorsInscription);
+      }
+      if (adhesionsItems.length > 0) {
+        groups.push({
+          id: "adhesions",
+          label: "Adhésions",
+          items: adhesionsItems,
+        });
+      }
+
+      const clubItems: LayoutNavigationItem[] = [];
+      if (isBoardMember) {
+        clubItems.push(
+          NAV.presences,
+          NAV.creneaux,
+          NAV.presencesEssais,
+          NAV.stages,
+        );
+      }
+      if (isAssistantSecretary) {
+        clubItems.push(NAV.stages);
+      }
+      if (clubItems.length > 0) {
+        groups.push({
+          id: "club",
+          label: "Vie du club",
+          items: clubItems,
+        });
+      }
     }
-    if (isBoardMember) {
-      primary.push(NAV.presences, NAV.creneaux, NAV.presencesEssais, NAV.stages);
-    }
-    if (isAssistantSecretary) {
-      primary.push(NAV.validationsLicence, NAV.matchsHorsInscription, NAV.stages);
-    }
-    primary.push(NAV.boiteIdees);
-    return { primary, groups: [] };
+
+    return { primary, groups };
   }
 
   if (isTreasurer) {
@@ -266,9 +156,6 @@ export function buildLayoutNavigation(
       primary: [
         NAV.accueilStaff,
         NAV.dossiersAValider,
-        NAV.presences,
-        NAV.creneaux,
-        NAV.stages,
         NAV.mesNotesDeFrais,
         NAV.boiteIdees,
       ],
@@ -282,10 +169,15 @@ export function buildLayoutNavigation(
             NAV.presencesEssais,
             NAV.campagnesTarifs,
             NAV.exportComptable,
-            NAV.apercuFormulaire,
+            NAV.nouvelleAdhesion,
             NAV.validationsLicence,
             NAV.matchsHorsInscription,
           ],
+        },
+        {
+          id: "club",
+          label: "Vie du club",
+          items: [NAV.presences, NAV.creneaux, NAV.stages],
         },
       ],
     };
@@ -297,7 +189,6 @@ export function buildLayoutNavigation(
         NAV.accueilStaff,
         NAV.dossiersAValider,
         NAV.notesDeFraisGestion,
-        NAV.mesNotesDeFrais,
         NAV.boiteIdees,
         NAV.administration,
       ],
@@ -319,15 +210,22 @@ export function buildLayoutNavigation(
           items: [
             NAV.tableauAdhesions,
             NAV.statistiquesAdherents,
+            NAV.campagnesTarifs,
+            NAV.exportComptable,
+            NAV.nouvelleAdhesion,
+            NAV.validationsLicence,
+            NAV.matchsHorsInscription,
+            NAV.mesNotesDeFrais,
+          ],
+        },
+        {
+          id: "club",
+          label: "Vie du club",
+          items: [
             NAV.presences,
             NAV.creneaux,
             NAV.stages,
             NAV.presencesEssais,
-            NAV.campagnesTarifs,
-            NAV.exportComptable,
-            NAV.apercuFormulaire,
-            NAV.validationsLicence,
-            NAV.matchsHorsInscription,
           ],
         },
       ],
@@ -337,12 +235,7 @@ export function buildLayoutNavigation(
   return {
     primary: [
       NAV.accueilStaff,
-      NAV.presences,
-      NAV.creneaux,
-      NAV.stages,
       NAV.disponibilites,
-      NAV.tableauAdhesions,
-      NAV.statistiquesAdherents,
       NAV.mesNotesDeFrais,
       NAV.boiteIdees,
     ],
@@ -357,6 +250,16 @@ export function buildLayoutNavigation(
           NAV.modelesComposition,
           NAV.matchsHorsInscription,
         ],
+      },
+      {
+        id: "adhesions",
+        label: "Adhésions",
+        items: [NAV.tableauAdhesions, NAV.statistiquesAdherents],
+      },
+      {
+        id: "club",
+        label: "Vie du club",
+        items: [NAV.presences, NAV.creneaux, NAV.stages],
       },
     ],
   };
