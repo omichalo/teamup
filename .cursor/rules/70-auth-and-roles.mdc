@@ -1,6 +1,7 @@
 ---
 description: Rôles AuthGuard vs API, routes admin, cohérence client/serveur
-alwaysApply: true
+globs: src/components/AuthGuard.tsx,src/app/api/**,src/lib/auth/**
+alwaysApply: false
 ---
 
 # Authentication & Authorization

@@ -1,6 +1,7 @@
 ---
 description: React, composants, accessibilité UI
-alwaysApply: true
+globs: src/**/*.tsx,src/**/*.ts
+alwaysApply: false
 ---
 
 # UI & State Management
