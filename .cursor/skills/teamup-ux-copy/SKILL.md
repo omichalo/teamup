@@ -1,48 +1,34 @@
 ---
 name: teamup-ux-copy
 description: >-
-  Rédiger et réviser les textes UI TeamUp (titres, sous-titres, empty states,
-  helpers, toasts) : copy orienté utilisateur métier, sans résidus de débat
-  technique ni de conversation agent. À utiliser dès qu’on écrit ou corrige
-  un libellé visible, un PageHeader, une alerte vide, ou après un audit UX.
+  Writes TeamUp UI microcopy for business users (treasurer, secretary, coach):
+  PageHeader, empty states, helpers, toasts. Use when editing visible labels,
+  auditing UX text, or after a technical pass left architecture jargon in the UI.
 ---
 
 # Microcopy produit TeamUp
 
-## Quand appliquer
+## Principle
 
-- Nouveau `PageHeader` / `subtitle` / empty state / helperText / bouton primaire
-- Audit UX ou polish après une itération technique (filtres, rôles, exports…)
-- Revue d’un écran où le texte « explique l’architecture » plutôt que le job
+The user reads **what they can do now**, not design history.
 
-## Principe
+## Before locking copy
 
-L’utilisateur lit **ce qu’il peut faire maintenant**, pas l’historique de conception.
+1. Job (validate, declare, export…)
+2. Audience (métier role)
+3. One idea per sentence
+4. Zero meta (“by default”, “as discussed”, “X is on screen Y” unless that is the CTA)
+5. Match tone of nearby screens
 
-## Checklist avant de figer un libellé
+Examples table: `references/examples.md`.
 
-1. **Job** : quelle action concrète (valider, déclarer, exporter…) ?
-2. **Audience** : rôle métier (trésorier, secrétaire…), pas développeur.
-3. **Une idée** : une phrase courte ; pas deux sujets (workflow + renvoi d’écran).
-4. **Zéro meta** : pas de « par défaut », « on a choisi », « comme discuté », « se trouve sur… » sauf CTA explicite vers cet autre écran.
-5. **Cohérence** : même ton que les pages proches du domaine (regarder 1–2 `subtitle` existants).
+## Gotchas
 
-## Anti-exemples → exemples
+- Never document agent/human debate in the UI
+- Filter chrome (“collapsed to save space”) is not user copy
+- Do not mix API/Firestore checklists here — use `teamup-feature-slice`
+- Errors stay useful without stack traces
 
-| À éviter | Préférer |
-|----------|----------|
-| Par défaut : notes à valider ou à marquer remboursées. L’export Sage est sur Export comptable. | Validez les demandes, puis marquez les remboursements effectués. |
-| Tous (hors brouillons tiers) | Toutes (historique) — ou retirer l’option |
-| Validées + remboursées | Validées — à rembourser / Remboursées (séparés) |
-| Filtres repliés pour gagner de la place | (ne pas le dire dans l’UI ; le comportement suffit) |
+## Related
 
-## Emplacements typiques
-
-- `PageHeader` `title` / `subtitle` / `eyebrow`
-- `Alert` empty / info
-- Labels de filtres et options de `Select`
-- Toasts et messages d’erreur utilisateur (déjà : utiles, sans stack)
-
-## Lien règles projet
-
-Complète `.cursor/rules/20-ui-and-state.mdc` (section Microcopy). Ne pas diluer ici la checklist API/Firestore : voir `teamup-feature-slice`.
+Rule `.cursor/rules/20-ui-and-state.mdc` (Microcopy section).

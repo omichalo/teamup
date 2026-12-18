@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kit agentique Cursor — TeamUp</title>
+  <style>
+    :root {
+      --blue: #28306d;
+      --blue-dark: #1a2147;
+      --orange: #f1861f;
+      --accent: #ff6b35;
+      --bg: #f6f7fb;
+      --text: #1f2233;
+      --muted: #525871;
+      --paper: #ffffff;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+      background: var(--blue-dark);
+      color: var(--text);
+    }
+    .deck {
+      height: 100%;
+      position: relative;
+      overflow: hidden;
+    }
+    .slide {
+      display: none;
+      height: 100%;
+      padding: 3.5rem 4rem 4.5rem;
+      background: linear-gradient(160deg, var(--bg) 0%, #fff 55%, #eef0f8 100%);
+      flex-direction: column;
+      justify-content: center;
+      gap: 1.25rem;
+    }
+    .slide.active { display: flex; }
+    .slide.hero {
+      background: linear-gradient(135deg, var(--blue-dark) 0%, var(--blue) 55%, #3d4a8c 100%);
+      color: #fff;
+    }
+    .eyebrow {
+      font-size: 0.85rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--orange);
+      font-weight: 700;
+    }
+    .hero .eyebrow { color: #ffc08a; }
+    h1 {
+      margin: 0;
+      font-size: clamp(2rem, 4vw, 3rem);
+      line-height: 1.15;
+      color: var(--blue);
+      max-width: 18ch;
+    }
+    .hero h1 { color: #fff; max-width: 22ch; }
+    h2 {
+      margin: 0;
+      font-size: clamp(1.6rem, 3vw, 2.3rem);
+      color: var(--blue);
+    }
+    .lede {
+      margin: 0;
+      font-size: 1.15rem;
+      color: var(--muted);
+      max-width: 42rem;
+      line-height: 1.45;
+    }
+    .hero .lede { color: rgba(255,255,255,0.85); }
+    .row {
+      display: grid;
+      grid-template-columns: 1.1fr 1fr;
+      gap: 2rem;
+      align-items: center;
+      width: 100%;
+      max-width: 1100px;
+    }
+    .row.single { grid-template-columns: 1fr; max-width: 900px; }
+    .illus {
+      width: 100%;
+      border-radius: 16px;
+      border: 1px solid rgba(40,48,109,0.12);
+      box-shadow: 0 12px 40px rgba(26,33,71,0.12);
+      background: #fff;
+      object-fit: cover;
+      max-height: 52vh;
+    }
+    ul.points {
+      margin: 0;
+      padding-left: 1.15rem;
+      color: var(--text);
+      line-height: 1.55;
+      font-size: 1.05rem;
+    }
+    ul.points li { margin-bottom: 0.55rem; }
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 0.85rem;
+      width: 100%;
+      max-width: 1000px;
+    }
+    .card {
+      background: var(--paper);
+      border: 1px solid rgba(40,48,109,0.12);
+      border-radius: 12px;
+      padding: 1rem 1.1rem;
+      box-shadow: 0 4px 16px rgba(26,33,71,0.06);
+    }
+    .card strong {
+      display: block;
+      color: var(--blue);
+      margin-bottom: 0.35rem;
+    }
+    .card span { color: var(--muted); font-size: 0.95rem; line-height: 1.35; }
+    .prompt {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      background: #1a2147;
+      color: #f6f7fb;
+      padding: 0.85rem 1rem;
+      border-radius: 10px;
+      border-left: 4px solid var(--orange);
+      font-size: 0.92rem;
+      line-height: 1.4;
+      margin: 0.35rem 0;
+    }
+    .bar {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.75rem 1.25rem;
+      background: rgba(26,33,71,0.92);
+      color: #fff;
+      font-size: 0.85rem;
+      z-index: 10;
+    }
+    .bar button {
+      background: var(--orange);
+      color: #fff;
+      border: 0;
+      border-radius: 8px;
+      padding: 0.45rem 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .bar button:disabled { opacity: 0.4; cursor: default; }
+    .dots { display: flex; gap: 0.35rem; flex-wrap: wrap; justify-content: center; }
+    .dots button {
+      width: 0.55rem; height: 0.55rem; padding: 0;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.35);
+      border: 0;
+      cursor: pointer;
+    }
+    .dots button.on { background: var(--orange); }
+    .brand {
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .brand em { color: var(--orange); font-style: normal; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.92em; }
+    @media (max-width: 860px) {
+      .slide { padding: 2rem 1.25rem 5rem; }
+      .row { grid-template-columns: 1fr; }
+      .illus { max-height: 36vh; }
+    }
+  </style>
+</head>
+<body>
+  <div class="deck" id="deck">
+
+    <section class="slide hero active" data-i="0">
+      <div class="eyebrow">TeamUp · SQY Ping</div>
+      <h1>Tirer le max de l’agent Cursor</h1>
+      <p class="lede">Rules lazy, skills métier, hooks fail-open, RPI pour les gros chantiers — et un kit user qui voyage avec toi sur tous les projets.</p>
+      <p class="lede" style="opacity:0.75;font-size:0.95rem">← → ou boutons · F pour plein écran</p>
+    </section>
+
+    <section class="slide" data-i="1">
+      <div class="eyebrow">Avant / après</div>
+      <div class="row">
+        <div>
+          <h2>Du vibe coding aux boucles agentiques</h2>
+          <ul class="points">
+            <li><strong>Avant</strong> : prompt long, corrections en série, contexte saturé.</li>
+            <li><strong>Après</strong> : Plan → Slice → Verify → Review → Ship.</li>
+            <li>L’agent exécute des <em>contrats</em> (skills), pas seulement des intentions floues.</li>
+          </ul>
+        </div>
+        <img class="illus" src="assets/slide-before-after.jpg" alt="Vibe vs agentic" />
+      </div>
+    </section>
+
+    <section class="slide" data-i="2">
+      <div class="eyebrow">Architecture</div>
+      <div class="row">
+        <div>
+          <h2>Quatre briques</h2>
+          <ul class="points">
+            <li><strong>Rules</strong> — garde-fous permanents ou lazy (globs).</li>
+            <li><strong>Skills</strong> — workflows déclenchés (slice, verify, ship…).</li>
+            <li><strong>Hooks</strong> — automatismes (dev-server, format fail-open).</li>
+            <li><strong>RPI</strong> — docs durables pour les epics club.</li>
+          </ul>
+        </div>
+        <img class="illus" src="assets/slide-four-bricks.jpg" alt="Rules Skills Hooks RPI" />
+      </div>
+    </section>
+
+    <section class="slide" data-i="3">
+      <div class="eyebrow">Challenge TeamUp</div>
+      <h2>Ce qu’on a corrigé</h2>
+      <div class="card-grid">
+        <div class="card"><strong>Rules always-on</strong><span>10/13 alwaysApply → socle 00/80/90 seulement ; le reste en globs.</span></div>
+        <div class="card"><strong>Skills</strong><span>Triggers + Gotchas + references/ (progressive disclosure).</span></div>
+        <div class="card"><strong>Hooks</strong><span>Plus seulement le dev-server : afterFileEdit fail-open.</span></div>
+        <div class="card"><strong>Carte</strong><span>AGENTS.md + deck pour savoir quoi invoquer.</span></div>
+      </div>
+    </section>
+
+    <section class="slide" data-i="4">
+      <div class="eyebrow">Portabilité</div>
+      <div class="row">
+        <div>
+          <h2>Deux couches</h2>
+          <ul class="points">
+            <li><code>~/.cursor/skills/</code> — <strong>automatique</strong> sur tous tes projets.</li>
+            <li><code>.cursor/</code> dans TeamUp — métier (Firebase, staging, charte).</li>
+            <li>Stripe reste sous <code>.agents/skills/</code> (domaine paiement).</li>
+          </ul>
+        </div>
+        <img class="illus" src="assets/slide-two-layers.jpg" alt="User vs project layers" />
+      </div>
+    </section>
+
+    <section class="slide" data-i="5">
+      <div class="eyebrow">Contexte</div>
+      <h2>Quand charger quoi</h2>
+      <div class="card-grid">
+        <div class="card"><strong>Always</strong><span>00 qualité · 80 club · 90 git/PR</span></div>
+        <div class="card"><strong>App / UI</strong><span>10 App Router · 20 UI · 21–22 tailles & modernité</span></div>
+        <div class="card"><strong>Firebase</strong><span>30 client · 40 rules · 50 functions</span></div>
+        <div class="card"><strong>API / Auth</strong><span>60 API security · 70 rôles</span></div>
+      </div>
+      <p class="lede">Moins de règles dans le prompt = meilleure adhérence sur le travail important.</p>
+    </section>
+
+    <section class="slide" data-i="6">
+      <div class="eyebrow">Skills projet</div>
+      <h2>La chaîne TeamUp</h2>
+      <div class="card-grid">
+        <div class="card"><strong>feature-slice</strong><span>Slice verticale sécurisée</span></div>
+        <div class="card"><strong>ux-copy</strong><span>Libellés métier</span></div>
+        <div class="card"><strong>ui-modernity</strong><span>Charte SQY Ping</span></div>
+        <div class="card"><strong>verify-flow</strong><span>check + health</span></div>
+        <div class="card"><strong>ship-staging</strong><span>PR vers staging</span></div>
+        <div class="card"><strong>orchestrate / rpi</strong><span>Epics multi-couches</span></div>
+      </div>
+    </section>
+
+    <section class="slide" data-i="7">
+      <div class="eyebrow">Orchestration</div>
+      <div class="row">
+        <div>
+          <h2>Un skill chef d’orchestre</h2>
+          <ul class="points">
+            <li><code>teamup-orchestrate-feature</code> enchaîne Plan → Explore → Slice → Verify → Review → Ship.</li>
+            <li>Réservé aux features API + Firestore + UI — pas aux micro-fixes.</li>
+            <li>Les sous-agents gardent le contexte principal propre.</li>
+          </ul>
+        </div>
+        <img class="illus" src="assets/slide-orchestrate.jpg" alt="Orchestration flow" />
+      </div>
+    </section>
+
+    <section class="slide" data-i="8">
+      <div class="eyebrow">Gros chantiers</div>
+      <h2>RPI — Research → Plan → Implement</h2>
+      <ul class="points">
+        <li>Persiste sous <code>docs/rpi/{feature}/</code> (template prêt).</li>
+        <li>Gate <strong>GO / NO-GO</strong> avant d’écrire du code.</li>
+        <li>Phases = slices verticales (tracer bullets), pas “tout le DB d’abord”.</li>
+        <li>Skill : <code>teamup-rpi</code>.</li>
+      </ul>
+    </section>
+
+    <section class="slide" data-i="9">
+      <div class="eyebrow">Hygiène</div>
+      <div class="row">
+        <div>
+          <h2>Sessions nettes</h2>
+          <ul class="points">
+            <li>Nouvelle tâche ≠ même chat interminable.</li>
+            <li>Handoff court (but, fichiers, risques, next).</li>
+            <li>Rewind mental : scrap + réimplémente propre plutôt que patcher 10 fois.</li>
+            <li>Skill user : <code>session-hygiene</code>.</li>
+          </ul>
+        </div>
+        <img class="illus" src="assets/slide-session-hygiene.jpg" alt="Session hygiene" />
+      </div>
+    </section>
+
+    <section class="slide" data-i="10">
+      <div class="eyebrow">Autres projets</div>
+      <div class="row">
+        <div>
+          <h2>Scaffold en un prompt</h2>
+          <ul class="points">
+            <li>Les skills user sont déjà auto partout.</li>
+            <li>Pour un nouveau repo : <code>agent-kit-scaffold</code> crée un <code>.cursor/</code> mince.</li>
+            <li>Puis tu ajoutes les rules métier de la stack.</li>
+          </ul>
+        </div>
+        <img class="illus" src="assets/slide-scaffold.jpg" alt="Scaffold" />
+      </div>
+    </section>
+
+    <section class="slide" data-i="11">
+      <div class="eyebrow">Cheatsheet</div>
+      <h2>Prompts à coller</h2>
+      <div class="prompt">Utilise teamup-orchestrate-feature pour [feature club]. Plan d’abord, puis slice verticale.</div>
+      <div class="prompt">Applique teamup-verify-flow puis teamup-ship-staging (PR vers staging).</div>
+      <div class="prompt">Démarre un RPI pour [epic] à partir de docs/rpi/_template.</div>
+      <div class="prompt">Session-hygiene : résume un handoff et dis-moi si je dois ouvrir un nouveau chat.</div>
+      <div class="prompt">Initialise le Cursor agent kit sur ce repo (agent-kit-scaffold).</div>
+      <p class="lede">Carte complète : <code>AGENTS.md</code> · ce deck : <code>docs/agent-kit/presentation/</code></p>
+    </section>
+
+  </div>
+
+  <div class="bar">
+    <span class="brand">Team<em>Up</em> · kit agent</span>
+    <div class="dots" id="dots"></div>
+    <div>
+      <button type="button" id="prev">Préc.</button>
+      <span id="counter" style="margin:0 0.75rem;opacity:0.85"></span>
+      <button type="button" id="next">Suiv.</button>
+    </div>
+  </div>
+
+  <script>
+    const slides = [...document.querySelectorAll(".slide")];
+    const dots = document.getElementById("dots");
+    const counter = document.getElementById("counter");
+    const prev = document.getElementById("prev");
+    const next = document.getElementById("next");
+    let i = 0;
+
+    slides.forEach((_, idx) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.setAttribute("aria-label", "Slide " + (idx + 1));
+      b.addEventListener("click", () => go(idx));
+      dots.appendChild(b);
+    });
+
+    function go(n) {
+      i = Math.max(0, Math.min(slides.length - 1, n));
+      slides.forEach((s, idx) => s.classList.toggle("active", idx === i));
+      [...dots.children].forEach((d, idx) => d.classList.toggle("on", idx === i));
+      counter.textContent = (i + 1) + " / " + slides.length;
+      prev.disabled = i === 0;
+      next.disabled = i === slides.length - 1;
+    }
+
+    prev.addEventListener("click", () => go(i - 1));
+    next.addEventListener("click", () => go(i + 1));
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") {
+        e.preventDefault(); go(i + 1);
+      } else if (e.key === "ArrowLeft" || e.key === "PageUp") {
+        e.preventDefault(); go(i - 1);
+      } else if (e.key === "f" || e.key === "F") {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+        else document.exitFullscreen?.();
+      } else if (e.key === "Home") go(0);
+      else if (e.key === "End") go(slides.length - 1);
+    });
+    go(0);
+  </script>
+</body>
+</html>

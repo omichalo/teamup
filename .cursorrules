@@ -1,8 +1,11 @@
 # TeamUp — règles pour l’agent
 
-La **source de vérité** des standards de code et de sécurité est le dossier **`.cursor/rules/`** : applique **tous** les fichiers `*.mdc` comme des consignes obligatoires (qualité, Next.js, UI, Firebase, API, auth, PR, extension club).
+La **source de vérité** des standards est **`.cursor/rules/`**.
 
-- **Cartographie** (anciennes sections → fichiers) : [`.cursor/rules/MIGRATION_MAP.md`](.cursor/rules/MIGRATION_MAP.md)
-- **Extension gestion de club** : [`.cursor/rules/80-club-platform-extension.mdc`](.cursor/rules/80-club-platform-extension.mdc)
+- **Always-on (socle)** : `00-foundation-quality`, `80-club-platform-extension`, `90-pr-and-release` — chargés à chaque session.
+- **Lazy (globs)** : Next, UI, Firebase, API, auth, tailles de fichiers, modernité UI — chargés seulement quand les fichiers concernés sont touchés.
+- **Cartographie** : [`.cursor/rules/MIGRATION_MAP.md`](.cursor/rules/MIGRATION_MAP.md)
+- **Carte agent** : [`AGENTS.md`](AGENTS.md)
+- **Deck pédagogique** : [`docs/agent-kit/presentation/index.html`](docs/agent-kit/presentation/index.html)
 
 Ne pas réintroduire ici de longues copies des règles : toute modification se fait dans le fichier `.mdc` concerné.
