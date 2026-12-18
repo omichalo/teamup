@@ -23,3 +23,4 @@ description: >-
 - Align with `.cursor/rules/90-pr-and-release.mdc`
 - After push, confirm health via `teamup-verify-flow` if hooks restarted the server
 - Prefer small focused PRs
+- Sync boîte à idées via `teamup-idea-box-sync` (status `in_progress` while shipping; `released` only after **prod** App Hosting on `main`)
