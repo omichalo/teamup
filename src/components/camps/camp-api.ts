@@ -196,6 +196,7 @@ export async function patchCampEnrollment(
 export async function fetchCampRoster(sessionId: string): Promise<{
   session: CampSession;
   stage: CampStage;
+  sessions: CampSession[];
   people: CampRosterPerson[];
 }> {
   const res = await fetch(`/api/club/camps/sessions/${sessionId}/roster`, {

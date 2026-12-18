@@ -5,11 +5,12 @@ import { AUDIT_ACTIONS, logAuditAction } from "@/lib/auth/audit-logger";
 import { jsonNoStore } from "@/lib/http/cache-headers";
 import {
   invalidOriginResponse,
-  requireCampManager,
+  requireCampEnrollmentEditor,
   requireCampViewer,
 } from "@/lib/camps/api-auth";
 import { summarizeZodFlatten } from "@/lib/camps/format-validation-errors";
 import { campEnrollmentCreateSchema } from "@/lib/camps/schema";
+import { dispatchCampEnrollmentAdminEmail } from "@/lib/camps/dispatch-enrollment-admin-email";
 import {
   createEnrollment,
   getStage,
@@ -42,7 +43,7 @@ export async function GET(req: Request, { params }: Params) {
 
 export async function POST(req: Request, { params }: Params) {
   if (!validateOrigin(req)) return invalidOriginResponse();
-  const auth = await requireCampManager();
+  const auth = await requireCampEnrollmentEditor();
   if (!auth.ok) return auth.response;
   const { stageId } = await params;
 
@@ -96,6 +97,14 @@ export async function POST(req: Request, { params }: Params) {
       resourceId: enrollment.id,
       details: { stageId, kind: enrollment.kind },
       success: true,
+    });
+    void dispatchCampEnrollmentAdminEmail({
+      db: auth.session.db,
+      req,
+      stage,
+      enrollment,
+      createdByUid: auth.session.uid,
+      createdByRole: auth.session.role,
     });
     return jsonNoStore({ enrollment }, { status: 201 });
   } catch (error) {

@@ -8,23 +8,32 @@ import {
   Box,
   Button,
   CircularProgress,
+  InputAdornment,
+  LinearProgress,
   Stack,
   TextField,
   Typography,
 } from "@mui/material";
+import Add from "@mui/icons-material/Add";
 import ArrowBack from "@mui/icons-material/ArrowBack";
-import { PageHeader } from "@/components/ui";
+import SearchIcon from "@mui/icons-material/Search";
+import { PageHeader, SectionCard } from "@/components/ui";
 import { useAuth } from "@/hooks/useAuth";
 import {
   formatCampDateLong,
   formatSessionTimeRange,
 } from "@/lib/camps/format";
-import type { CampRosterPerson, CampSession, CampStage } from "@/lib/camps/types";
+import type {
+  CampRosterPerson,
+  CampSession,
+  CampStage,
+} from "@/lib/camps/types";
 import {
   deleteCampMark,
   fetchCampRoster,
   putCampMark,
 } from "./camp-api";
+import { CampEnrollmentDialog } from "./CampEnrollmentDialog";
 import { CampPlayerCard } from "./CampPlayerCard";
 
 export function CampAttendanceClient() {
@@ -33,14 +42,17 @@ export function CampAttendanceClient() {
   const { isCoach, isSecretary } = useAuth();
   // isCoach inclut aussi ADMIN
   const canMark = isCoach || isSecretary;
+  const canEditEnrollments = isSecretary || isCoach;
 
   const [stage, setStage] = useState<CampStage | null>(null);
   const [session, setSession] = useState<CampSession | null>(null);
+  const [sessions, setSessions] = useState<CampSession[]>([]);
   const [people, setPeople] = useState<CampRosterPerson[]>([]);
   const [filter, setFilter] = useState("");
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [enrollOpen, setEnrollOpen] = useState(false);
 
   const load = useCallback(async () => {
     if (!sessionId) {
@@ -54,6 +66,7 @@ export function CampAttendanceClient() {
       const data = await fetchCampRoster(sessionId);
       setStage(data.stage);
       setSession(data.session);
+      setSessions(data.sessions);
       setPeople(data.people);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Chargement impossible");
@@ -73,6 +86,8 @@ export function CampAttendanceClient() {
   }, [people, filter]);
 
   const presentCount = people.filter((p) => p.present).length;
+  const progress =
+    people.length === 0 ? 0 : Math.round((presentCount / people.length) * 100);
 
   const toggle = async (person: CampRosterPerson) => {
     if (!canMark || !sessionId) return;
@@ -127,13 +142,32 @@ export function CampAttendanceClient() {
           session.endMinutes
         )}${session.label ? ` · ${session.label}` : ""}`}
         actions={
-          <Button
-            component={Link}
-            href={`/club/stages/${stage.id}`}
-            startIcon={<ArrowBack />}
+          <Stack
+            direction={{ xs: "column", sm: "row" }}
+            spacing={1.25}
+            sx={{
+              width: { xs: "100%", sm: "auto" },
+              "& > *": { width: { xs: "100%", sm: "auto" } },
+            }}
           >
-            Fiche stage
-          </Button>
+            {canEditEnrollments ? (
+              <Button
+                variant="contained"
+                startIcon={<Add />}
+                onClick={() => setEnrollOpen(true)}
+                disabled={sessions.length === 0}
+              >
+                Ajouter un participant
+              </Button>
+            ) : null}
+            <Button
+              component={Link}
+              href={`/club/stages/${stage.id}`}
+              startIcon={<ArrowBack />}
+            >
+              Fiche stage
+            </Button>
+          </Stack>
         }
       />
 
@@ -146,9 +180,38 @@ export function CampAttendanceClient() {
         </Alert>
       ) : null}
 
-      <Typography color="text.secondary">
-        {presentCount} présent{presentCount === 1 ? "" : "s"} sur {people.length}
-      </Typography>
+      <SectionCard padding="compact">
+        <Stack spacing={1.25}>
+          <Stack
+            direction="row"
+            justifyContent="space-between"
+            alignItems="baseline"
+            spacing={1}
+          >
+            <Typography fontWeight={700} color="primary.main">
+              Présences
+            </Typography>
+            <Typography variant="body2" color="text.secondary">
+              {presentCount} présent{presentCount === 1 ? "" : "s"} sur{" "}
+              {people.length}
+            </Typography>
+          </Stack>
+          <LinearProgress
+            variant="determinate"
+            value={progress}
+            aria-label="Progression du pointage"
+            sx={{
+              height: 10,
+              borderRadius: 999,
+              bgcolor: "rgba(40, 48, 109, 0.08)",
+              "& .MuiLinearProgress-bar": {
+                borderRadius: 999,
+                background: (theme) => theme.palette.success.main,
+              },
+            }}
+          />
+        </Stack>
+      </SectionCard>
 
       <TextField
         value={filter}
@@ -156,12 +219,22 @@ export function CampAttendanceClient() {
         placeholder="Filtrer la liste…"
         fullWidth
         inputProps={{ "aria-label": "Filtrer les inscrits" }}
+        InputProps={{
+          startAdornment: (
+            <InputAdornment position="start">
+              <SearchIcon fontSize="small" color="action" />
+            </InputAdornment>
+          ),
+        }}
+        sx={{ maxWidth: { md: 480 } }}
       />
 
       {visible.length === 0 ? (
         <Alert severity="info">
           {people.length === 0
-            ? "Aucun participant inscrit à ce créneau."
+            ? canEditEnrollments
+              ? "Aucun participant inscrit à ce créneau. Ajoutez-en un pour pouvoir pointer."
+              : "Aucun participant inscrit à ce créneau."
             : "Aucun résultat pour ce filtre."}
         </Alert>
       ) : (
@@ -177,6 +250,18 @@ export function CampAttendanceClient() {
           ))}
         </Stack>
       )}
+
+      {canEditEnrollments ? (
+        <CampEnrollmentDialog
+          open={enrollOpen}
+          onClose={() => setEnrollOpen(false)}
+          stageId={stage.id}
+          sessions={sessions}
+          initialSelectAllSessions={false}
+          initialSessionIds={[session.id]}
+          onSaved={load}
+        />
+      ) : null}
     </Stack>
   );
 }

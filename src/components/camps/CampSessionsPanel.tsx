@@ -14,6 +14,7 @@ import {
   Typography,
 } from "@mui/material";
 import DeleteOutline from "@mui/icons-material/DeleteOutline";
+import EventAvailableOutlined from "@mui/icons-material/EventAvailableOutlined";
 import { ResponsiveDialog, SectionCard } from "@/components/ui";
 import {
   formatCampDateLong,
@@ -115,8 +116,13 @@ export function CampSessionsPanel({
   return (
     <Stack spacing={2}>
       {error ? <Alert severity="error">{error}</Alert> : null}
-      <Stack direction="row" justifyContent="space-between" alignItems="center">
-        <Typography variant="h6" component="h2">
+      <Stack
+        direction={{ xs: "column", sm: "row" }}
+        spacing={1.5}
+        justifyContent="space-between"
+        alignItems={{ xs: "stretch", sm: "center" }}
+      >
+        <Typography variant="h6" component="h2" sx={{ color: "primary.main" }}>
           Créneaux
         </Typography>
         {canManage ? (
@@ -126,6 +132,7 @@ export function CampSessionsPanel({
               resetForm(null);
               setOpen(true);
             }}
+            sx={{ alignSelf: { xs: "stretch", sm: "auto" } }}
           >
             Ajouter un créneau
           </Button>
@@ -141,28 +148,73 @@ export function CampSessionsPanel({
       ) : (
         <Stack spacing={1.25}>
           {sessions.map((session) => (
-            <SectionCard key={session.id}>
+            <SectionCard
+              key={session.id}
+              padding="compact"
+              sx={{
+                "&:hover": {
+                  borderColor: "primary.light",
+                  boxShadow: (theme) =>
+                    `0 0 0 1px ${theme.palette.primary.main}18`,
+                },
+              }}
+            >
               <Stack
                 direction={{ xs: "column", sm: "row" }}
                 spacing={1.5}
                 alignItems={{ sm: "center" }}
                 justifyContent="space-between"
               >
-                <Stack spacing={0.25} sx={{ minWidth: 0 }}>
-                  <Typography fontWeight={600}>
-                    {formatCampDateLong(session.date)}
-                  </Typography>
-                  <Typography color="text.secondary">
-                    {formatSessionTimeRange(session.startMinutes, session.endMinutes)}
-                    {session.label ? ` · ${session.label}` : ""}
-                  </Typography>
+                <Stack
+                  direction="row"
+                  spacing={1.5}
+                  alignItems="flex-start"
+                  sx={{ minWidth: 0, flex: 1 }}
+                >
+                  <Stack
+                    alignItems="center"
+                    justifyContent="center"
+                    sx={{
+                      width: 44,
+                      height: 44,
+                      borderRadius: 2,
+                      flexShrink: 0,
+                      bgcolor: "rgba(40, 48, 109, 0.06)",
+                      color: "primary.main",
+                    }}
+                  >
+                    <EventAvailableOutlined fontSize="small" />
+                  </Stack>
+                  <Stack spacing={0.25} sx={{ minWidth: 0 }}>
+                    <Typography fontWeight={700} sx={{ wordBreak: "break-word" }}>
+                      {formatCampDateLong(session.date)}
+                    </Typography>
+                    <Typography color="text.secondary" variant="body2">
+                      {formatSessionTimeRange(
+                        session.startMinutes,
+                        session.endMinutes
+                      )}
+                      {session.label ? ` · ${session.label}` : ""}
+                    </Typography>
+                  </Stack>
                 </Stack>
-                <Stack direction="row" spacing={1} alignItems="center">
+                <Stack
+                  direction="row"
+                  spacing={1}
+                  alignItems="center"
+                  flexWrap="wrap"
+                  useFlexGap
+                  sx={{
+                    width: { xs: "100%", sm: "auto" },
+                    justifyContent: { xs: "stretch", sm: "flex-end" },
+                  }}
+                >
                   <Button
                     component={Link}
                     href={`/club/stages/seance?sessionId=${session.id}`}
                     variant="outlined"
                     size="small"
+                    sx={{ flex: { xs: "1 1 auto", sm: "0 0 auto" } }}
                   >
                     Pointer
                   </Button>
@@ -174,6 +226,7 @@ export function CampSessionsPanel({
                           resetForm(session);
                           setOpen(true);
                         }}
+                        sx={{ flex: { xs: "1 1 auto", sm: "0 0 auto" } }}
                       >
                         Modifier
                       </Button>
@@ -181,6 +234,11 @@ export function CampSessionsPanel({
                         aria-label="Supprimer le créneau"
                         onClick={() => void handleDelete(session)}
                         color="default"
+                        sx={{
+                          border: 1,
+                          borderColor: "divider",
+                          borderRadius: 2,
+                        }}
                       >
                         <DeleteOutline />
                       </IconButton>
@@ -213,24 +271,26 @@ export function CampSessionsPanel({
               fullWidth
               InputLabelProps={{ shrink: true }}
             />
-            <TextField
-              label="Début"
-              type="time"
-              value={startTime}
-              onChange={(e) => setStartTime(e.target.value)}
-              required
-              fullWidth
-              InputLabelProps={{ shrink: true }}
-            />
-            <TextField
-              label="Fin"
-              type="time"
-              value={endTime}
-              onChange={(e) => setEndTime(e.target.value)}
-              required
-              fullWidth
-              InputLabelProps={{ shrink: true }}
-            />
+            <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
+              <TextField
+                label="Début"
+                type="time"
+                value={startTime}
+                onChange={(e) => setStartTime(e.target.value)}
+                required
+                fullWidth
+                InputLabelProps={{ shrink: true }}
+              />
+              <TextField
+                label="Fin"
+                type="time"
+                value={endTime}
+                onChange={(e) => setEndTime(e.target.value)}
+                required
+                fullWidth
+                InputLabelProps={{ shrink: true }}
+              />
+            </Stack>
             <TextField
               label="Libellé (optionnel)"
               value={label}
@@ -240,7 +300,15 @@ export function CampSessionsPanel({
             />
           </Stack>
         </DialogContent>
-        <DialogActions>
+        <DialogActions
+          sx={{
+            flexDirection: { xs: "column-reverse", sm: "row" },
+            alignItems: { xs: "stretch", sm: "center" },
+            gap: 1,
+            px: 3,
+            pb: 2,
+          }}
+        >
           <Button onClick={() => setOpen(false)} disabled={saving}>
             Annuler
           </Button>

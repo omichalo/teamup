@@ -3,6 +3,7 @@
 import {
   Chip,
   CircularProgress,
+  InputAdornment,
   List,
   ListItemButton,
   ListItemText,
@@ -10,6 +11,7 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
+import SearchIcon from "@mui/icons-material/Search";
 import type { CampMemberSearchHit } from "@/lib/camps/types";
 
 type Props = {
@@ -41,7 +43,7 @@ export function CampEnrollmentMemberSearch({
           color="primary"
           label={selectedMember.displayName}
           onDelete={onClear}
-          sx={{ alignSelf: "flex-start" }}
+          sx={{ alignSelf: "flex-start", fontWeight: 600 }}
         />
       ) : (
         <TextField
@@ -60,8 +62,15 @@ export function CampEnrollmentMemberSearch({
                 : "Saisissez au moins 2 caractères"
           }
           InputProps={{
+            startAdornment: (
+              <InputAdornment position="start">
+                <SearchIcon fontSize="small" color="action" />
+              </InputAdornment>
+            ),
             endAdornment: catalogLoading ? (
-              <CircularProgress color="inherit" size={18} />
+              <InputAdornment position="end">
+                <CircularProgress color="inherit" size={18} />
+              </InputAdornment>
             ) : undefined,
           }}
         />
@@ -75,11 +84,13 @@ export function CampEnrollmentMemberSearch({
         <List
           dense
           sx={{
-            maxHeight: 200,
+            maxHeight: { xs: 220, sm: 240 },
             overflow: "auto",
             border: 1,
             borderColor: "divider",
-            borderRadius: 1,
+            borderRadius: 2,
+            bgcolor: "background.paper",
+            py: 0.5,
           }}
         >
           {hits.map((hit) => (
@@ -87,12 +98,21 @@ export function CampEnrollmentMemberSearch({
               key={hit.registrationId}
               disabled={hit.alreadyEnrolled}
               onClick={() => onSelect(hit)}
+              sx={{
+                minHeight: 48,
+                borderRadius: 1.5,
+                mx: 0.5,
+              }}
             >
               <ListItemText
                 primary={hit.displayName}
                 secondary={
                   hit.alreadyEnrolled ? "Déjà inscrit à ce stage" : undefined
                 }
+                primaryTypographyProps={{
+                  fontWeight: 600,
+                  sx: { wordBreak: "break-word" },
+                }}
               />
             </ListItemButton>
           ))}

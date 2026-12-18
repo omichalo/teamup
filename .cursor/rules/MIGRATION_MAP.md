@@ -128,6 +128,14 @@ Ce document mappe chaque section et règle de `.cursorrules` vers les fichiers `
 
 **Statut** : Ajouté pour compléter les règles historiques ; ne remplace pas la sécurité ou l’auth décrites dans `60`, `70`, `90`.
 
+### Fichier : Modernité UI
+
+**Source** : standards visuels issus du polish stages/camps + écrans soignés (notes de frais) — primitives UI, charte SQY Ping, responsive.
+
+**Destination** : `.cursor/rules/22-ui-modernity.mdc` (+ skill `.cursor/skills/teamup-ui-modernity/`)
+
+**Statut** : Ajouté ; pointeur depuis `20-ui-and-state.mdc`.
+
 ---
 
 ## Confirmation finale
