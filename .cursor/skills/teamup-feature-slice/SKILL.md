@@ -1,37 +1,37 @@
 ---
 name: teamup-feature-slice
 description: >-
-  Livrer une feature verticale sur TeamUp (Next.js, Firebase, API routes) : garde-fous
-  sécurité, Firestore, extraction UI, sans refactor obligatoire des écrans existants.
-  À utiliser pour adhésions, présences, tarifs, paiements, ou toute nouvelle route API / collection.
+  Delivers a vertical TeamUp feature slice (Next.js App Router, Firebase,
+  API routes, club workflows) with security and size gates. Use when adding
+  memberships, attendance, pricing, payments, admin pages, new
+  src/app/api/** routes, Firestore collections, or any multi-layer club feature.
 ---
 
-# Livraison d’une feature verticale (TeamUp)
+# Feature slice TeamUp
 
-## Quand utiliser ce skill
+## Goals & constraints
 
-- Nouvelle route sous `src/app/api/**`, nouvelle page sous `src/app/`, nouvelle collection Firestore, flux métier club (adhésion, présence, paiement, admin).
-- Refactor optionnel des gros conteneurs existants **non requis** pour livrer ; préférer **extract alongside** (voir `.cursor/rules/80-club-platform-extension.mdc`).
+- One **vertical** slice (DB + API + UI) that ships value — not horizontal phases.
+- Extract alongside legacy screens; do not force big-bang refactors.
+- Full checklist detail: `references/checklist.md`
 
-## Checklist technique (ordre recommandé)
+## Order of work
 
-1. **Périmètre** : une slice livrable (ex. workflow sans paiement, puis paiement), pas une « grosse » PR multi-domaines sans découpe.
-2. **API** : `runtime = "nodejs"` si Firebase Admin, crypto, Node ; mutations cookie → `validateOrigin` ; données sensibles → `jsonNoStore` / helpers cache ; rate limit sur surfaces sensibles ; validation Zod des entrées ; codes HTTP cohérents.
-3. **Rôles** : `AuthGuard` côté page aligné avec `hasAnyRole` / admin-only sur les routes concernées.
-4. **Firestore** : nouvelle collection → mettre à jour `firestore.rules` + index si requêtes composées ; principe du moindre privilège.
-5. **Paiement / webhook** : signature, idempotence, pas de secrets en logs ; état métier dérivé des événements fiables.
-6. **UI** : composants petits + primitives (`components/ui/` ou domaine). Plafonds **universels** sur tout `src/` : `npm run check:file-sizes`, règle `21-react-component-size.mdc` (pages ≤ 250, composants ≤ 400, etc.). Ne pas grossir les fichiers de `scripts/legacy-oversized-files.json`.
-7. **Microcopy** : titres / sous-titres / empty states pour l’utilisateur métier — pas de résidus de débat ou de « où se trouve X » (skill `teamup-ux-copy`, règle `20-ui-and-state.mdc`).
-8. **Modernité UI** : dès le premier livrable visible, appliquer `22-ui-modernity.mdc` (primitives, charte SQY Ping, responsive). Passe polish : skill `teamup-ui-modernity`.
-8. **Qualité** : `npm run check:dev` en boucle (lint + `check:file-sizes` + type-check) ; avant push `npm run check` ; pas de `TODO` dans le code (CI).
-9. **Tests** : ajouter ou adapter des tests Jest sur la règle métier ou handler la plus risquée si la suite du projet couvre ce périmètre.
+1. Scope one PR-sized slice
+2. API + auth roles alignment
+3. Firestore rules/indexes if new data
+4. UI primitives + microcopy + modernity
+5. `npm run check:dev` → then `teamup-verify-flow` / ship
 
-## Documents de référence du repo
+## Gotchas
 
-- Gates locaux et CI : `docs/QUALITY_GATES.md`
-- Sécurité API et exceptions CSRF : `docs/SECURITY.md`
-- Plan technique et backlog qualité : `docs/technical/AUDIT_NEXTJS_REACT_ACTION_PLAN.md`
+- Never open Firestore wide “to make it work” — least privilege from day one
+- `AuthGuard` roles must match API `hasAnyRole` exactly (admin routes stay ADMIN-only)
+- Do not grow files listed in `scripts/legacy-oversized-files.json`
+- Prefer `teamup-orchestrate-feature` for large multi-PR club epics; this skill is the per-slice engine
+- Payments: trust webhook events, not browser return alone
 
-## Sortie attendue
+## Related
 
-- PR sur branche `feature/*` ou `fix/*`, commits Conventional Commits, description qui résume périmètre et risques (Firestore, rôles, paiement).
+- `teamup-ux-copy`, `teamup-ui-modernity`, `teamup-verify-flow`, `teamup-ship-staging`
+- Rules: `60-api-security`, `70-auth-and-roles`, `80-club-platform-extension`

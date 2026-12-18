@@ -1,0 +1,31 @@
+---
+name: teamup-orchestrate-feature
+description: >-
+  Orchestrates a multi-layer TeamUp feature: plan, explore, feature-slice,
+  UX/UI polish, verify, optional review and ship-staging. Use for club epics
+  spanning API + Firestore + UI, not for one-line fixes.
+---
+
+# Orchestrate feature TeamUp
+
+## Contract
+
+You are the **orchestrator**. Do not skip verify before claiming done. For tiny fixes, do not use this skill — implement directly.
+
+## Flow
+
+1. **Clarify / Plan** — Switch to Plan mode or write a short phased plan; gate with the user on risky domains (payments, roles, rules)
+2. **Explore** — Task/explore subagent if the codebase area is unfamiliar; keep only the conclusion in the main thread
+3. **Implement** — Apply `teamup-feature-slice` (vertical slice)
+4. **Polish if UI** — `teamup-ux-copy` then `teamup-ui-modernity`
+5. **Verify** — `teamup-verify-flow`
+6. **Review** (if user asks) — Bugbot / security-review skills
+7. **Ship** (if user asks) — `teamup-ship-staging`
+
+For multi-PR epics, prefer `teamup-rpi` to persist Research/Plan/Implement under `docs/rpi/`.
+
+## Gotchas
+
+- Do not horizontal-phase (all DB, then all API, then UI) unless forced by dependency
+- Offload long searches to subagents to protect main context
+- Stop and ask before destructive data or production-only operations
