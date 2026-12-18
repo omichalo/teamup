@@ -21,6 +21,7 @@ You are the **orchestrator**. Do not skip verify before claiming done. For tiny 
 5. **Verify** — `teamup-verify-flow` (includes integrated browser smoke when UI changed — do not claim done on checks alone)
 6. **Review** (if user asks) — Bugbot / security-review skills
 7. **Ship** (if user asks) — `teamup-ship-staging`
+8. **Boîte à idées** — `teamup-idea-box-sync` throughout (link/create idea, `in_progress` while shipping; `released` + note métier only after prod App Hosting)
 
 For multi-PR epics, prefer `teamup-rpi` to persist Research/Plan/Implement under `docs/rpi/`.
 
@@ -30,3 +31,4 @@ For multi-PR epics, prefer `teamup-rpi` to persist Research/Plan/Implement under
 - Offload long searches to subagents to protect main context
 - Stop and ask before destructive data or production-only operations
 - After UI work: always smoke the touched flow in the Cursor browser on localhost before closing verify
+- Never mark an idea `released` before prod rollout; never leave a shipped feature without an idea updated to `released`
