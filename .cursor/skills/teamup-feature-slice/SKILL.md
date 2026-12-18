@@ -22,6 +22,7 @@ description: >-
 5. **Paiement / webhook** : signature, idempotence, pas de secrets en logs ; état métier dérivé des événements fiables.
 6. **UI** : composants petits + primitives (`components/ui/` ou domaine). Plafonds **universels** sur tout `src/` : `npm run check:file-sizes`, règle `21-react-component-size.mdc` (pages ≤ 250, composants ≤ 400, etc.). Ne pas grossir les fichiers de `scripts/legacy-oversized-files.json`.
 7. **Microcopy** : titres / sous-titres / empty states pour l’utilisateur métier — pas de résidus de débat ou de « où se trouve X » (skill `teamup-ux-copy`, règle `20-ui-and-state.mdc`).
+8. **Modernité UI** : dès le premier livrable visible, appliquer `22-ui-modernity.mdc` (primitives, charte SQY Ping, responsive). Passe polish : skill `teamup-ui-modernity`.
 8. **Qualité** : `npm run check:dev` en boucle (lint + `check:file-sizes` + type-check) ; avant push `npm run check` ; pas de `TODO` dans le code (CI).
 9. **Tests** : ajouter ou adapter des tests Jest sur la règle métier ou handler la plus risquée si la suite du projet couvre ce périmètre.
 

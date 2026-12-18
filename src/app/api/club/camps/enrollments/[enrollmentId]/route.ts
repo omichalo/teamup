@@ -5,7 +5,7 @@ import { AUDIT_ACTIONS, logAuditAction } from "@/lib/auth/audit-logger";
 import { jsonNoStore } from "@/lib/http/cache-headers";
 import {
   invalidOriginResponse,
-  requireCampManager,
+  requireCampEnrollmentEditor,
   requireCampViewer,
 } from "@/lib/camps/api-auth";
 import { summarizeZodFlatten } from "@/lib/camps/format-validation-errors";
@@ -33,7 +33,7 @@ export async function GET(_req: Request, { params }: Params) {
 
 export async function PATCH(req: Request, { params }: Params) {
   if (!validateOrigin(req)) return invalidOriginResponse();
-  const auth = await requireCampManager();
+  const auth = await requireCampEnrollmentEditor();
   if (!auth.ok) return auth.response;
   const { enrollmentId } = await params;
 

@@ -14,6 +14,7 @@ import { BNPL_COPY_TEST_MARKER } from "@/lib/club-registration/payment/bnpl-chec
 import { CHECK_PAYABLE_TO } from "@/lib/club-registration/payment-constants";
 import { buildRegistrationSubmittedEmail } from "@/lib/email/registration-submitted-email";
 import { buildRegistrationCreatedSecretaryEmail } from "@/lib/email/registration-created-secretary-email";
+import { buildCampEnrollmentSecretaryEmail } from "@/lib/email/camp-enrollment-secretary-email";
 import type { PriceQuote } from "@/lib/pricing/types";
 
 const APP_ORIGIN = "https://teamup.sqyping.fr";
@@ -353,5 +354,38 @@ describe("buildRemainingBalancePaymentEmail", () => {
     expect(html).toContain("24 heures");
     expect(text).toContain(checkoutUrl);
     expect(text).toContain("Solde à régler : 202,00");
+  });
+});
+
+describe("buildCampEnrollmentSecretaryEmail", () => {
+  it("détaille le participant, les créneaux et le lien stage", () => {
+    const { html, text, subject } = buildCampEnrollmentSecretaryEmail({
+      stageTitle: "Stage de Noël SQY PING",
+      stageDateRangeLabel: "21/12/2026 → 23/12/2026",
+      participantName: "Léa DURAND",
+      participantKindLabel: "Extérieur",
+      participantPhone: "06 12 34 56 78",
+      participantEmail: "parent.durand@example.com",
+      sessionsSummary: "2 créneaux",
+      sessionLabels: [
+        "lundi 21 décembre 2026 · 10:00 – 12:00 · Matin",
+        "lundi 21 décembre 2026 · 14:00 – 16:00 · Après-midi",
+      ],
+      createdByRoleLabel: "coach",
+      createdByEmail: "olivier.michalowicz+coach5@gmail.com",
+      stageId: "stage_noel",
+      appOrigin: APP_ORIGIN,
+    });
+
+    expect(subject).toContain("Léa DURAND");
+    expect(subject).toContain("Stage de Noël SQY PING");
+    expect(html).toContain("Ouvrir le stage");
+    expect(html).toContain("Extérieur");
+    expect(html).toContain("2 créneaux");
+    expect(html).toContain("10:00 – 12:00");
+    expect(html).toContain("coach");
+    expect(html).toContain(`${APP_ORIGIN}/club/stages/stage_noel`);
+    expect(text).toContain("parent.durand@example.com");
+    expect(text).toContain(`${APP_ORIGIN}/club/stages/stage_noel`);
   });
 });

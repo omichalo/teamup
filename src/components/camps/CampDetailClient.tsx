@@ -21,6 +21,7 @@ import {
   CAMP_STAGE_STATUS_LABELS,
   type CampStageStatus,
 } from "@/lib/camps/constants";
+import { formatCampDateLabel } from "@/lib/camps/format";
 import type { CampEnrollment, CampSession, CampStage } from "@/lib/camps/types";
 import {
   deleteCampStage,
@@ -29,13 +30,16 @@ import {
 } from "./camp-api";
 import { CampSessionsPanel } from "./CampSessionsPanel";
 import { CampEnrollmentsPanel } from "./CampEnrollmentsPanel";
+import { CampStatusChip } from "./CampStatusChip";
 
 type Props = { stageId: string };
 
 export function CampDetailClient({ stageId }: Props) {
   const router = useRouter();
-  const { isAdmin, isSecretary } = useAuth();
-  const canManage = isAdmin || isSecretary;
+  const { isAdmin, isSecretary, isCoach } = useAuth();
+  const canManageStage = isAdmin || isSecretary;
+  // isCoach inclut aussi ADMIN
+  const canEditEnrollments = isSecretary || isCoach;
 
   const [tab, setTab] = useState(0);
   const [stage, setStage] = useState<CampStage | null>(null);
@@ -120,81 +124,130 @@ export function CampDetailClient({ stageId }: Props) {
     );
   }
 
+  const activeEnrollments = enrollments.filter((e) => e.status === "active")
+    .length;
+
   return (
     <Stack spacing={3}>
       <PageHeader
         eyebrow="Stages"
         title={stage.title}
         subtitle={
-          canManage
-            ? "Ajustez les infos, les créneaux et les inscrits, ou ouvrez le pointage."
-            : "Consultez les créneaux et les inscrits, puis pointez les présences."
+          canManageStage
+            ? `${formatCampDateLabel(stage.startDate)} → ${formatCampDateLabel(stage.endDate)} · Ajustez les infos, les créneaux et les inscrits.`
+            : canEditEnrollments
+              ? `${formatCampDateLabel(stage.startDate)} → ${formatCampDateLabel(stage.endDate)} · Inscrivez les participants et pointez les présences.`
+              : `${formatCampDateLabel(stage.startDate)} → ${formatCampDateLabel(stage.endDate)} · Consultez les créneaux et pointez les présences.`
         }
         actions={
-          <Button component={Link} href="/club/stages" startIcon={<ArrowBack />}>
-            Tous les stages
-          </Button>
+          <Stack
+            direction="row"
+            spacing={1.25}
+            alignItems="center"
+            flexWrap="wrap"
+            useFlexGap
+            sx={{
+              width: { xs: "100%", sm: "auto" },
+              "& > .MuiButton-root": { flex: { xs: "1 1 auto", sm: "0 0 auto" } },
+            }}
+          >
+            <CampStatusChip status={stage.status} />
+            <Button component={Link} href="/club/stages" startIcon={<ArrowBack />}>
+              Tous les stages
+            </Button>
+          </Stack>
         }
       />
 
       {error ? <Alert severity="error">{error}</Alert> : null}
 
-      <Tabs
-        value={tab}
-        onChange={(_e, value: number) => setTab(value)}
-        variant="scrollable"
-        allowScrollButtonsMobile
-        aria-label="Sections du stage"
+      <Box
+        sx={{
+          border: 1,
+          borderColor: "divider",
+          borderRadius: 2.5,
+          bgcolor: "background.paper",
+          px: { xs: 0.5, sm: 1 },
+        }}
       >
-        <Tab id="camp-detail-tab-0" aria-controls="camp-detail-tabpanel-0" label="Infos" />
-        <Tab
-          id="camp-detail-tab-1"
-          aria-controls="camp-detail-tabpanel-1"
-          label={`Créneaux (${sessions.length})`}
-        />
-        <Tab
-          id="camp-detail-tab-2"
-          aria-controls="camp-detail-tabpanel-2"
-          label={`Inscrits (${enrollments.filter((e) => e.status === "active").length})`}
-        />
-      </Tabs>
+        <Tabs
+          value={tab}
+          onChange={(_e, value: number) => setTab(value)}
+          variant="scrollable"
+          allowScrollButtonsMobile
+          aria-label="Sections du stage"
+          sx={{
+            minHeight: 48,
+            "& .MuiTab-root": {
+              minHeight: 48,
+              textTransform: "none",
+              fontWeight: 600,
+            },
+          }}
+        >
+          <Tab
+            id="camp-detail-tab-0"
+            aria-controls="camp-detail-tabpanel-0"
+            label="Infos"
+          />
+          <Tab
+            id="camp-detail-tab-1"
+            aria-controls="camp-detail-tabpanel-1"
+            label={`Créneaux (${sessions.length})`}
+          />
+          <Tab
+            id="camp-detail-tab-2"
+            aria-controls="camp-detail-tabpanel-2"
+            label={`Inscrits (${activeEnrollments})`}
+          />
+        </Tabs>
+      </Box>
 
       <TabPanel value={tab} index={0} baseId="camp-detail">
-        <SectionCard>
-          <Stack spacing={2}>
+        <SectionCard title="Informations du stage" padding="compact">
+          <Stack spacing={2.25}>
             <TextField
               label="Titre"
               value={stage.title}
               onChange={(e) => setStage({ ...stage, title: e.target.value })}
-              disabled={!canManage}
+              disabled={!canManageStage}
               fullWidth
             />
-            <TextField
-              label="Date de début"
-              type="date"
-              value={stage.startDate}
-              onChange={(e) => setStage({ ...stage, startDate: e.target.value })}
-              disabled={!canManage}
-              fullWidth
-              InputLabelProps={{ shrink: true }}
-            />
-            <TextField
-              label="Date de fin"
-              type="date"
-              value={stage.endDate}
-              onChange={(e) => setStage({ ...stage, endDate: e.target.value })}
-              disabled={!canManage}
-              fullWidth
-              InputLabelProps={{ shrink: true }}
-            />
+            <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
+              <TextField
+                label="Date de début"
+                type="date"
+                value={stage.startDate}
+                onChange={(e) =>
+                  setStage({ ...stage, startDate: e.target.value })
+                }
+                disabled={!canManageStage}
+                fullWidth
+                InputLabelProps={{ shrink: true }}
+              />
+              <TextField
+                label="Date de fin"
+                type="date"
+                value={stage.endDate}
+                onChange={(e) =>
+                  setStage({ ...stage, endDate: e.target.value })
+                }
+                disabled={!canManageStage}
+                fullWidth
+                InputLabelProps={{ shrink: true }}
+              />
+            </Stack>
             <TextField
               select
               label="Statut"
               value={stage.status}
               onChange={(e) =>
-                setStage({ ...stage, status: e.target.value as CampStageStatus })
+                setStage({
+                  ...stage,
+                  status: e.target.value as CampStageStatus,
+                })
               }
-              disabled={!canManage}
+              disabled={!canManageStage}
               fullWidth
             >
               {(Object.keys(CAMP_STAGE_STATUS_LABELS) as CampStageStatus[]).map(
@@ -209,13 +262,18 @@ export function CampDetailClient({ stageId }: Props) {
               label="Notes"
               value={stage.notes}
               onChange={(e) => setStage({ ...stage, notes: e.target.value })}
-              disabled={!canManage}
+              disabled={!canManageStage}
               fullWidth
               multiline
               minRows={3}
             />
-            {canManage ? (
-              <Stack direction="row" spacing={1} justifyContent="space-between">
+            {canManageStage ? (
+              <Stack
+                direction={{ xs: "column-reverse", sm: "row" }}
+                spacing={1.25}
+                justifyContent="space-between"
+                alignItems={{ xs: "stretch", sm: "center" }}
+              >
                 <Button color="inherit" onClick={() => void handleDelete()}>
                   Supprimer le stage
                 </Button>
@@ -237,7 +295,7 @@ export function CampDetailClient({ stageId }: Props) {
           stageId={stageId}
           stageStartDate={stage.startDate}
           sessions={sessions}
-          canManage={canManage}
+          canManage={canManageStage}
           onChanged={load}
         />
       </TabPanel>
@@ -247,7 +305,7 @@ export function CampDetailClient({ stageId }: Props) {
           stageId={stageId}
           sessions={sessions}
           enrollments={enrollments}
-          canManage={canManage}
+          canManage={canEditEnrollments}
           onChanged={load}
         />
       </TabPanel>

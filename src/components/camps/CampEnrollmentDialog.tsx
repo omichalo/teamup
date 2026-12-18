@@ -42,6 +42,9 @@ type Props = {
   stageId: string;
   sessions: CampSession[];
   enrollment?: CampEnrollment | null;
+  /** Pré-sélection à la création (ex. créneau courant depuis le pointage). */
+  initialSelectAllSessions?: boolean;
+  initialSessionIds?: string[];
   onSaved: () => Promise<void>;
 };
 
@@ -67,6 +70,8 @@ export function CampEnrollmentDialog({
   stageId,
   sessions,
   enrollment,
+  initialSelectAllSessions,
+  initialSessionIds,
   onSaved,
 }: Props) {
   const isEdit = Boolean(enrollment);
@@ -121,12 +126,23 @@ export function CampEnrollmentDialog({
     } else {
       setMode("member");
       setPerson(emptyPerson);
-      setSelectAllSessions(true);
-      setSessionIds(sessions.map((s) => s.id));
+      const preferPartial =
+        initialSelectAllSessions === false &&
+        Array.isArray(initialSessionIds) &&
+        initialSessionIds.length > 0;
+      if (preferPartial) {
+        const allowed = new Set(sessions.map((s) => s.id));
+        const picked = initialSessionIds.filter((id) => allowed.has(id));
+        setSelectAllSessions(false);
+        setSessionIds(picked.length > 0 ? picked : sessions.map((s) => s.id));
+      } else {
+        setSelectAllSessions(true);
+        setSessionIds(sessions.map((s) => s.id));
+      }
       setSelectedMember(null);
       setQuery("");
     }
-  }, [open, enrollment, sessions]);
+  }, [open, enrollment, sessions, initialSelectAllSessions, initialSessionIds]);
 
   useEffect(() => {
     if (!open || isEdit || mode !== "member") return;
@@ -355,7 +371,15 @@ export function CampEnrollmentDialog({
           />
         </Stack>
       </DialogContent>
-      <DialogActions>
+      <DialogActions
+        sx={{
+          flexDirection: { xs: "column-reverse", sm: "row" },
+          alignItems: { xs: "stretch", sm: "center" },
+          gap: 1,
+          px: 3,
+          pb: 2,
+        }}
+      >
         <Button onClick={onClose} disabled={saving}>
           Annuler
         </Button>

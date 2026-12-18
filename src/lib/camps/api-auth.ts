@@ -4,6 +4,7 @@ import { adminAuth, getFirestoreAdmin } from "@/lib/firebase-admin";
 import { hasAnyRole, resolveRole, type UserRole } from "@/lib/auth/roles";
 import {
   CAMP_ATTENDANCE_OPERATOR_ROLES,
+  CAMP_ENROLLMENT_EDITOR_ROLES,
   CAMP_MANAGER_ROLES,
   CAMP_VIEWER_ROLES,
 } from "./access";
@@ -65,6 +66,10 @@ export function requireCampViewer() {
 
 export function requireCampManager() {
   return requireCampRoles(CAMP_MANAGER_ROLES);
+}
+
+export function requireCampEnrollmentEditor() {
+  return requireCampRoles(CAMP_ENROLLMENT_EDITOR_ROLES);
 }
 
 export function requireCampAttendanceOperator() {

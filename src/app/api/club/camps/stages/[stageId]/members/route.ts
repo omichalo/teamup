@@ -1,7 +1,7 @@
 export const runtime = "nodejs";
 
 import { jsonNoStore } from "@/lib/http/cache-headers";
-import { requireCampManager } from "@/lib/camps/api-auth";
+import { requireCampEnrollmentEditor } from "@/lib/camps/api-auth";
 import { campMemberSearchQuerySchema } from "@/lib/camps/schema";
 import { searchMembersForCamp } from "@/lib/camps/search-members";
 import { getStage } from "@/lib/camps/store";
@@ -9,7 +9,7 @@ import { getStage } from "@/lib/camps/store";
 type Params = { params: Promise<{ stageId: string }> };
 
 export async function GET(req: Request, { params }: Params) {
-  const auth = await requireCampManager();
+  const auth = await requireCampEnrollmentEditor();
   if (!auth.ok) return auth.response;
   const { stageId } = await params;
 

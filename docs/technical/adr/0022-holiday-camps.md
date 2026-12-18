@@ -36,10 +36,16 @@ couvre uniquement le pointage d’entraînement sur le catalogue d’adhésion.
    « Présent ».
 
 5. **Rôles**
-   - CRUD stage / créneaux / inscrits : `ADMIN`, `SECRETARY`
-   - Lecture stages + inscrits + pointages : + `COACH`, `ASSISTANT_SECRETARY`,
+   - CRUD stage / créneaux : `ADMIN`, `SECRETARY`
+   - Inscriptions (créer / modifier / désinscrire) : `ADMIN`, `SECRETARY`,
+     `COACH` — même dialog ; raccourci « Ajouter un participant » sur le
+     pointage (créneau courant pré-coché, multi-créneaux possible)
+   - Lecture stages + inscrits + pointages : + `ASSISTANT_SECRETARY`,
      `BOARD_MEMBER`
    - Pointage (écriture) : `ADMIN`, `SECRETARY`, `COACH`
+   - Notification : à chaque **création** d’inscription, e-mail (charte SQY
+     Ping) aux comptes Firebase aux rôles `ADMIN` et `SECRETARY` (adresses
+     Auth résolues dynamiquement, pas d’adresse en dur)
 
 6. **Créneaux post-inscription** : hors parcours nominal ; pas de propagation
    automatique des nouveaux créneaux aux inscrits.
@@ -50,8 +56,9 @@ couvre uniquement le pointage d’entraînement sur le catalogue d’adhésion.
 
 ### Positives
 - Frontière claire adhésion / entraînement / stages.
-- Coachs lisent les effectifs sans écrire les inscriptions.
-- Pointage idempotent multi-tablettes.
+- Coachs inscrivent pendant le stage (même UX que le secrétariat) sans
+  pouvoir modifier le paramétrage stage/créneaux.
+- Pointage idempotent multi-tablettes ; notification admin à chaque inscription.
 
 ### Négatives
 - Deux UX de pointage à maintenir (entraînement vs stage).
