@@ -26,7 +26,6 @@ export async function POST(
     return jsonNoStore(
       {
         error: "Erreur lors de l'enregistrement du paiement",
-        details: error instanceof Error ? error.message : "Unknown error",
       },
       { status: 500 }
     );

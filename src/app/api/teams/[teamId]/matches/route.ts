@@ -68,7 +68,6 @@ export async function GET(
     return jsonNoStore(
       {
         error: "Failed to fetch team matches",
-        details: error instanceof Error ? error.message : "Unknown error",
       },
       { status: 500 }
     );
