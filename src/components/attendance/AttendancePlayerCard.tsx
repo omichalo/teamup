@@ -35,6 +35,8 @@ export function AttendancePlayerCard({
         bgcolor: person.present ? "success.light" : "background.paper",
         borderRadius: 2,
         minHeight: 72,
+        opacity: busy && !disabled ? 0.75 : 1,
+        transition: "opacity 120ms ease",
       }}
     >
       <Stack spacing={0.75} sx={{ flex: 1, minWidth: 0 }}>
