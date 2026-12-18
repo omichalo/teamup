@@ -1,0 +1,44 @@
+---
+description: Modernité UI TeamUp — pages et composants soignés, responsive, charte SQY Ping
+globs: src/app/**/*.tsx,src/components/**/*.tsx
+alwaysApply: false
+---
+
+# Modernité UI (pages & composants)
+
+À appliquer **à chaque création ou modification** d’écran / panneau visible. Ne change pas le comportement métier : soigne la présentation et le responsive.
+
+## Primitives & charte (obligatoire)
+
+- Réutiliser `PageHeader`, `SectionCard`, `ResponsiveDialog`, `FilterCard`, `TabPanel` (`@/components/ui`) — ne pas réinventer un header ou une carte maison.
+- Couleurs / rayons / boutons / Alert / Chip : hériter de `src/theme/sqyping-theme.ts` (bleu `#28306d`, orange secondaire). Pas de thème générique (violet, cream terracotta, dark mode improvisé).
+- Titres de page : `pageMetadata` (cf. `10-nextjs-app-router.mdc`). Microcopy : `20-ui-and-state.mdc` + skill `teamup-ux-copy`.
+
+## Listes & cartes
+
+- Cartes listables : hover discret (`borderColor` primary + léger ring), `wordBreak` sur les titres longs, méta en **chips** ou ligne secondaire — pas un pavé gris unique.
+- Statut : chip cohérent (filled / outlined selon l’état) ; accent gauche optionnel si ça clarifie l’état.
+- CTA principal : `outlined` ou `contained` + chevron si navigation ; **pleine largeur sur `xs`**, auto dès `sm`.
+
+## Formulaires & onglets
+
+- Champs liés (dates, horaires) : `Stack direction={{ xs: "column", sm: "row" }}`.
+- Actions de formulaire / dialog : stack `column-reverse` sur `xs`, row sur `sm+` ; boutons stretch sur mobile.
+- Onglets : surface paper + bordure légère ; `variant="scrollable"` + `allowScrollButtonsMobile`.
+- Recherche / filtre : `TextField` + `InputAdornment` (icône Search).
+
+## Responsive & tactile
+
+- Vérifier **mobile (~390)** et **tablette (~768)** : pas de scroll horizontal, chips qui wrap (`flexWrap` + `useFlexGap`), cibles ≥ ~44–48 px.
+- Empiler header actions / boutons de carte sur `xs` ; éviter les rangées de 3+ boutons qui débordent.
+- Référence visuelle récente : `src/components/camps/*`, `ExpenseClaimListItem`.
+
+## Interdits
+
+- Cartes plates sans hiérarchie (pas de hover, pas de méta structurée) sur une **nouvelle** liste.
+- Styles one-off qui contredisent le thème (ombres lourdes multi-couches, pills `rounded-full` partout, glow).
+- Grossir un fichier au-delà des plafonds (`21-react-component-size.mdc`) : extraire une carte / panneau.
+
+## Polish dédié
+
+Pour une passe visuelle complète (audit + corrections), appliquer aussi le skill `teamup-ui-modernity`.

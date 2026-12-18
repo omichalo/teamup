@@ -5,7 +5,7 @@ import { CAMP_ATTENDANCE_MARKS_COLLECTION } from "./constants";
 import { buildCampAttendanceMarkId } from "./mark-id";
 import { mapMark, nowIso } from "./store-mappers";
 import { getEnrollment, listEnrollmentsForStage } from "./store-enrollments";
-import { getSession } from "./store-sessions";
+import { getSession, listSessionsForStage } from "./store-sessions";
 import { getStage } from "./store-stages";
 import type {
   CampAttendanceMark,
@@ -84,6 +84,7 @@ export async function buildSessionRoster(
 ): Promise<{
   session: CampSession;
   stage: CampStage;
+  sessions: CampSession[];
   people: CampRosterPerson[];
 }> {
   const session = await getSession(db, sessionId);
@@ -91,9 +92,10 @@ export async function buildSessionRoster(
   const stage = await getStage(db, session.stageId);
   if (!stage) throw new Error("Stage introuvable");
 
-  const [enrollments, marks] = await Promise.all([
+  const [enrollments, marks, sessions] = await Promise.all([
     listEnrollmentsForStage(db, session.stageId),
     listMarksForSession(db, sessionId),
+    listSessionsForStage(db, session.stageId),
   ]);
   const presentIds = new Set(marks.map((m) => m.enrollmentId));
   const sessionDate = (() => {
@@ -119,5 +121,5 @@ export async function buildSessionRoster(
       } satisfies CampRosterPerson;
     });
 
-  return { session, stage, people };
+  return { session, stage, sessions, people };
 }

@@ -18,6 +18,7 @@ alwaysApply: true
 - Utiliser du HTML sémantique : <button> pour les actions, <a> pour les liens, <label> pour les champs de formulaire, etc.
 - Fournir des 'alt' pertinents sur les images, et les attributs ARIA si nécessaire.
 - Veiller à ce que les composants soient utilisables au clavier et lisibles par un lecteur d'écran.
+- **Modernité visuelle / responsive** des pages et panneaux : appliquer `.cursor/rules/22-ui-modernity.mdc` (primitives UI, charte SQY Ping, listes/cartes, mobile). Passe dédiée : skill `teamup-ui-modernity`.
 
 ## Microcopy produit (titres, sous-titres, empty states, helpers)
 

@@ -1,12 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import {
   Alert,
   Box,
   Button,
-  Chip,
   CircularProgress,
   DialogActions,
   DialogContent,
@@ -14,18 +12,17 @@ import {
   MenuItem,
   Stack,
   TextField,
-  Typography,
 } from "@mui/material";
 import Add from "@mui/icons-material/Add";
-import { PageHeader, SectionCard, ResponsiveDialog } from "@/components/ui";
+import { PageHeader, ResponsiveDialog } from "@/components/ui";
 import { useAuth } from "@/hooks/useAuth";
 import {
   CAMP_STAGE_STATUS_LABELS,
   type CampStageStatus,
 } from "@/lib/camps/constants";
-import { formatCampDateLabel } from "@/lib/camps/format";
 import type { CampStageListItem } from "@/lib/camps/types";
 import { createCampStage, fetchCampStages } from "./camp-api";
+import { CampStageListCard } from "./CampStageListCard";
 
 export function CampsListClient() {
   const { isAdmin, isSecretary } = useAuth();
@@ -113,47 +110,7 @@ export function CampsListClient() {
       ) : (
         <Stack spacing={1.5}>
           {stages.map((stage) => (
-            <SectionCard key={stage.id}>
-              <Stack
-                direction={{ xs: "column", sm: "row" }}
-                spacing={2}
-                alignItems={{ sm: "center" }}
-                justifyContent="space-between"
-              >
-                <Stack spacing={0.5} sx={{ minWidth: 0 }}>
-                  <Stack direction="row" spacing={1} alignItems="center">
-                    <Typography variant="h6" component="h2">
-                      {stage.title}
-                    </Typography>
-                    <Chip
-                      size="small"
-                      label={CAMP_STAGE_STATUS_LABELS[stage.status]}
-                      color={
-                        stage.status === "open"
-                          ? "success"
-                          : stage.status === "closed"
-                            ? "default"
-                            : "warning"
-                      }
-                    />
-                  </Stack>
-                  <Typography color="text.secondary">
-                    {formatCampDateLabel(stage.startDate)} →{" "}
-                    {formatCampDateLabel(stage.endDate)} · {stage.sessionCount}{" "}
-                    créneau{stage.sessionCount === 1 ? "" : "x"} ·{" "}
-                    {stage.enrollmentCount} inscrit
-                    {stage.enrollmentCount === 1 ? "" : "s"}
-                  </Typography>
-                </Stack>
-                <Button
-                  component={Link}
-                  href={`/club/stages/${stage.id}`}
-                  variant="outlined"
-                >
-                  Ouvrir
-                </Button>
-              </Stack>
-            </SectionCard>
+            <CampStageListCard key={stage.id} stage={stage} />
           ))}
         </Stack>
       )}
@@ -174,24 +131,26 @@ export function CampsListClient() {
               required
               fullWidth
             />
-            <TextField
-              label="Date de début"
-              type="date"
-              value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
-              required
-              fullWidth
-              InputLabelProps={{ shrink: true }}
-            />
-            <TextField
-              label="Date de fin"
-              type="date"
-              value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
-              required
-              fullWidth
-              InputLabelProps={{ shrink: true }}
-            />
+            <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
+              <TextField
+                label="Date de début"
+                type="date"
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+                required
+                fullWidth
+                InputLabelProps={{ shrink: true }}
+              />
+              <TextField
+                label="Date de fin"
+                type="date"
+                value={endDate}
+                onChange={(e) => setEndDate(e.target.value)}
+                required
+                fullWidth
+                InputLabelProps={{ shrink: true }}
+              />
+            </Stack>
             <TextField
               select
               label="Statut"
@@ -209,7 +168,15 @@ export function CampsListClient() {
             </TextField>
           </Stack>
         </DialogContent>
-        <DialogActions>
+        <DialogActions
+          sx={{
+            flexDirection: { xs: "column-reverse", sm: "row" },
+            alignItems: { xs: "stretch", sm: "center" },
+            gap: 1,
+            px: 3,
+            pb: 2,
+          }}
+        >
           <Button onClick={() => setCreateOpen(false)} disabled={saving}>
             Annuler
           </Button>
