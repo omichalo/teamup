@@ -7,7 +7,11 @@ import {
   isExpenseClaimResubmitted,
 } from "@/lib/expenses/claim-presentation";
 import { expensePayoutMethodLabel } from "@/lib/expenses/payout-labels";
-import type { ExpenseClaim } from "@/lib/expenses/types";
+import {
+  expenseClaimNetPayableCents,
+  type ExpenseClaim,
+} from "@/lib/expenses/types";
+import { formatCentsAsEuros } from "@/lib/pricing/format";
 import { formatExpenseDateFr } from "./expense-claim-list-helpers";
 
 export function ExpenseClaimStatusAlerts({
@@ -31,10 +35,12 @@ export function ExpenseClaimStatusAlerts({
   }
 
   if (claim.status === "approved") {
+    const net = expenseClaimNetPayableCents(claim);
     return (
       <Alert severity="success">
-        Note validée. Le remboursement sera enregistré dès qu&apos;il aura été
-        effectué.
+        {net === 0
+          ? "Note validée. Elle est soldée par votre avance : aucun virement n’est à attendre."
+          : `Note validée. Le club vous remboursera ${formatCentsAsEuros(net)} dès que le virement sera effectué.`}
       </Alert>
     );
   }

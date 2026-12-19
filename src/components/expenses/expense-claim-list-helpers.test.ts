@@ -35,6 +35,8 @@ function baseClaim(
     rejectionReason: null,
     reimbursement: null,
     statusHistory: [],
+    advanceAllocations: [],
+    netPayableCents: null,
     ...patch,
   };
 }

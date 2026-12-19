@@ -347,6 +347,11 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Avances sur frais — accès uniquement via API Admin SDK
+    match /expenseAdvances/{advanceId} {
+      allow read, write: if false;
+    }
+
     // ============================================
     // Collection: userUiPreferences
     // ============================================

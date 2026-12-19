@@ -21,6 +21,7 @@ import { isUsableCivilName } from "@/lib/expenses/civil-name";
 import type { ExpenseClaim } from "@/lib/expenses/types";
 import { useAuth } from "@/hooks/useAuth";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { ExpenseAdvancesMemberPanel } from "./ExpenseAdvancesMemberPanel";
 import { ExpenseClaimForm } from "./ExpenseClaimForm";
 import { EXPENSE_CLAIM_DIALOG_ACTIONS_ID } from "./ExpenseClaimFormFooter";
 import { ExpenseClaimListItem } from "./ExpenseClaimListItem";
@@ -139,6 +140,8 @@ export function ExpensesMyNotesClient() {
         />
 
         {error ? <Alert severity="error">{error}</Alert> : null}
+
+        <ExpenseAdvancesMemberPanel initialDisplayName={initialDisplayName} />
 
         {loading ? (
           <Typography color="text.secondary">Chargement…</Typography>
