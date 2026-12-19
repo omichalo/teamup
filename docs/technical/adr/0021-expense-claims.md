@@ -55,3 +55,7 @@ aux sorties de trésorerie.
 
 ### Neutres
 - Km, abandon de frais, CERFA et payout automatisé reportés.
+
+## Extension — avances sur frais
+
+Collection `expenseAdvances` (Admin SDK only). Une avance est demandée par le membre ou créée par le trésorier, versée manuellement, puis imputée **à la validation** d’une note (FIFO, 1 avance → N notes). Le net à rembourser est figé (`netPayableCents`). Reliquat : laisser ouvert ou passer en `due` (à rendre). Compte Sage proposé `467400` (à confirmer). RPI : `docs/rpi/expense-advances/`.

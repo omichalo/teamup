@@ -9,6 +9,7 @@ import { buildExpenseSageCsv } from "@/lib/expenses/export-sage";
 import { applyExpenseClientFilters } from "@/lib/expenses/filter-claims";
 import { expenseListQuerySchema } from "@/lib/expenses/schema";
 import { listExpenseClaims } from "@/lib/expenses/store";
+import { listExpenseAdvances } from "@/lib/expenses/advances/store";
 import type { ExpenseStatus } from "@/lib/expenses/types";
 
 /**
@@ -55,10 +56,13 @@ export async function GET(req: Request) {
     clientFilters
   );
 
-  const csv = buildExpenseSageCsv(claims);
+  const advances = await listExpenseAdvances(db, {
+    statuses: ["paid", "due", "settled"],
+  });
+  const csv = buildExpenseSageCsv(claims, advances);
   logAuditAction(AUDIT_ACTIONS.EXPENSE_EXPORTED, auth.uid, {
     resource: "expenseClaimExport",
-    details: { count: claims.length },
+    details: { count: claims.length, advanceCount: advances.length },
     success: true,
   });
 

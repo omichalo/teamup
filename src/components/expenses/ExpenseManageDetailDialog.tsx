@@ -17,17 +17,21 @@ import { expenseCategoryLabel } from "@/lib/expenses/categories";
 import { expensePayoutMethodLabel } from "@/lib/expenses/payout-labels";
 import {
   EXPENSE_PAYOUT_METHODS,
+  expenseClaimNetPayableCents,
   type ExpenseClaim,
   type ExpensePayoutMethod,
 } from "@/lib/expenses/types";
+import type { ExpenseAdvanceRemainderAction } from "@/lib/expenses/advances/types";
 import { amountTtcCentsInWords } from "@/lib/expenses/amounts";
 import { formatCentsAsEuros } from "@/lib/pricing/format";
 import { isExpenseClaimResubmitted } from "@/lib/expenses/claim-presentation";
 import { formatExpenseDateFr } from "./expense-claim-list-helpers";
 import { ExpenseAttachmentPreview } from "./ExpenseAttachmentPreview";
 import { ExpenseClaimTimeline } from "./ExpenseClaimTimeline";
+import { ExpenseManageAdvanceRecap } from "./ExpenseManageAdvanceRecap";
 import { ExpensePdfActions } from "./ExpensePdfActions";
 import { ExpenseStatusChip } from "./ExpenseStatusChip";
+import type { ExpenseAdvancePreview } from "./expense-advance-api";
 
 type Props = {
   claim: ExpenseClaim | null;
@@ -38,10 +42,14 @@ type Props = {
   paidAt: string;
   payMethod: ExpensePayoutMethod;
   payRef: string;
+  remainderAction: ExpenseAdvanceRemainderAction | "";
   onRejectReasonChange: (value: string) => void;
   onPaidAtChange: (value: string) => void;
   onPayMethodChange: (value: ExpensePayoutMethod) => void;
   onPayRefChange: (value: string) => void;
+  onRemainderActionChange: (value: ExpenseAdvanceRemainderAction) => void;
+  onAdvancePreviewChange: (preview: ExpenseAdvancePreview | null) => void;
+  remainderRequired: boolean;
   onClose: () => void;
   onReject: () => void;
   onApprove: () => void;
@@ -57,15 +65,20 @@ export function ExpenseManageDetailDialog({
   paidAt,
   payMethod,
   payRef,
+  remainderAction,
   onRejectReasonChange,
   onPaidAtChange,
   onPayMethodChange,
   onPayRefChange,
+  onRemainderActionChange,
+  onAdvancePreviewChange,
+  remainderRequired,
   onClose,
   onReject,
   onApprove,
   onMarkReimbursed,
 }: Props) {
+  const netPayable = claim ? expenseClaimNetPayableCents(claim) : 0;
   return (
     <Dialog
       open={Boolean(claim)}
@@ -120,6 +133,16 @@ export function ExpenseManageDetailDialog({
             {claim.rejectionReason ? (
               <Alert severity="warning">Motif : {claim.rejectionReason}</Alert>
             ) : null}
+            {claim.status === "submitted" ||
+            claim.status === "approved" ||
+            claim.status === "reimbursed" ? (
+              <ExpenseManageAdvanceRecap
+                claim={claim}
+                remainderAction={remainderAction}
+                onRemainderActionChange={onRemainderActionChange}
+                onPreviewChange={onAdvancePreviewChange}
+              />
+            ) : null}
             {claim.lines.map((line) => (
               <Stack key={line.id} spacing={0.5}>
                 <Typography variant="body2">
@@ -148,6 +171,12 @@ export function ExpenseManageDetailDialog({
                 minRows={2}
                 helperText="Indiquez le motif pour pouvoir refuser la note."
               />
+            ) : null}
+            {claim.status === "approved" && netPayable === 0 ? (
+              <Alert severity="info">
+                Aucun virement : la note est soldée par l’avance. Enregistrez la
+                clôture.
+              </Alert>
             ) : null}
             {claim.status === "approved" ? (
               <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}>
@@ -214,7 +243,11 @@ export function ExpenseManageDetailDialog({
             >
               Refuser
             </Button>
-            <Button variant="contained" disabled={busy} onClick={onApprove}>
+            <Button
+              variant="contained"
+              disabled={busy || remainderRequired}
+              onClick={onApprove}
+            >
               Valider
             </Button>
           </>
@@ -225,7 +258,7 @@ export function ExpenseManageDetailDialog({
             disabled={busy || !paidAt}
             onClick={onMarkReimbursed}
           >
-            Marquer remboursé
+            {netPayable === 0 ? "Clôturer la note" : "Marquer remboursé"}
           </Button>
         ) : null}
         <Button onClick={onClose} disabled={busy}>

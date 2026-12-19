@@ -179,6 +179,23 @@ export function mapExpenseClaimDoc(id: string, data: DocData): ExpenseClaim {
     rejectionReason: readNullableString(data, "rejectionReason"),
     reimbursement: mapReimbursement(data.reimbursement),
     statusHistory,
+    advanceAllocations: Array.isArray(data.advanceAllocations)
+      ? data.advanceAllocations.flatMap((raw) => {
+          if (!raw || typeof raw !== "object") {
+            return [];
+          }
+          const item = raw as Record<string, unknown>;
+          if (
+            typeof item.advanceId !== "string" ||
+            typeof item.amountCents !== "number"
+          ) {
+            return [];
+          }
+          return [{ advanceId: item.advanceId, amountCents: item.amountCents }];
+        })
+      : [],
+    netPayableCents:
+      typeof data.netPayableCents === "number" ? data.netPayableCents : null,
   };
 }
 
@@ -227,6 +244,8 @@ export async function createExpenseClaim(params: {
     reviewedAt: null,
     rejectionReason: null,
     reimbursement: null,
+    advanceAllocations: [],
+    netPayableCents: null,
     statusHistory: [
       { status: "draft", at: now, byUid: params.uid },
     ] satisfies ExpenseStatusHistoryEntry[],
