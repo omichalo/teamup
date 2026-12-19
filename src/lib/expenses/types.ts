@@ -69,6 +69,11 @@ export type ExpenseReimbursement = {
   amountInWords: string;
 };
 
+export type ExpenseClaimAdvanceAllocation = {
+  advanceId: string;
+  amountCents: number;
+};
+
 export type ExpenseClaim = {
   id: string;
   createdByUid: string;
@@ -95,4 +100,12 @@ export type ExpenseClaim = {
   rejectionReason: string | null;
   reimbursement: ExpenseReimbursement | null;
   statusHistory: ExpenseStatusHistoryEntry[];
+  /** Imputations d’avances figées à la validation. */
+  advanceAllocations: ExpenseClaimAdvanceAllocation[];
+  /** Net à rembourser après imputation ; null tant que la note n’est pas validée. */
+  netPayableCents: number | null;
 };
+
+export function expenseClaimNetPayableCents(claim: ExpenseClaim): number {
+  return claim.netPayableCents ?? claim.totalTtcCents;
+}

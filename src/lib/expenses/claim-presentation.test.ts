@@ -34,6 +34,8 @@ function baseClaim(
     rejectionReason: null,
     reimbursement: null,
     statusHistory: [],
+    advanceAllocations: [],
+    netPayableCents: null,
     ...patch,
   };
 }
@@ -70,6 +72,11 @@ describe("claim presentation", () => {
       )
     ).toContain("Justificatif flou");
     expect(expenseClaimNextStep(baseClaim({ status: "reimbursed" }))).toBeNull();
+    expect(
+      expenseClaimNextStep(
+        baseClaim({ status: "approved", netPayableCents: 0 })
+      )
+    ).toMatch(/soldée par avance/);
   });
 
   it("keeps refusal reason in the timeline after enriching history", () => {
@@ -110,14 +117,19 @@ describe("claim presentation", () => {
   it("summarizes the treasurer action queue", () => {
     const summary = summarizeExpenseActionQueue([
       baseClaim({ id: "1", status: "submitted", totalTtcCents: 1000 }),
-      baseClaim({ id: "2", status: "approved", totalTtcCents: 2500 }),
+      baseClaim({
+        id: "2",
+        status: "approved",
+        totalTtcCents: 2500,
+        netPayableCents: 1500,
+      }),
       baseClaim({ id: "3", status: "submitted", totalTtcCents: 500 }),
     ]);
     expect(summary).toEqual({
       toValidateCount: 2,
       toValidateCents: 1500,
       toReimburseCount: 1,
-      toReimburseCents: 2500,
+      toReimburseCents: 1500,
     });
   });
 });

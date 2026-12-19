@@ -1,6 +1,10 @@
 import { expensePayoutMethodLabel } from "./payout-labels";
 import { expenseStatusLabel } from "./status";
-import type { ExpenseClaim, ExpenseStatus } from "./types";
+import {
+  expenseClaimNetPayableCents,
+  type ExpenseClaim,
+  type ExpenseStatus,
+} from "./types";
 
 export type ExpenseTimelineItem = {
   id: string;
@@ -37,7 +41,9 @@ export function expenseClaimNextStep(claim: ExpenseClaim): string | null {
         ? "Corrigée — en attente d’une nouvelle validation."
         : "En attente de validation.";
     case "approved":
-      return "Validée — le remboursement sera enregistré dès qu’il aura été effectué.";
+      return expenseClaimNetPayableCents(claim) === 0
+        ? "Validée — soldée par avance, aucun virement à effectuer."
+        : "Validée — le remboursement sera enregistré dès qu’il aura été effectué.";
     case "reimbursed":
       return null;
   }
@@ -144,7 +150,7 @@ export function summarizeExpenseActionQueue(
       toValidateCents += claim.totalTtcCents;
     } else if (claim.status === "approved") {
       toReimburseCount += 1;
-      toReimburseCents += claim.totalTtcCents;
+      toReimburseCents += expenseClaimNetPayableCents(claim);
     }
   }
 

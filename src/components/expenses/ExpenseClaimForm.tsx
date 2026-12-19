@@ -16,6 +16,7 @@ import {
 } from "@/lib/expenses/constants";
 import type { ExpenseClaim } from "@/lib/expenses/types";
 import { formatCentsAsEuros } from "@/lib/pricing/format";
+import { ExpenseClaimAdvancePreview } from "./ExpenseClaimAdvancePreview";
 import { ExpenseClaimFormFooter } from "./ExpenseClaimFormFooter";
 import { ExpenseClaimFormSection } from "./ExpenseClaimFormSection";
 import { ExpenseClaimInfoFields } from "./ExpenseClaimInfoFields";
@@ -327,6 +328,7 @@ export function ExpenseClaimForm({
             {formatCentsAsEuros(totalCents)}
           </Typography>
         </Stack>
+        <ExpenseClaimAdvancePreview totalTtcCents={totalCents} claim={claim} />
       </ExpenseClaimFormSection>
 
       {editable ? (

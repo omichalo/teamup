@@ -1,3 +1,4 @@
+import type { ExpenseAdvanceRemainderAction } from "@/lib/expenses/advances/types";
 import type { ExpenseClaim, ExpensePayoutMethod } from "@/lib/expenses/types";
 
 async function parseJson(res: Response): Promise<unknown> {
@@ -112,10 +113,15 @@ export async function deleteExpenseClaimDraft(id: string): Promise<void> {
   }
 }
 
-export async function approveExpenseClaim(id: string): Promise<ExpenseClaim> {
+export async function approveExpenseClaim(
+  id: string,
+  body: { remainderAction?: ExpenseAdvanceRemainderAction } = {}
+): Promise<ExpenseClaim> {
   const res = await fetch(`/api/club/expenses/${id}/approve`, {
     method: "POST",
     credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
   });
   const data = await parseJson(res);
   if (!res.ok) {
