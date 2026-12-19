@@ -46,17 +46,17 @@ Every user-facing feature/fix that ships must be reflected in `appSuggestions` u
 
 ## How to update (prefer in order)
 
-1. **Firestore Admin on prod** (default for agents — no browser) :
-   - Project : `sqyping-teamup`
-   - Auth : Application Default Credentials (`gcloud auth application-default login` then `--use-adc`), same pattern as other prod scripts (`scripts/* --project sqyping-teamup --use-adc`)
-   - Collection : `appSuggestions`
+1. **Firebase MCP (`user-firebase`)** — default when the server is connected :
+   - `firebase_update_environment` with `active_project: "sqyping-teamup"` (and `project_dir` = TeamUp root if needed)
+   - Read / create / update via `firestore_get_document`, `firestore_add_document`, `firestore_update_document` on collection `appSuggestions`
    - On status change : append a coherent `statusHistory` entry (mirror `patchSuggestionAsMaintainer` in `src/lib/app-suggestions/store.ts`)
 2. Maintainer PATCH via **prod** session only if already authenticated against `teamup.sqyping.fr` : `PATCH https://teamup.sqyping.fr/api/club/suggestions/[id]` with `scope: "maintainer"`, `{ status, maintainerNote }`
-3. **Never** treat `sqyping-teamup-dev` / localhost API as the product idea store
+3. **Firestore Admin / ADC** (last resort if MCP is down) : `gcloud auth application-default login` then scripts with `--project sqyping-teamup --use-adc`
+4. **Never** treat `sqyping-teamup-dev` / localhost API as the product idea store
 
 ## Release reminder
 
-Closing an idea as `released` **before** prod App Hosting has rolled `main` is forbidden. Confirm backend `teamup` on project `sqyping-teamup` (live branch `main`) or prod URL health after deploy.
+Closing an idea as `released` **before** prod App Hosting has rolled `main` is forbidden. Prefer MCP `apphosting_list_backends` (backend `teamup`, project `sqyping-teamup`, live branch `main`) or prod URL health after deploy.
 
 ## Related
 
