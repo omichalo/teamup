@@ -45,7 +45,8 @@ couvre uniquement le pointage d’entraînement sur le catalogue d’adhésion.
    - Pointage (écriture) : `ADMIN`, `SECRETARY`, `COACH`
    - Notification : à chaque **création** d’inscription, e-mail (charte SQY
      Ping) aux comptes Firebase aux rôles `ADMIN` et `SECRETARY` (adresses
-     Auth résolues dynamiquement, pas d’adresse en dur)
+     Auth résolues dynamiquement, pas d’adresse en dur), **sauf l’auteur**
+     de la saisie (même règle que les demandes d’adhésion)
 
 6. **Créneaux post-inscription** : hors parcours nominal ; pas de propagation
    automatique des nouveaux créneaux aux inscrits.
