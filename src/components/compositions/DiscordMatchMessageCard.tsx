@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import {
   Box,
   Card,
@@ -16,9 +16,14 @@ import { CustomMessageField } from "@/components/compositions/CustomMessageField
 import type { MentionableMember } from "@/components/compositions/MentionSuggestions";
 import type { MentionAnchorState } from "@/lib/compositions/mention-autocomplete";
 import type { DiscordSentState } from "@/lib/compositions/discord-send";
+import type { Match } from "@/types";
+import { appendAwayVenueToDiscordMessage } from "@/lib/fftt/club-venue";
+import { buildVenueItineraryUrl } from "@/lib/fftt/venue-itinerary";
+import { useOpponentVenue } from "@/hooks/useOpponentVenue";
 
 interface DiscordMatchMessageCardProps {
   teamId: string;
+  match: Match | null;
   matchInfo: string;
   channelName: string | undefined;
   hasDiscordChannel: boolean;
@@ -30,7 +35,7 @@ interface DiscordMatchMessageCardProps {
   mentionQuery: string;
   discordMembers: MentionableMember[];
   onClose: (teamId: string) => void;
-  onSend: () => void;
+  onSend: (content: string) => void;
   onChange: (
     teamId: string,
     value: string,
@@ -44,6 +49,7 @@ interface DiscordMatchMessageCardProps {
 
 export function DiscordMatchMessageCard({
   teamId,
+  match,
   matchInfo,
   channelName,
   hasDiscordChannel,
@@ -61,13 +67,39 @@ export function DiscordMatchMessageCard({
   onBlur,
   onSelectMention,
 }: DiscordMatchMessageCardProps) {
+  const { venue, loading: venueLoading } = useOpponentVenue(match);
+  const [origin, setOrigin] = useState("");
+  useEffect(() => {
+    setOrigin(window.location.origin);
+  }, []);
+  const itineraryUrl =
+    venue && origin
+      ? buildVenueItineraryUrl(origin, {
+          address: venue.address,
+          latitude: venue.latitude,
+          longitude: venue.longitude,
+        })
+      : null;
+  const displayedMatchInfo = appendAwayVenueToDiscordMessage(
+    matchInfo,
+    venue,
+    itineraryUrl
+  );
+  const itineraryPending = Boolean(venue && !itineraryUrl);
   const sendDisabled =
-    sending || !matchInfo || !hasDiscordChannel || !hasLocationConfigured;
+    sending ||
+    venueLoading ||
+    itineraryPending ||
+    !displayedMatchInfo ||
+    !hasDiscordChannel ||
+    !hasLocationConfigured;
 
   const sendTooltip = !hasDiscordChannel
     ? "Aucun canal Discord configure pour cette equipe. Configurez-le dans la page des equipes."
     : !hasLocationConfigured
     ? "Aucun lieu configure pour cette equipe. Configurez-le dans la page des equipes."
+    : venueLoading || itineraryPending
+    ? "Chargement de l'adresse du gymnase adverse…"
     : sentStatus?.sent
     ? "Renvoyer le message sur Discord"
     : "Envoyer le message sur Discord";
@@ -132,7 +164,7 @@ export function DiscordMatchMessageCard({
               <span>
                 <IconButton
                   size="small"
-                  onClick={onSend}
+                  onClick={() => onSend(displayedMatchInfo)}
                   disabled={sendDisabled}
                   sx={{ p: 0.5 }}
                   color={sentStatus?.sent ? "warning" : "primary"}
@@ -166,8 +198,13 @@ export function DiscordMatchMessageCard({
             color: "text.primary",
           }}
         >
-          {matchInfo}
+          {displayedMatchInfo}
         </Typography>
+        {venueLoading && (
+          <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 1 }}>
+            Chargement de l&apos;adresse du gymnase adverse…
+          </Typography>
+        )}
         <CustomMessageField
           teamId={teamId}
           value={customMessageValue}
