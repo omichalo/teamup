@@ -40,11 +40,14 @@ Le merge sur `staging` déclenche le rollout App Hosting (projet dev) si le back
 
 ### 3. Release vers la production
 
-Quand `staging` est validé (QA, métier) :
+Quand `staging` est validé (QA, métier), une release emporte **tout** le lot staging, avec version SemVer et note :
 
-```bash
-# Sur GitHub : PR staging → main (release)
-```
+1. Inventaire : `npm run release:inventory`
+2. Version + `CHANGELOG.md` via PR vers `staging` (`chore/release-X.Y.Z`)
+3. PR `staging` → `main` titrée `release: X.Y.Z — …`
+4. Après merge : App Hosting prod, `GET /api/health` doit renvoyer la version, tag `vX.Y.Z`, GitHub Release
+
+Mode d’emploi : [`docs/RELEASE.md`](../docs/RELEASE.md). Skill agent : `teamup-release-prod`.
 
 Après merge sur `main` : rollout App Hosting prod + déploiement Firestore / Storage / Cloud Functions prod si les fichiers concernés sont modifiés (`firestore.rules` / index, `storage.rules`, `functions/**`).
 

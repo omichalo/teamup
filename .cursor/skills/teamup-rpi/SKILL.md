@@ -37,3 +37,4 @@ Copy from `docs/rpi/_template/` then rename the folder.
 - Prefer vertical slices in the plan (tracer bullets)
 - Keep docs short; link to code paths instead of pasting walls of text
 - Small PRs still go through normal git flow (`teamup-ship-staging`)
+- Production groupée : `teamup-release-prod` (version + notes + PR `staging` → `main`)
