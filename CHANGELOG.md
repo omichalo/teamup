@@ -13,6 +13,16 @@ La version courante est aussi celle de `package.json` et de `GET /api/health`.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-21
+
+### Nouveautés
+- Convocations Discord des matchs à l’extérieur : le message indique l’adresse du gymnase adverse et un lien d’itinéraire. Ce lien ouvre une page TeamUp où chacun choisit Plans, Waze, Google Maps, OpenStreetMap, l’application GPS du téléphone, ou copie l’adresse.
+
+### À savoir
+- L’adresse vient de la fiche du club adverse auprès de la FFTT (lieu habituel du club).
+- La page d’itinéraire s’ouvre sans connexion, pour pouvoir l’utiliser depuis Discord sur téléphone.
+- Aucune règle Firestore à déployer pour ce lot.
+
 ## [0.1.1] - 2026-12-20
 
 ### Corrections
