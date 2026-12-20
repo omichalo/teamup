@@ -20,7 +20,7 @@ You are the **orchestrator**. Do not skip verify before claiming done. For tiny 
 4. **Polish if UI** — `teamup-ux-copy` then `teamup-ui-modernity`
 5. **Verify** — `teamup-verify-flow` (includes integrated browser smoke when UI changed — do not claim done on checks alone)
 6. **Review** (if user asks) — Bugbot / security-review skills
-7. **Ship** (if user asks) — `teamup-ship-staging`
+7. **Ship** (if user asks) — `teamup-ship-staging` ; prod groupée → `teamup-release-prod`
 8. **Boîte à idées** — `teamup-idea-box-sync` throughout (link/create idea, `in_progress` while shipping; `released` + note métier only after prod App Hosting)
 
 For multi-PR epics, prefer `teamup-rpi` to persist Research/Plan/Implement under `docs/rpi/`.

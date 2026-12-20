@@ -100,6 +100,8 @@ npm run check       # avant commit/push (lint + tailles + types + tests + build)
 | Sujet | Document |
 |-------|----------|
 | Workflow Git (staging → main) | [.github/GIT_WORKFLOW.md](./.github/GIT_WORKFLOW.md) |
+| Releases (version, notes, prod) | [docs/RELEASE.md](./docs/RELEASE.md) |
+| Changelog | [CHANGELOG.md](./CHANGELOG.md) |
 | Quality gates | [docs/QUALITY_GATES.md](./docs/QUALITY_GATES.md) |
 | Sync FFTT (Cloud Functions) | [docs/technical/SYNC_CLOUD_FUNCTIONS.md](./docs/technical/SYNC_CLOUD_FUNCTIONS.md) |
 | Règles statut des matchs | [docs/technical/MATCH_STATUS_RULES.md](./docs/technical/MATCH_STATUS_RULES.md) |
@@ -164,7 +166,7 @@ Chaque commit et PR est scanné pour détecter les secrets accidentels (TruffleH
 Le déploiement de l'application se fait via **Firebase App Hosting** au merge sur la branche live :
 
 1. **Développement** : branche `feature/*` ou `fix/*` → PR vers `staging` → rollout sur l'environnement dev
-2. **Production** : PR `staging` → `main` → rollout sur la production
+2. **Production** : lot validé sur staging → version + note (`docs/RELEASE.md`) → PR `staging` → `main` → rollout prod
 
 La CI GitHub (`.github/workflows/ci.yml`) exécute lint, plafonds de taille, type-check, tests et build sur chaque PR. Le déploiement Firestore (règles et index) est géré par un workflow dédié lorsque ces fichiers changent.
 

@@ -60,5 +60,6 @@ Closing an idea as `released` **before** prod App Hosting has rolled `main` is f
 
 ## Related
 
-- Ship: `teamup-ship-staging` then release PR `staging` → `main`
+- Ship: `teamup-ship-staging` then `teamup-release-prod` (PR `staging` → `main`, version, notes)
 - Orchestrate: call this skill alongside ship / after prod
+- After a grouped release: mark **every** idea in the lot `released`, not only the last one

@@ -92,7 +92,7 @@ Le service account CI doit avoir les droits sur les deux projets.
 
 1. `feature/*` → PR → **`staging`**
 2. Validation sur l’URL staging
-3. PR release **`staging` → `main`**
+3. PR release **`staging` → `main`** (version + note : [docs/RELEASE.md](./RELEASE.md))
 
 Détails : [`.github/GIT_WORKFLOW.md`](../.github/GIT_WORKFLOW.md)
 

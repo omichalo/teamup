@@ -21,6 +21,7 @@ Ouvre [`presentation/index.html`](presentation/index.html) dans le navigateur (f
 - `teamup-ui-modernity`
 - `teamup-verify-flow`
 - `teamup-ship-staging`
+- `teamup-release-prod`
 - `teamup-orchestrate-feature`
 - `teamup-rpi`
 

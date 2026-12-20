@@ -58,6 +58,15 @@ alwaysApply: true
 - Ne jamais suggérer de push direct sur `staging` ou `main` pour du code de fonctionnalité
 - Hotfix urgent : branche `hotfix/*` → PR vers `staging`, puis release vers `main` (ou processus accéléré documenté)
 
+### Release production (lot, version, note)
+
+- Une release emporte **tout** le delta `staging` → `main`, pas une seule PR.
+- Chaque release a une version SemVer (`package.json`, `CHANGELOG.md`, tag `vX.Y.Z`) et une note métier.
+- Préparer / finaliser avec le skill `teamup-release-prod` et le guide [`docs/RELEASE.md`](../../docs/RELEASE.md).
+- Bumper la version uniquement via PR vers `staging`, jamais par push direct.
+- Tag et GitHub Release seulement après merge `main` **et** `GET /api/health` prod qui renvoie la nouvelle version.
+- Playbook utilisateur : évolutions une par une vers staging, puis une release groupée vers la prod.
+
 ## Tests & Robustesse
 
 - Quand le projet contient déjà des tests, mettre à jour ou ajouter des tests unitaires / d'intégration pertinents (Jest/Vitest/RTL selon le repo).
