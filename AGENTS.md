@@ -20,8 +20,8 @@ Comment travailler efficacement avec Cursor sur ce repo.
 | `teamup-feature-slice` | Nouvelle feature verticale (API + Firestore + UI) |
 | `teamup-ux-copy` | Libellés UI métier |
 | `teamup-ui-modernity` | Polish charte SQY Ping / responsive |
-| `teamup-verify-flow` | Vérifier avant PR (check + health + browser UI si UI touchée) |
-| `teamup-ship-staging` | Commit → push → PR vers **staging** |
+| `teamup-verify-flow` | Avant PR : check + health + smoke localhost ; après merge staging : smoke sur l’URL staging |
+| `teamup-ship-staging` | Commit → push → PR vers **staging** ; après merge, smoke staging |
 | `teamup-release-prod` | Release prod : lot staging, version, notes, PR `staging` → `main` |
 | `teamup-idea-box-sync` | Boîte à idées : créer / suivre / fermer (`released` après prod) |
 | `teamup-orchestrate-feature` | Gros chantier multi-couches |

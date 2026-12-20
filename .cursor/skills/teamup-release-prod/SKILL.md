@@ -17,7 +17,7 @@ Ne jamais pousser ni merger sur `main` hors PR. Ne pas merger la PR release sans
 ## Quand l'utiliser
 
 - « fais une release », « mets en prod », « release note », « versionne »
-- Après validation staging d'une ou plusieurs évolutions
+- Après validation staging d'une ou plusieurs évolutions (smoke staging du lot inclus)
 
 `teamup-ship-staging` s'arrête à la PR vers `staging`. Ce skill prend le relais.
 
@@ -52,11 +52,12 @@ Ne jamais pousser ni merger sur `main` hors PR. Ne pas merger la PR release sans
    - `npm version X.Y.Z --no-git-tag-version`
    - mettre à jour `CHANGELOG.md`
    - `npm run check` puis PR vers **staging**
-9. Présenter version + note + inventaire ; attendre validation avant la PR prod
+9. Smoke staging du **lot** (`teamup-verify-flow`, section staging) : chaque parcours métier encore non rejoué depuis son merge
+10. Présenter version + note + inventaire + résultat smoke staging ; attendre validation avant la PR prod
 
 ## Phase B — Ouvrir la release prod
 
-Après merge de la préparation sur `staging` (et CI verte) :
+Après merge de la préparation sur `staging` (CI verte) **et** smoke staging du lot :
 
 ```bash
 gh pr create --base main --head staging --title "release: X.Y.Z — résumé court" --body "…"
@@ -72,7 +73,7 @@ Ne rien marquer `released` avant confirmation prod.
 
 1. Attendre App Hosting prod (`main` / backend `teamup`, projet `sqyping-teamup`)
 2. `curl -sS https://teamup.sqyping.fr/api/health` → `ok: true` et `version: X.Y.Z`
-3. Smoke des parcours du lot
+3. Smoke prod : health obligatoire ; parcours authentifiés du lot déjà validés sur **staging**. Smoke prod connecté seulement si une session prod est déjà dispo — ne pas reset les comptes club en prod
 4. Tag + GitHub Release (notes = changelog de cette version) :
    ```bash
    git fetch origin main
