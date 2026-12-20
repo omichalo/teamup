@@ -36,9 +36,10 @@ export async function dispatchCampEnrollmentAdminEmail(params: {
   createdByRole: UserRole;
 }): Promise<void> {
   try {
-    const recipients = await listCampAdminEmails(params.db);
+    const recipients = await listCampAdminEmails(params.db, {
+      excludeUid: params.createdByUid,
+    });
     if (recipients.length === 0) {
-      console.warn("[camps] no admin emails for enrollment notification");
       return;
     }
 
