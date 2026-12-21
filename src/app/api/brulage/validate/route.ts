@@ -2,10 +2,10 @@ export const runtime = "nodejs";
 
 import { jsonNoStore } from "@/lib/http/cache-headers";
 import { cookies } from "next/headers";
-import { adminAuth } from "@/lib/firebase-admin";
+import { adminAuth, getFirestoreAdmin } from "@/lib/firebase-admin";
 import { hasAnyRole, USER_ROLES, resolveRole } from "@/lib/auth/roles";
 import { BrulageService } from "@/services/brulageService";
-import { getBurnRecords, getPlayers } from "@/services/firebase";
+import { loadBrulageValidationData } from "@/lib/server/brulage-data";
 import { validateOrigin } from "@/lib/auth/csrf-utils";
 
 export async function POST(req: Request) {
@@ -43,7 +43,7 @@ export async function POST(req: Request) {
     }
 
     // Récupérer les données nécessaires
-    const [burnRecords, players] = await Promise.all([getBurnRecords(), getPlayers()]);
+    const { burnRecords, players } = await loadBrulageValidationData(getFirestoreAdmin());
 
     // Valider la composition
     const brulageService = new BrulageService(burnRecords, players);

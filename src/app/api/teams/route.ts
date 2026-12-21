@@ -68,9 +68,6 @@ export async function GET() {
       return jsonNoStore(
         {
           error: "Firebase Admin credentials not configured",
-          details:
-            "Pour le développement local, configurez les credentials Firebase Admin. Voir README.md pour plus d'informations.",
-          message: errorMessage,
         },
         { status: 500 }
       );

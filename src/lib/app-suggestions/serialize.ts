@@ -1,5 +1,6 @@
 import type { Timestamp } from "firebase-admin/firestore";
 import { getSuggestionDescriptionExcerpt } from "@/lib/app-suggestions/rich-text";
+import { sanitizeSuggestionHtml } from "@/lib/app-suggestions/sanitize-suggestion-html.server";
 import { resolveStoredSuggestionPriority } from "@/lib/app-suggestions/priority-fields";
 import {
   resolveSuggestionDomain,
@@ -75,14 +76,18 @@ export function serializeSuggestionSummary(
   options?: { includeInternalFields?: boolean }
 ): AppSuggestionSummary {
   const descriptionFormat = resolveDescriptionFormat(data.descriptionFormat);
+  const description =
+    descriptionFormat === "html"
+      ? sanitizeSuggestionHtml(data.description)
+      : data.description;
   const includeInternal = options?.includeInternalFields === true;
   return {
     id,
     title: data.title,
-    description: data.description,
+    description,
     descriptionFormat,
     descriptionExcerpt: getSuggestionDescriptionExcerpt(
-      data.description,
+      description,
       descriptionFormat
     ),
     kind: resolveSuggestionKind(data.kind),
@@ -112,12 +117,13 @@ export function serializeSuggestionComment(
   id: string,
   data: AppSuggestionCommentRecord
 ): AppSuggestionComment {
+  const bodyFormat = data.bodyFormat === "html" ? "html" : "plain";
   return {
     id,
     authorUid: data.authorUid,
     authorDisplayName: data.authorDisplayName,
-    body: data.body,
-    bodyFormat: data.bodyFormat === "html" ? "html" : "plain",
+    body: bodyFormat === "html" ? sanitizeSuggestionHtml(data.body) : data.body,
+    bodyFormat,
     createdAt: timestampToIso(data.createdAt) ?? new Date(0).toISOString(),
     hidden: Boolean(data.hiddenAt),
   };

@@ -4,9 +4,14 @@ import { jsonNoStore } from "@/lib/http/cache-headers";
 import { getFirestoreAdmin } from "@/lib/firebase-admin";
 import { requireLicenseValidationActor } from "@/lib/license-validation/api-auth";
 import { searchLicenseValidations } from "@/lib/license-validation/list-license-validations";
+import { validateOrigin } from "@/lib/auth/csrf-utils";
 
 export async function POST(req: Request) {
   try {
+    if (!validateOrigin(req)) {
+      return jsonNoStore({ error: "Invalid origin" }, { status: 403 });
+    }
+
     const auth = await requireLicenseValidationActor();
     if (!auth.ok) {
       return jsonNoStore({ error: auth.error }, { status: auth.status });
