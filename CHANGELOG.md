@@ -13,6 +13,20 @@ La version courante est aussi celle de `package.json` et de `GET /api/health`.
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-21
+
+### Corrections
+- Les dossiers d’inscription ne sont plus lisibles ni modifiables directement depuis le navigateur : tout passe par TeamUp.
+- Un compte joueur ne peut plus consulter la liste des fiches joueurs.
+- À l’inscription, une licence déjà utilisée affiche un message sans nommer les autres dossiers. Le secrétariat continue de voir le détail pour traiter le conflit.
+- Mot de passe oublié et renvoi de l’e-mail de vérification : le message reste le même, que le compte existe ou non.
+- Les notifications de paiement et Discord refusent les envois trop anciens ou rejoués.
+
+### À savoir
+- L’aperçu PDF des justificatifs de notes de frais reste disponible.
+- Les règles Firestore de production se déploient automatiquement au passage en production.
+- Aucun réglage à changer dans Discord.
+
 ## [0.2.0] - 2026-12-21
 
 ### Nouveautés
