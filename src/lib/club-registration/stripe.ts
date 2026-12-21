@@ -1,4 +1,3 @@
-import crypto from "node:crypto";
 import { resolveAppOrigin } from "@/lib/auth/resolve-app-origin";
 import type {
   StripeCheckoutLineItem,
@@ -417,39 +416,4 @@ export async function createStripePaymentForRegistration(params: {
   }
 
   return { supported: true };
-}
-
-export function verifyStripeWebhookSignature(
-  payload: string,
-  signatureHeader: string | null
-): boolean {
-  if (!signatureHeader) {
-    return false;
-  }
-
-  const secret = requireEnv("STRIPE_WEBHOOK_SECRET");
-  const parts = Object.fromEntries(
-    signatureHeader.split(",").map((part) => {
-      const [key, value] = part.split("=", 2);
-      return [key, value];
-    })
-  );
-  const timestamp = parts.t;
-  const signature = parts.v1;
-  if (!timestamp || !signature) {
-    return false;
-  }
-
-  const signedPayload = `${timestamp}.${payload}`;
-  const expected = crypto
-    .createHmac("sha256", secret)
-    .update(signedPayload, "utf8")
-    .digest("hex");
-
-  const actualBuffer = Buffer.from(signature);
-  const expectedBuffer = Buffer.from(expected);
-  return (
-    actualBuffer.length === expectedBuffer.length &&
-    crypto.timingSafeEqual(actualBuffer, expectedBuffer)
-  );
 }

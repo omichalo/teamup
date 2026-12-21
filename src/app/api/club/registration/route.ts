@@ -31,6 +31,7 @@ import { syncRosterAfterRegistrationChange } from "@/lib/championship/sync-after
 import {
   findRegistrationLicenseConflicts,
   formatBlockingLicenseConflictMessage,
+  formatBlockingLicenseConflictPublicMessage,
 } from "@/lib/club-registration/find-registration-license-conflicts";
 import { buildRegistrationSubmitDocument } from "@/lib/club-registration/persist-registration-on-submit";
 import { readSubmissionAttemptId } from "@/lib/club-registration/submission-attempt-id";
@@ -182,7 +183,9 @@ export async function POST(req: Request) {
         sanitizedPayload.ffttLicense
       );
       if (licenseConflicts.blocking.length > 0) {
-        const message = formatBlockingLicenseConflictMessage(licenseConflicts.blocking);
+        const message = isClubRegistrationManager(role)
+          ? formatBlockingLicenseConflictMessage(licenseConflicts.blocking)
+          : formatBlockingLicenseConflictPublicMessage();
         return jsonNoStore(
           {
             error: message,

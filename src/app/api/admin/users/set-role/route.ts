@@ -197,7 +197,6 @@ export async function POST(req: NextRequest) {
       {
         success: false,
         error: "Erreur lors de la mise à jour du rôle",
-        details: error instanceof Error ? error.message : "Unknown error",
       },
       { status: 500 }
     );

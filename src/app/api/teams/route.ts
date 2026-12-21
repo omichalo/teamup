@@ -79,7 +79,6 @@ export async function GET() {
     return jsonNoStore(
       {
         error: "Failed to fetch teams data",
-        details: errorMessage,
       },
       { status: 500 }
     );

@@ -32,7 +32,6 @@ export async function GET(
     return jsonNoStore(
       {
         error: "Erreur lors du chargement du dossier",
-        details: error instanceof Error ? error.message : "Unknown error",
       },
       { status: 500 }
     );
@@ -57,7 +56,6 @@ export async function PATCH(
     return jsonNoStore(
       {
         error: "Erreur lors de la mise à jour du dossier",
-        details: error instanceof Error ? error.message : "Unknown error",
       },
       { status: 500 }
     );

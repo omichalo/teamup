@@ -5,8 +5,10 @@ import type { RegistrationLicenseUsageSummary } from "@/lib/club-registration/li
 import { registrationStatusLabel } from "@/lib/club-registration/registration-status";
 
 type Props = {
-  blocking: RegistrationLicenseUsageSummary["blocking"];
-  warnings: RegistrationLicenseUsageSummary["warnings"];
+  blockingCount: number;
+  warningCount: number;
+  blocking?: RegistrationLicenseUsageSummary["blocking"];
+  warnings?: RegistrationLicenseUsageSummary["warnings"];
 };
 
 function ConflictList({
@@ -15,7 +17,7 @@ function ConflictList({
   severity,
 }: {
   title: string;
-  conflicts: RegistrationLicenseUsageSummary["blocking"];
+  conflicts: NonNullable<RegistrationLicenseUsageSummary["blocking"]>;
   severity: "error" | "warning";
 }) {
   if (conflicts.length === 0) return null;
@@ -28,8 +30,8 @@ function ConflictList({
         <Stack component="ul" spacing={0.5} sx={{ m: 0, pl: 2.25 }}>
           {conflicts.map((conflict) => (
             <Typography key={conflict.id} component="li" variant="body2">
-              {conflict.displayName} — {registrationStatusLabel(conflict.status)} (dossier{" "}
-              {conflict.id})
+              {conflict.displayName} — {registrationStatusLabel(conflict.status)}{" "}
+              (dossier {conflict.id})
             </Typography>
           ))}
         </Stack>
@@ -38,22 +40,41 @@ function ConflictList({
   );
 }
 
-export function FfttLicenseConflictAlert({ blocking, warnings }: Props) {
-  if (blocking.length === 0 && warnings.length === 0) return null;
+export function FfttLicenseConflictAlert({
+  blockingCount,
+  warningCount,
+  blocking,
+  warnings,
+}: Props) {
+  if (blockingCount <= 0 && warningCount <= 0) return null;
+
+  const blockingDetails = blocking ?? [];
+  const warningDetails = warnings ?? [];
 
   return (
     <Stack spacing={1}>
-      <ConflictList
-        title="Cette licence est déjà utilisée sur un autre dossier (hors refus). Vous ne pourrez pas envoyer ce dossier tant que le conflit n'est pas levé."
-        conflicts={blocking}
-        severity="error"
-      />
-      {warnings.length > 0 ? (
+      {blockingDetails.length > 0 ? (
+        <ConflictList
+          title="Cette licence est déjà utilisée sur un autre dossier (hors refus). Vous ne pourrez pas envoyer ce dossier tant que le conflit n'est pas levé."
+          conflicts={blockingDetails}
+          severity="error"
+        />
+      ) : blockingCount > 0 ? (
+        <Alert severity="error">
+          Cette licence est déjà utilisée sur un autre dossier. Vous ne pourrez pas
+          envoyer celui-ci tant que le secrétariat n&apos;a pas levé le conflit.
+        </Alert>
+      ) : null}
+      {warningDetails.length > 0 ? (
         <ConflictList
           title="Cette licence apparaît aussi sur un autre dossier."
-          conflicts={warnings}
+          conflicts={warningDetails}
           severity="warning"
         />
+      ) : warningCount > 0 ? (
+        <Alert severity="warning">
+          Cette licence apparaît aussi sur un autre dossier.
+        </Alert>
       ) : null}
     </Stack>
   );

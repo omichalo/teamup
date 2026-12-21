@@ -100,11 +100,15 @@ export async function findRegistrationLicenseConflicts(
   return { blocking, warnings };
 }
 
+export function formatBlockingLicenseConflictPublicMessage(): string {
+  return "Cette licence est déjà utilisée sur un autre dossier. Contactez le secrétariat si besoin.";
+}
+
 export function formatBlockingLicenseConflictMessage(
   conflicts: RegistrationLicenseConflict[]
 ): string {
   if (conflicts.length === 0) {
-    return "Cette licence est déjà utilisée sur un autre dossier.";
+    return formatBlockingLicenseConflictPublicMessage();
   }
   const names = conflicts
     .map((c) => `${c.displayName} (${c.status})`)
