@@ -60,7 +60,6 @@ export async function POST(req: Request) {
     return jsonNoStore(
       {
         error: "Failed to validate composition",
-        details: error instanceof Error ? error.message : "Unknown error",
       },
       { status: 500 }
     );

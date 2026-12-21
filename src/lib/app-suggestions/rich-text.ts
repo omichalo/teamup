@@ -15,14 +15,12 @@ export const SUGGESTION_IMAGE_ALLOWED_TYPES = [
 export type SuggestionRichTextFormat = "html" | "plain";
 
 export function isAllowedSuggestionImageSrc(value: string): boolean {
-  if (!value.trim()) {
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.startsWith("/") || trimmed.startsWith("\\")) {
     return false;
   }
-  if (value.startsWith("/")) {
-    return true;
-  }
   try {
-    const url = new URL(value);
+    const url = new URL(trimmed);
     return (
       url.protocol === "https:" &&
       (url.hostname === "firebasestorage.googleapis.com" ||

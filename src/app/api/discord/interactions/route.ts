@@ -1,7 +1,10 @@
 export const runtime = "nodejs";
 
 import { jsonNoStore } from "@/lib/http/cache-headers";
-import { verifyDiscordSignature } from "./signature";
+import {
+  isDiscordInteractionTimestampFresh,
+  verifyDiscordSignature,
+} from "./signature";
 import { InteractionType, type DiscordInteraction } from "./types";
 import {
   handleGetLicenseCommand,
@@ -75,7 +78,7 @@ export async function POST(req: Request) {
       timestamp,
       DISCORD_PUBLIC_KEY
     );
-    if (!isValid) {
+    if (!isValid || !isDiscordInteractionTimestampFresh(timestamp)) {
       console.error("[Discord Interactions] Signature invalide");
       return jsonNoStore({ error: "Invalid signature" }, { status: 401 });
     }
@@ -105,7 +108,6 @@ export async function POST(req: Request) {
     return jsonNoStore(
       {
         error: "Erreur lors du traitement de l'interaction",
-        details: errorMessage,
       },
       { status: 500 }
     );

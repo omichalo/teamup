@@ -128,8 +128,8 @@ type FfttFieldsProps = {
 };
 
 const EMPTY_LICENSE_USAGE: RegistrationLicenseUsageSummary = {
-  blocking: [],
-  warnings: [],
+  blockingCount: 0,
+  warningCount: 0,
 };
 
 export function RegistrationFfttFields({
@@ -227,6 +227,8 @@ export function RegistrationFfttFields({
         </Stack>
 
         <FfttLicenseConflictAlert
+          blockingCount={licenseUsage.blockingCount}
+          warningCount={licenseUsage.warningCount}
           blocking={licenseUsage.blocking}
           warnings={licenseUsage.warnings}
         />

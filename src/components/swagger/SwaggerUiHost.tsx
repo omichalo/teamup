@@ -3,11 +3,17 @@
 import { useEffect, useRef } from "react";
 import "swagger-ui-dist/swagger-ui.css";
 
+type SwaggerRequest = {
+  url: string;
+  credentials?: RequestCredentials;
+};
+
 type SwaggerUiBundle = (options: {
   url: string;
   domNode: HTMLElement;
   docExpansion?: "none" | "list" | "full";
   deepLinking?: boolean;
+  requestInterceptor?: (request: SwaggerRequest) => SwaggerRequest;
 }) => unknown;
 
 /**
@@ -32,6 +38,10 @@ export function SwaggerUiHost({ url }: { url: string }) {
         domNode: el,
         docExpansion: "none",
         deepLinking: true,
+        requestInterceptor: (request) => {
+          request.credentials = "include";
+          return request;
+        },
       });
     });
 

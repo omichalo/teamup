@@ -173,7 +173,9 @@ export async function GET(req: Request, context: RouteContext) {
   const dispositionParam = new URL(req.url).searchParams.get("disposition");
   const disposition =
     dispositionParam === "attachment" ? "attachment" : "inline";
-  const safeFileName = attachment.fileName.replace(/["\r\n]/g, "");
+  const safeFileName =
+    attachment.fileName.replace(/[\r\n"\\;]/g, "").trim().slice(0, 180) ||
+    "justificatif";
 
   if (!attachment.storagePath) {
     return jsonNoStore({ error: "Pièce introuvable" }, { status: 404 });

@@ -30,7 +30,6 @@ export async function POST(req: Request) {
     return jsonNoStore(
       {
         error: "Erreur lors de la recherche",
-        details: error instanceof Error ? error.message : "Unknown error",
       },
       { status: 500 }
     );

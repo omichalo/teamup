@@ -45,7 +45,6 @@ export async function GET(req: Request) {
     return jsonNoStore(
       {
         error: "Erreur lors du chargement des validations de licence",
-        details: error instanceof Error ? error.message : "Unknown error",
       },
       { status: 500 }
     );

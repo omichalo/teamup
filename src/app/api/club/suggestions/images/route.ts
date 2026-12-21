@@ -44,7 +44,6 @@ export async function POST(req: Request) {
     const url = await uploadSuggestionImage({
       uid: auth.session.uid,
       buffer,
-      contentType: file.type,
     });
 
     return jsonNoStore({ url }, { status: 201 });
@@ -72,7 +71,7 @@ function formatSuggestionImageUploadError(error: unknown): string {
     return "Le bucket Storage n'existe pas. Activez Firebase Storage dans la console ou définissez FIREBASE_STORAGE_BUCKET.";
   }
 
-  return error.message || "Impossible d'envoyer l'image";
+  return "Impossible d'envoyer l'image";
 }
 
 /** DELETE /api/club/suggestions/images — supprime des images orphelines du brouillon. */

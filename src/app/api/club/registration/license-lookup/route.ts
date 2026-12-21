@@ -8,6 +8,8 @@ import { enforceRateLimit } from "@/lib/auth/rate-limit-http";
 import { createFFTTAPI } from "@/lib/shared/fftt-utils";
 import { getFirestoreAdmin } from "@/lib/firebase-admin";
 import { findRegistrationLicenseConflicts } from "@/lib/club-registration/find-registration-license-conflicts";
+import { canSeeLicenseLookupConflictDetails } from "@/lib/club-registration/license-lookup-access";
+import { serializeLicenseUsage } from "@/lib/club-registration/license-lookup";
 
 
 function stringOrUndefined(value: unknown): string | undefined {
@@ -55,10 +57,13 @@ export async function POST(req: Request) {
     }
 
     const db = getFirestoreAdmin();
-    const licenseUsage = await findRegistrationLicenseConflicts(
-      db,
-      licence,
-      excludeRegistrationId
+    const [licenseUsage, includeConflictDetails] = await Promise.all([
+      findRegistrationLicenseConflicts(db, licence, excludeRegistrationId),
+      canSeeLicenseLookupConflictDetails(),
+    ]);
+    const serializedUsage = serializeLicenseUsage(
+      licenseUsage,
+      includeConflictDetails
     );
 
     const api = createFFTTAPI();
@@ -79,16 +84,21 @@ export async function POST(req: Request) {
             nomClub: stringOrUndefined(details.nomClub),
             categorie: stringOrUndefined(details.categorie),
             typeLicence: stringOrUndefined(details.typeLicence),
-            certificat: stringOrUndefined(details.certificat),
             nationalite: stringOrUndefined(details.nationalite),
             pointsLicence: numberOrNull(details.pointsLicence),
           },
-          licenseUsage,
+          licenseUsage: serializedUsage,
         },
         { status: 200 }
       );
     } catch {
-      return jsonNoStore({ found: false, licenseUsage }, { status: 200 });
+      return jsonNoStore(
+        {
+          found: false,
+          licenseUsage: serializedUsage,
+        },
+        { status: 200 }
+      );
     }
   } catch (error) {
     console.error("[api/club/registration/license-lookup POST]", error);
