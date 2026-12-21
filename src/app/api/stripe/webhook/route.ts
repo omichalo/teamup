@@ -5,7 +5,7 @@ import { jsonNoStore } from "@/lib/http/cache-headers";
 import { getFirestoreAdmin } from "@/lib/firebase-admin";
 import { AUDIT_ACTIONS, logAuditAction } from "@/lib/auth/audit-logger";
 import { dispatchPaymentConfirmedEmail } from "@/lib/email/dispatch-payment-confirmed-email";
-import { verifyStripeWebhookSignature } from "@/lib/club-registration/stripe";
+import { verifyStripeWebhookSignature } from "@/lib/club-registration/stripe-webhook-signature";
 import { normalizeRegistrationPayment } from "@/lib/club-registration/payment/normalize-payment";
 import { applyStripeCheckoutPaid } from "@/lib/club-registration/payment/apply-stripe-checkout-paid";
 import { paymentWriteWithSettlement } from "@/lib/club-registration/payment/settlement-firestore";

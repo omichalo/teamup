@@ -82,7 +82,6 @@ export async function POST(req: NextRequest) {
       {
         success: false,
         error: "Erreur lors de la synchronisation des équipes",
-        details: error instanceof Error ? error.message : "Unknown error",
       },
       { status: 500 }
     );

@@ -126,7 +126,6 @@ export async function PATCH(
       {
         success: false,
         error: "Erreur lors de la mise à jour du lieu",
-        details: error instanceof Error ? error.message : "Unknown error",
       },
       { status: 500 }
     );

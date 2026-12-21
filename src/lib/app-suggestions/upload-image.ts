@@ -1,5 +1,6 @@
 import { randomUUID } from "crypto";
 import { getStorageBucketAdmin } from "@/lib/firebase-admin";
+import { detectSuggestionImageMime } from "@/lib/app-suggestions/image-bytes";
 import {
   SUGGESTION_IMAGE_ALLOWED_TYPES,
   SUGGESTION_IMAGE_MAX_BYTES,
@@ -23,24 +24,20 @@ function isFirebaseManagedStorageBucket(bucketName: string): boolean {
 export async function uploadSuggestionImage(params: {
   uid: string;
   buffer: Buffer;
-  contentType: string;
 }): Promise<string> {
-  if (
-    !SUGGESTION_IMAGE_ALLOWED_TYPES.includes(
-      params.contentType as (typeof SUGGESTION_IMAGE_ALLOWED_TYPES)[number]
-    )
-  ) {
-    throw new Error("Type d'image non supporté");
-  }
-
   if (params.buffer.byteLength > SUGGESTION_IMAGE_MAX_BYTES) {
     throw new Error("Image trop volumineuse");
   }
 
-  const extension =
-    EXTENSION_BY_TYPE[
-      params.contentType as (typeof SUGGESTION_IMAGE_ALLOWED_TYPES)[number]
-    ];
+  const detected = detectSuggestionImageMime(params.buffer);
+  if (
+    !detected ||
+    !SUGGESTION_IMAGE_ALLOWED_TYPES.includes(detected)
+  ) {
+    throw new Error("Type d'image non supporté");
+  }
+
+  const extension = EXTENSION_BY_TYPE[detected];
   const objectPath = `app-suggestions/${params.uid}/${randomUUID()}.${extension}`;
   const bucket = getStorageBucketAdmin();
   const [bucketExists] = await bucket.exists();
@@ -56,7 +53,7 @@ export async function uploadSuggestionImage(params: {
     const downloadToken = randomUUID();
     await file.save(params.buffer, {
       metadata: {
-        contentType: params.contentType,
+        contentType: detected,
         metadata: {
           firebaseStorageDownloadTokens: downloadToken,
         },
@@ -68,7 +65,7 @@ export async function uploadSuggestionImage(params: {
 
   await file.save(params.buffer, {
     metadata: {
-      contentType: params.contentType,
+      contentType: detected,
     },
   });
 

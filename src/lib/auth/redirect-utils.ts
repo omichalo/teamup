@@ -1,41 +1,45 @@
+const INTERNAL_ORIGIN = "https://internal.invalid";
+
 /**
- * Valide qu'une URL de redirection est un chemin interne sécurisé.
- * Empêche les open redirects en s'assurant que l'URL est relative et ne contient pas de protocole.
- *
- * @param url - L'URL à valider
- * @returns L'URL validée (chemin relatif) ou "/" par défaut si invalide
+ * Valide qu'une redirection reste un chemin de l'application.
+ * Rejette protocole, //, antislash, et toute URL dont l'origine n'est pas interne.
  */
 export function validateInternalRedirect(url: string | null | undefined): string {
   if (!url || typeof url !== "string") {
     return "/";
   }
 
-  // Supprimer les espaces et caractères de contrôle
-  const trimmed = url.trim();
-
-  // Rejeter les URLs absolues avec protocole (http://, https://, //, etc.)
+  const trimmed = url.trim().replace(/[\u0000-\u001F\u007F]/g, "");
   if (
-    trimmed.includes("://") ||
+    !trimmed.startsWith("/") ||
     trimmed.startsWith("//") ||
-    trimmed.startsWith("javascript:") ||
-    trimmed.startsWith("data:") ||
-    trimmed.startsWith("vbscript:")
+    trimmed.includes("\\") ||
+    trimmed.includes("://") ||
+    trimmed.includes("..")
   ) {
     return "/";
   }
 
-  // S'assurer que c'est un chemin relatif qui commence par /
-  if (!trimmed.startsWith("/")) {
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed, INTERNAL_ORIGIN);
+  } catch {
     return "/";
   }
 
-  // Rejeter les chemins qui tentent de sortir du répertoire racine
-  // (ex: /../../../etc/passwd)
-  if (trimmed.includes("..")) {
+  if (parsed.origin !== INTERNAL_ORIGIN || parsed.username || parsed.password) {
     return "/";
   }
 
-  // Accepter les chemins valides (commençant par / et sans protocole)
-  return trimmed;
+  const safe = `${parsed.pathname}${parsed.search}${parsed.hash}`;
+  if (
+    !safe.startsWith("/") ||
+    safe.startsWith("//") ||
+    safe.includes("\\") ||
+    safe.includes("..")
+  ) {
+    return "/";
+  }
+
+  return safe;
 }
-
