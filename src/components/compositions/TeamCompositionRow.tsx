@@ -349,6 +349,7 @@ export function TeamCompositionRow({
       {matchInfo && !matchPlayed && showMatchInfo && (
         <DiscordMatchMessageCard
           teamId={equipe.team.id}
+          match={match}
           matchInfo={matchInfo}
           channelName={
             equipe.team.discordChannelId
@@ -366,15 +367,15 @@ export function TeamCompositionRow({
           mentionQuery={mentionQuery}
           discordMembers={discordMembers}
           onClose={() => onToggleMatchInfo(equipe.team.id)}
-          onSend={() => {
-            if (!matchInfo) return;
+          onSend={(content) => {
+            if (!content) return;
             if (discordSentStatus?.sent) {
-              onOpenResendDialog(equipe.team.id, matchInfo, equipe.team.discordChannelId);
+              onOpenResendDialog(equipe.team.id, content, equipe.team.discordChannelId);
               return;
             }
             onSendDiscordMessage(
               equipe.team.id,
-              matchInfo,
+              content,
               selectedJournee,
               selectedPhase,
               equipe.team.discordChannelId
