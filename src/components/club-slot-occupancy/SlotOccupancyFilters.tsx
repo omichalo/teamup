@@ -1,6 +1,7 @@
 "use client";
 
-import { Chip, Stack, TextField, Tooltip } from "@mui/material";
+import { Chip, InputAdornment, Stack, TextField, Tooltip } from "@mui/material";
+import SearchIcon from "@mui/icons-material/Search";
 import { FilterCard } from "@/components/ui";
 import {
   OCCUPANCY_STATUS_FILTER_OPTIONS,
@@ -21,7 +22,10 @@ export function SlotOccupancyFilters({
   onStatusChange,
 }: Props) {
   return (
-    <FilterCard marginBottom={0}>
+    <FilterCard
+      marginBottom={0}
+      cardContentSx={{ p: { xs: 1.5, sm: 2.5 }, "&:last-child": { pb: { xs: 1.5, sm: 2.5 } } }}
+    >
       <Stack spacing={1.5}>
         <TextField
           value={query}
@@ -30,6 +34,15 @@ export function SlotOccupancyFilters({
           size="small"
           fullWidth
           inputProps={{ "aria-label": "Filtrer les créneaux" }}
+          slotProps={{
+            input: {
+              startAdornment: (
+                <InputAdornment position="start">
+                  <SearchIcon fontSize="small" />
+                </InputAdornment>
+              ),
+            },
+          }}
         />
         <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap>
           {OCCUPANCY_STATUS_FILTER_OPTIONS.map((option) => {
@@ -39,6 +52,7 @@ export function SlotOccupancyFilters({
                 <Chip
                   label={option.label}
                   size="small"
+                  sx={{ minHeight: { xs: 44, sm: 24 } }}
                   clickable
                   color={selected ? "primary" : "default"}
                   variant={selected ? "filled" : "outlined"}
