@@ -53,7 +53,7 @@ alwaysApply: true
 
 ### Déploiement
 
-- Merge sur `staging` : rollout App Hosting dev (Firebase GitHub, pas de workflow GHA deploy)
+- Merge sur `staging` : rollout App Hosting dev (Firebase GitHub, pas de workflow GHA deploy), puis smoke du parcours sur l’URL staging (`teamup-verify-flow`)
 - Merge sur `main` : rollout App Hosting production
 - Ne jamais suggérer de push direct sur `staging` ou `main` pour du code de fonctionnalité
 - Hotfix urgent : branche `hotfix/*` → PR vers `staging`, puis release vers `main` (ou processus accéléré documenté)

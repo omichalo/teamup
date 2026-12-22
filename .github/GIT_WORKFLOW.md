@@ -36,7 +36,7 @@ git push origin feature/nom-fonctionnalite
 
 Sur GitHub : PR **base = `staging`** → attendre le check `check / check` → review → merge.
 
-Le merge sur `staging` déclenche le rollout App Hosting (projet dev) si le backend est connecté à GitHub.
+Le merge sur `staging` déclenche le rollout App Hosting (projet dev) si le backend est connecté à GitHub. Ensuite : smoke du parcours sur l’URL staging.
 
 ### 3. Release vers la production
 

@@ -40,7 +40,7 @@ Une évolution = une branche + une PR vers `staging`. On en accumule autant que 
 2. Développer, puis demander à l’agent :  
    `Applique teamup-verify-flow puis teamup-ship-staging`.
 3. Attendre la CI, relire, merger la PR sur `staging`.
-4. Vérifier le parcours sur l’URL staging.
+4. Vérifier le parcours sur l’URL staging (smoke métier, pas seulement localhost).
 
 Répéter pour chaque évolution. Les idées club restent `in_progress` tant que ce n’est pas en prod.
 
@@ -56,6 +56,7 @@ Quand le lot sur staging est bon :
    - Pour chaque paquet : intégrer dans cette release, reporter, relire, ou ignorer.
    - Les bumps retenus passent par une PR vers `staging`, pour être recettés avec le lot.
    - Rien n’est intégré sans accord.
+   - Vérifier que chaque évolution du lot a déjà été smokée sur staging.
 4. Valider la version proposée :
    - `0.2.0` s’il y a au moins une nouveauté
    - `0.1.1` si ce ne sont que des correctifs
@@ -71,7 +72,7 @@ Quand le lot sur staging est bon :
 3. Le merge sur `main` déclenche App Hosting prod.
 4. Contrôles après déploiement :
    - `https://teamup.sqyping.fr/api/health` doit renvoyer `"version": "X.Y.Z"`
-   - smoke des parcours du lot
+   - les parcours du lot ont déjà été smokés sur staging ; en prod, health + smoke connecté seulement si une session est disponible
    - Firestore / Storage / Functions prod si ces fichiers ont changé
 5. Tag `vX.Y.Z` + GitHub Release avec la même note.
 6. Passer les idées du lot à `released` / Disponible.
