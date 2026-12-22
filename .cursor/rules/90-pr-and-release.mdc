@@ -53,7 +53,7 @@ alwaysApply: true
 
 ### Déploiement
 
-- Merge sur `staging` : rollout App Hosting dev (Firebase GitHub, pas de workflow GHA deploy)
+- Merge sur `staging` : rollout App Hosting dev (Firebase GitHub, pas de workflow GHA deploy), puis smoke du parcours sur l’URL staging (`teamup-verify-flow`)
 - Merge sur `main` : rollout App Hosting production
 - Ne jamais suggérer de push direct sur `staging` ou `main` pour du code de fonctionnalité
 - Hotfix urgent : branche `hotfix/*` → PR vers `staging`, puis release vers `main` (ou processus accéléré documenté)
@@ -63,6 +63,7 @@ alwaysApply: true
 - Une release emporte **tout** le delta `staging` → `main`, pas une seule PR.
 - Chaque release a une version SemVer (`package.json`, `CHANGELOG.md`, tag `vX.Y.Z`) et une note métier.
 - Préparer / finaliser avec le skill `teamup-release-prod` et le guide [`docs/RELEASE.md`](../../docs/RELEASE.md).
+- À chaque préparation de release : passe Dependabot (`npm run release:dependabot`). Dependabot reste sur `main` ; ne pas merger ces PR dans `main`. Proposer intégrer / reporter / ignorer ; les bumps retenus passent par une PR vers `staging`, après accord.
 - Bumper la version uniquement via PR vers `staging`, jamais par push direct.
 - Tag et GitHub Release seulement après merge `main` **et** `GET /api/health` prod qui renvoie la nouvelle version.
 - Playbook utilisateur : évolutions une par une vers staging, puis une release groupée vers la prod.

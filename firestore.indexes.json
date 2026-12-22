@@ -635,5 +635,17 @@
       ]
     }
   ],
-  "fieldOverrides": []
+  "fieldOverrides": [
+    {
+      "collectionGroup": "authEmailRateLimits",
+      "fieldPath": "expiresAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "authEmailRateLimits",
+      "fieldPath": "count",
+      "indexes": []
+    }
+  ]
 }

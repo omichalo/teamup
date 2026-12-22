@@ -1,9 +1,10 @@
 "use client";
 
 import { Box, Chip, LinearProgress, Stack, Typography } from "@mui/material";
-import type { SlotFillStatus, SlotOccupancySummary } from "@/lib/club-slot-occupancy/types";
+import type { SlotOccupancySummary } from "@/lib/club-slot-occupancy/types";
 import { SLOT_FILL_STATUS_HELP, SLOT_FILL_STATUS_LABELS } from "@/lib/club-slot-occupancy/types";
 import { slotFillPercent } from "@/lib/club-slot-occupancy/fill-rate";
+import { additionalSlotScheduleLabel, slotFillColor } from "@/lib/club-slot-occupancy/presentation";
 import { SLOT_ENROLLMENTS_CLOSED_LABEL } from "@/lib/club-registration-config/slot-enrollments";
 import { SlotEnrollmentsToggle } from "./SlotEnrollmentsToggle";
 import { SlotFillStatusChip } from "./SlotFillStatusChip";
@@ -15,14 +16,6 @@ type Props = {
   enrollmentsBusy: boolean;
   onToggleEnrollments: (slot: SlotOccupancySummary) => void | Promise<void>;
 };
-
-function fillColor(status: SlotFillStatus): "success" | "info" | "warning" | "error" | "default" {
-  if (status === "over") return "error";
-  if (status === "full") return "warning";
-  if (status === "near") return "info";
-  if (status === "ok") return "success";
-  return "default";
-}
 
 function countLabel(slot: SlotOccupancySummary): string {
   if (slot.capacity == null) {
@@ -39,7 +32,9 @@ export function SlotOccupancyRow({
   onToggleEnrollments,
 }: Props) {
   const percent = slotFillPercent(slot.rate);
-  const color = fillColor(slot.status);
+  const color = slotFillColor(slot.status);
+  const progressColor = color === "default" ? "primary" : color;
+  const scheduleLabel = additionalSlotScheduleLabel(slot);
 
   return (
     <Box
@@ -55,32 +50,45 @@ export function SlotOccupancyRow({
         component="button"
         type="button"
         onClick={() => onOpen(slot)}
-        aria-label={`${slot.label}. ${countLabel(slot)}. ${SLOT_FILL_STATUS_LABELS[slot.status]}. ${SLOT_FILL_STATUS_HELP[slot.status]}. ${slot.enrollmentsClosed ? `${SLOT_ENROLLMENTS_CLOSED_LABEL}. ` : ""}Voir les inscrits`}
+        aria-label={`${slot.label}. ${scheduleLabel ? `${scheduleLabel}. ` : ""}${countLabel(slot)}. ${SLOT_FILL_STATUS_LABELS[slot.status]}. ${SLOT_FILL_STATUS_HELP[slot.status]}. ${slot.enrollmentsClosed ? `${SLOT_ENROLLMENTS_CLOSED_LABEL}. ` : ""}Voir les inscrits`}
         sx={{
           display: "block",
           width: "100%",
           textAlign: "left",
           border: 0,
           bgcolor: "transparent",
-          p: 1.5,
+          p: { xs: 1.25, sm: 1.5 },
           cursor: "pointer",
           "&:hover": { bgcolor: "action.hover" },
           "&:focus-visible": { outline: 2, outlineColor: "primary.main", outlineOffset: -2 },
         }}
       >
         <Stack spacing={1}>
-          <Stack direction="row" spacing={1} alignItems="flex-start" justifyContent="space-between">
-            <Stack spacing={0.25} sx={{ minWidth: 0 }}>
-              <Typography variant="subtitle1" component="p" sx={{ fontWeight: 600, lineHeight: 1.25 }}>
+          <Stack
+            direction={{ xs: "column", md: "row" }}
+            spacing={0.75}
+            useFlexGap
+            alignItems={{ xs: "stretch", md: "flex-start" }}
+            justifyContent="space-between"
+          >
+            <Stack spacing={0.25} sx={{ minWidth: 0, flex: 1 }}>
+              <Typography variant="subtitle1" component="p" sx={{ fontWeight: 600, lineHeight: 1.25, overflowWrap: "anywhere" }}>
                 {slot.label}
               </Typography>
-              {slot.scheduleLabel ? (
+              {scheduleLabel ? (
                 <Typography variant="body2" color="text.secondary">
-                  {slot.scheduleLabel}
+                  {scheduleLabel}
                 </Typography>
               ) : null}
             </Stack>
-            <Stack direction="row" spacing={0.75} flexWrap="wrap" justifyContent="flex-end">
+            <Stack
+              direction="row"
+              spacing={0.75}
+              useFlexGap
+              flexWrap="wrap"
+              justifyContent={{ xs: "flex-start", md: "flex-end" }}
+              sx={{ minWidth: 0, maxWidth: { md: "50%" } }}
+            >
               {!slot.enabled ? <Chip size="small" label="Inactif" /> : null}
               {slot.enrollmentsClosed ? (
                 <Chip size="small" color="warning" label={SLOT_ENROLLMENTS_CLOSED_LABEL} />
@@ -88,7 +96,7 @@ export function SlotOccupancyRow({
               <SlotFillStatusChip status={slot.status} />
             </Stack>
           </Stack>
-          <Stack direction="row" spacing={1.5} alignItems="center">
+          <Stack direction="row" spacing={1.25} alignItems="center">
             <Typography variant="body2" sx={{ fontWeight: 600, whiteSpace: "nowrap" }}>
               {countLabel(slot)}
             </Typography>
@@ -96,8 +104,18 @@ export function SlotOccupancyRow({
               <LinearProgress
                 variant="determinate"
                 value={percent}
-                color={color === "default" ? "primary" : color}
-                sx={{ flex: 1, height: 8, borderRadius: 1 }}
+                color={progressColor}
+                sx={{
+                  flex: 1,
+                  minWidth: 0,
+                  height: 8,
+                  borderRadius: 1,
+                  // Remplace le dégradé orange du thème uniquement pour ces indicateurs de statut.
+                  "& .MuiLinearProgress-bar": {
+                    backgroundImage: "none",
+                    bgcolor: `${progressColor}.main`,
+                  },
+                }}
                 aria-label={`Remplissage ${percent} pour cent`}
               />
             ) : (
@@ -107,7 +125,11 @@ export function SlotOccupancyRow({
         </Stack>
       </Box>
       {canManageEnrollments ? (
-        <Box sx={{ px: 1.5, pb: 1.5 }}>
+        <Box sx={{
+          px: { xs: 1.25, sm: 1.5 },
+          pb: { xs: 1.25, sm: 1.5 },
+          "& > .MuiButton-root": { width: { xs: "100%", sm: "auto" }, minHeight: { xs: 44, sm: 32 } },
+        }}>
           <SlotEnrollmentsToggle
             closed={slot.enrollmentsClosed}
             busy={enrollmentsBusy}

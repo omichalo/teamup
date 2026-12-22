@@ -36,5 +36,5 @@ Copy from `docs/rpi/_template/` then rename the folder.
 - Stop on NO-GO until the user revises scope
 - Prefer vertical slices in the plan (tracer bullets)
 - Keep docs short; link to code paths instead of pasting walls of text
-- Small PRs still go through normal git flow (`teamup-ship-staging`)
+- Small PRs still go through normal git flow (`teamup-ship-staging`) puis smoke staging (`teamup-verify-flow`)
 - Production groupée : `teamup-release-prod` (version + notes + PR `staging` → `main`)
