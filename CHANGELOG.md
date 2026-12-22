@@ -13,6 +13,12 @@ La version courante est aussi celle de `package.json` et de `GET /api/health`.
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-22
+
+### À savoir
+- Pas de changement visible dans les écrans du club.
+- Les prochaines mises en production incluront un point sur les mises à jour de sécurité, sans les appliquer toutes seules.
+
 ## [0.2.1] - 2026-12-21
 
 ### Corrections

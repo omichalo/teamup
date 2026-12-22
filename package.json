@@ -1,6 +1,6 @@
 {
   "name": "teamup",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": true,
   "engines": {
     "node": ">=22.12.0"
@@ -37,6 +37,7 @@
     "discord:register-command": "TS_NODE_TRANSPILE_ONLY=1 ts-node scripts/register-discord-command.ts",
     "email:preview": "tsx scripts/preview-email-templates.ts",
     "release:inventory": "node scripts/release-inventory.mjs",
+    "release:dependabot": "node scripts/release-dependabot.mjs",
     "smoke:web": "bash scripts/smoke-web.sh",
     "emulators:smoke": "bash scripts/emulators-smoke.sh",
     "prepare": "husky"

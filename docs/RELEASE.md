@@ -11,6 +11,8 @@ idée / besoin
     → branche feature/* ou fix/*
     → PR vers staging          → App Hosting dev
     → validation métier
+    → passe Dependabot (alertes / PR sur main) + proposition
+    → bumps retenus via PR vers staging
     → préparation version + CHANGELOG sur staging
     → PR staging → main        → App Hosting prod
     → tag + GitHub Release
@@ -49,11 +51,16 @@ Quand le lot sur staging est bon :
 1. Demander : `Prépare une release prod TeamUp`  
    L’agent applique `teamup-release-prod`.
 2. Relire l’inventaire (`npm run release:inventory`) : tout ce qui est sur staging et pas encore en prod part **dans la même release**.
-3. Valider la version proposée :
+3. Relire la passe Dependabot (`npm run release:dependabot`) : alertes et PR encore ouvertes vers `main`.
+   - Dependabot reste sur `main` ; on ne merge **pas** ces PR dans `main`.
+   - Pour chaque paquet : intégrer dans cette release, reporter, relire, ou ignorer.
+   - Les bumps retenus passent par une PR vers `staging`, pour être recettés avec le lot.
+   - Rien n’est intégré sans accord.
+4. Valider la version proposée :
    - `0.2.0` s’il y a au moins une nouveauté
    - `0.1.1` si ce ne sont que des correctifs
-4. Relire la note de release (langage club : secrétariat, trésorerie, coachs).
-5. Merger la PR de version / changelog vers `staging` s’il y en a une.
+5. Relire la note de release (langage club : secrétariat, trésorerie, coachs).
+6. Merger la PR de version / changelog vers `staging` s’il y en a une, ainsi que la PR des bumps Dependabot retenus.
 
 ## 3. Déployer en production
 
@@ -83,6 +90,8 @@ Si staging contient d’autres évolutions non validées, ne pas les emporter : 
 
 ```bash
 npm run release:inventory          # commits / PR / suggestion de version
+npm run release:dependabot         # alertes / PR Dependabot + proposition
+npm run release:dependabot --silent -- --json
 curl -s https://teamup.sqyping.fr/api/health
 ```
 
