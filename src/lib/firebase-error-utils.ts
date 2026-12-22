@@ -122,8 +122,9 @@ function translateFirebaseErrorCode(code: string, originalMessage?: string): str
     "auth/invalid-credential":
       "Email ou mot de passe incorrect. Vérifiez vos identifiants et réessayez.",
     "auth/user-not-found":
-      "Aucun compte n'est associé à cet email. Vérifiez votre adresse email ou créez un compte.",
-    "auth/wrong-password": "Mot de passe incorrect. Vérifiez votre mot de passe et réessayez.",
+      "Email ou mot de passe incorrect. Vérifiez vos identifiants et réessayez.",
+    "auth/wrong-password":
+      "Email ou mot de passe incorrect. Vérifiez vos identifiants et réessayez.",
     "auth/email-already-in-use":
       "Cet email est déjà utilisé par un autre compte. Utilisez un autre email ou connectez-vous.",
     "auth/weak-password":

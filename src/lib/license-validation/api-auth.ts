@@ -14,6 +14,9 @@ export async function requireLicenseValidationActor(): Promise<
   }
 
   const decoded = await adminAuth.verifySessionCookie(sessionCookie, true);
+  if (!decoded.email_verified) {
+    return { ok: false, status: 403, error: "Email non vérifié" };
+  }
   const role = resolveRole(decoded.role as string | undefined);
   if (!canAccessLicenseValidation(role)) {
     return { ok: false, status: 403, error: "Accès refusé" };

@@ -120,8 +120,15 @@ export async function POST(req: Request) {
   }
 }
 
-export async function DELETE() {
+export async function DELETE(req: Request) {
   try {
+    if (!validateOrigin(req)) {
+      return jsonNoStore(
+        { error: "Invalid origin", message: "Requête non autorisée" },
+        { status: 403 }
+      );
+    }
+
     // Récupérer le cookie de session avant de le supprimer
     const cookieStore = await cookies();
     const sessionCookie = cookieStore.get("__session")?.value;

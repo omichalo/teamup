@@ -603,6 +603,24 @@
       ]
     },
     {
+      "collectionGroup": "discordMessages",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "teamId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "journee",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "phase",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
       "collectionGroup": "campAttendanceMarks",
       "queryScope": "COLLECTION",
       "fields": [

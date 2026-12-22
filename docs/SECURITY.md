@@ -123,7 +123,7 @@ Ce projet utilise les secrets suivants (stockés dans Firebase Secret Manager en
 
 ## API : CSRF (`validateOrigin`) et rate limiting
 
-Les mutations exposées au navigateur sur la même origine passent par **`validateOrigin`** (`src/lib/auth/csrf-utils.ts`), qui vérifie `Origin` / `Referer` / `Host` par rapport à `APP_URL` ou `NEXT_PUBLIC_APP_URL`. En développement, `localhost` est autorisé.
+Les mutations exposées au navigateur sur la même origine passent par **`validateOrigin`** (`src/lib/auth/csrf-utils.ts`), qui vérifie `Origin` / `Referer` par rapport à `APP_URL` ou `NEXT_PUBLIC_APP_URL`. En production, l'en-tête `Host` seul ne suffit pas. En développement, seuls `localhost` et `127.0.0.1` sont autorisés.
 
 ### Politique par type de route
 
@@ -133,7 +133,7 @@ Les mutations exposées au navigateur sur la même origine passent par **`valida
 | Webhooks Discord (`discord/interactions`) | **N/A** — signature Ed25519 | N/A (Discord applique ses propres limites) |
 | Webhooks / secrets serveur (`discord/link-license`, etc.) | **N/A** — secret partagé ou équivalent | Optionnel selon la route |
 | Envoi d’emails anonymes (`auth/send-password-reset`, `auth/send-verification`) | **N/A** — pas de session cookie | **Oui** — limite par email (voir routes) |
-| Lecture OpenAPI (`openapi`) | **N/A** — GET public | N/A |
+| Lecture OpenAPI (`openapi`) | **N/A** — GET réservé admin | N/A |
 | Health (`health`) | **N/A** | N/A |
 
 ### Inventaire des mutations (référence maintenance)

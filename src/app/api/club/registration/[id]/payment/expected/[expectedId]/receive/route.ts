@@ -6,6 +6,7 @@ import { validateOrigin } from "@/lib/auth/csrf-utils";
 import { AUDIT_ACTIONS, logAuditAction } from "@/lib/auth/audit-logger";
 import { requireRegistrationManager } from "@/lib/club-registration/payment/api-auth";
 import { markExpectedPaymentReceived } from "@/lib/club-registration/payment/payment-mutations";
+import { wouldCreateOverpayment } from "@/lib/club-registration/payment/overpayment";
 import { normalizePaymentReference } from "@/lib/club-registration/payment/payment-reference";
 import { commitRegistrationPaymentMutation } from "@/lib/club-registration/payment-documents/commit-registration-payment";
 import { syncPaymentDocumentNumbersForRegistration } from "@/lib/club-registration/payment-documents/sync-document-numbers";
@@ -30,6 +31,7 @@ export async function POST(
       receivedAt?: string;
       note?: string;
       reference?: string;
+      confirmOverpayment?: boolean;
     };
 
     const receivedAt =
@@ -51,6 +53,17 @@ export async function POST(
           Number.isInteger(body.amountCents) && (body.amountCents as number) > 0
             ? (body.amountCents as number)
             : expected.expectedAmountCents;
+
+        if (
+          wouldCreateOverpayment(payment.remainingAmountCents, amountCents) &&
+          body.confirmOverpayment !== true
+        ) {
+          return {
+            error: "Ce montant dépasse le reste dû. Confirmez le trop-perçu.",
+            status: 400 as const,
+            code: "OVERPAYMENT_CONFIRMATION_REQUIRED",
+          };
+        }
 
         const next = markExpectedPaymentReceived(payment, expectedId, {
           amountCents,
