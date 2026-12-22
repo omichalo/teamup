@@ -43,9 +43,10 @@ Le merge sur `staging` déclenche le rollout App Hosting (projet dev) si le back
 Quand `staging` est validé (QA, métier), une release emporte **tout** le lot staging, avec version SemVer et note :
 
 1. Inventaire : `npm run release:inventory`
-2. Version + `CHANGELOG.md` via PR vers `staging` (`chore/release-X.Y.Z`)
-3. PR `staging` → `main` titrée `release: X.Y.Z — …`
-4. Après merge : App Hosting prod, `GET /api/health` doit renvoyer la version, tag `vX.Y.Z`, GitHub Release
+2. Passe Dependabot : `npm run release:dependabot` (proposition, pas de merge auto ; bumps retenus via PR vers `staging`)
+3. Version + `CHANGELOG.md` via PR vers `staging` (`chore/release-X.Y.Z`)
+4. PR `staging` → `main` titrée `release: X.Y.Z — …`
+5. Après merge : App Hosting prod, `GET /api/health` doit renvoyer la version, tag `vX.Y.Z`, GitHub Release
 
 Mode d’emploi : [`docs/RELEASE.md`](../docs/RELEASE.md). Skill agent : `teamup-release-prod`.
 
