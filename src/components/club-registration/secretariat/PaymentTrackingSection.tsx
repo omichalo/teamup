@@ -322,6 +322,7 @@ export function PaymentTrackingSection({
       <MarkExpectedPaymentReceivedDialog
         open={receiveExpected !== null}
         expected={receiveExpected}
+        remainingAmountCents={payment.remainingAmountCents}
         onClose={() => setReceiveExpected(null)}
         onSubmit={async (input) => {
           if (!receiveExpected) return;

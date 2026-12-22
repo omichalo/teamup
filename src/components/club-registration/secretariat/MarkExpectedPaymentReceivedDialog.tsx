@@ -11,6 +11,8 @@ import {
   Alert,
   Stack,
   Typography,
+  Checkbox,
+  FormControlLabel,
 } from "@mui/material";
 import { ResponsiveDialog } from "@/components/ui/ResponsiveDialog";
 import type { ExpectedPayment } from "@/lib/club-registration/payment/types";
@@ -22,22 +24,26 @@ import {
   PAYMENT_REFERENCE_MAX_LENGTH,
   paymentReferenceFieldLabel,
 } from "@/lib/club-registration/payment/payment-reference";
+import { wouldCreateOverpayment } from "@/lib/club-registration/payment/overpayment";
 
 type Props = {
   open: boolean;
   expected: ExpectedPayment | null;
   onClose: () => void;
+  remainingAmountCents?: number;
   onSubmit: (input: {
     amountCents: number;
     receivedAt: string;
     note?: string;
     reference?: string;
+    confirmOverpayment?: boolean;
   }) => Promise<void>;
 };
 
 export function MarkExpectedPaymentReceivedDialog({
   open,
   expected,
+  remainingAmountCents,
   onClose,
   onSubmit,
 }: Props) {
@@ -47,6 +53,7 @@ export function MarkExpectedPaymentReceivedDialog({
   );
   const [reference, setReference] = useState("");
   const [note, setNote] = useState("");
+  const [confirmOverpayment, setConfirmOverpayment] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const expectedEuros = expected
@@ -68,13 +75,20 @@ export function MarkExpectedPaymentReceivedDialog({
     setReceivedAt(new Date().toISOString().slice(0, 10));
     setReference("");
     setNote("");
+    setConfirmOverpayment(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- reset on open / expected.id only
   }, [open, expected?.id]);
 
+  const amountCents = eurosInputToCents(amountEuros);
+  const isOverpayment =
+    remainingAmountCents != null &&
+    amountCents > 0 &&
+    wouldCreateOverpayment(remainingAmountCents, amountCents);
+
   const handleSubmit = async () => {
     if (!expected) return;
-    const amountCents = eurosInputToCents(amountEuros);
     if (amountCents <= 0) return;
+    if (isOverpayment && !confirmOverpayment) return;
     setSubmitting(true);
     try {
       await onSubmit({
@@ -82,6 +96,7 @@ export function MarkExpectedPaymentReceivedDialog({
         receivedAt: new Date(receivedAt).toISOString(),
         ...(reference.trim() ? { reference: reference.trim() } : {}),
         ...(note.trim() ? { note: note.trim() } : {}),
+        ...(isOverpayment ? { confirmOverpayment: true } : {}),
       });
       onClose();
     } catch {
@@ -153,12 +168,28 @@ export function MarkExpectedPaymentReceivedDialog({
           multiline
           minRows={2}
         />
+        {isOverpayment ? (
+          <FormControlLabel
+            sx={{ mt: 1 }}
+            control={
+              <Checkbox
+                checked={confirmOverpayment}
+                onChange={(e) => setConfirmOverpayment(e.target.checked)}
+              />
+            }
+            label="Je confirme le trop-perçu par rapport au reste dû."
+          />
+        ) : null}
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose} disabled={submitting}>
           Annuler
         </Button>
-        <Button variant="contained" onClick={() => void handleSubmit()} disabled={submitting}>
+        <Button
+          variant="contained"
+          onClick={() => void handleSubmit()}
+          disabled={submitting || (isOverpayment && !confirmOverpayment)}
+        >
           Confirmer
         </Button>
       </DialogActions>

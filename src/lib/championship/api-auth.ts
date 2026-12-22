@@ -20,6 +20,9 @@ async function requireActor(
     return { ok: false, status: 401, error: "Authentification requise" };
   }
   const decoded = await adminAuth.verifySessionCookie(sessionCookie, true);
+  if (!decoded.email_verified) {
+    return { ok: false, status: 403, error: "Email non vérifié" };
+  }
   const role = resolveRole(decoded.role as string | undefined);
   if (!allowed(role)) {
     return { ok: false, status: 403, error: "Accès refusé" };

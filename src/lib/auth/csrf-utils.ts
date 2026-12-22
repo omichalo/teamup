@@ -1,26 +1,29 @@
+import { createHmac } from "node:crypto";
 import { cookies } from "next/headers";
+import { secureCompare } from "@/lib/auth/secure-compare";
 
-/**
- * Génère un token CSRF basé sur l'UID de l'utilisateur et un secret.
- * Le token est stocké dans un cookie HTTP-only pour éviter les attaques XSS.
- */
-export async function generateCSRFToken(uid: string): Promise<string> {
-  // Le secret CSRF doit être défini via la variable d'environnement CSRF_SECRET
+function requireCsrfSecret(): string {
   const secret = process.env.CSRF_SECRET;
-  
   if (!secret) {
     throw new Error(
       "CSRF_SECRET environment variable is required. " +
-      "Please configure it in your environment variables or Firebase App Hosting secrets."
+        "Please configure it in your environment variables or Firebase App Hosting secrets."
     );
   }
-  
-  // Créer un token simple basé sur l'UID et un timestamp
-  // En production, utilisez une bibliothèque comme `crypto` pour un hash plus sécurisé
-  const timestamp = Date.now();
-  const token = Buffer.from(`${uid}:${timestamp}:${secret}`).toString("base64");
-  
-  return token;
+  return secret;
+}
+
+function signCsrfPayload(uid: string, timestamp: string, secret: string): string {
+  return createHmac("sha256", secret).update(`${uid}:${timestamp}`).digest("base64url");
+}
+
+/**
+ * Jeton CSRF HMAC : le secret n'est jamais inclus dans la valeur exposée.
+ */
+export async function generateCSRFToken(uid: string): Promise<string> {
+  const secret = requireCsrfSecret();
+  const timestamp = String(Date.now());
+  return `${uid}.${timestamp}.${signCsrfPayload(uid, timestamp, secret)}`;
 }
 
 /**
@@ -44,34 +47,32 @@ export async function validateCSRFToken(
       return false;
     }
 
-    // Le secret CSRF doit être défini via la variable d'environnement CSRF_SECRET
     const secret = process.env.CSRF_SECRET;
-    
+
     if (!secret) {
       console.error(
         "[CSRF] CSRF_SECRET environment variable is required for token validation. " +
-        "Please configure it in your environment variables or Firebase App Hosting secrets."
+          "Please configure it in your environment variables or Firebase App Hosting secrets."
       );
       return false;
     }
 
-    // Décoder le token fourni pour extraire l'UID et le timestamp
     try {
-      const decoded = Buffer.from(providedToken, "base64").toString("utf-8");
-      const [tokenUid, timestamp] = decoded.split(":");
-      
-      // Si un UID est fourni, vérifier qu'il correspond
+      const [tokenUid, timestamp, signature] = providedToken.split(".");
+      if (!tokenUid || !timestamp || !signature) {
+        return false;
+      }
+
       if (uid && tokenUid !== uid) {
         return false;
       }
 
-      // Re-générer le token attendu avec le secret
-      const expectedToken = Buffer.from(`${tokenUid}:${timestamp}:${secret}`).toString("base64");
-      
-      // Comparer les tokens
-      return providedToken === expectedToken && providedToken === csrfCookie;
+      const expectedSignature = signCsrfPayload(tokenUid, timestamp, secret);
+      return (
+        secureCompare(signature, expectedSignature) &&
+        secureCompare(providedToken, csrfCookie)
+      );
     } catch {
-      // Si le décodage échoue, le token est invalide
       return false;
     }
   } catch {
@@ -86,9 +87,22 @@ function normalizeHostname(hostname: string): string {
   return hostname.replace(/^www\./, "");
 }
 
-/**
- * Extrait le hostname d'une URL, en gérant les cas où l'URL peut être incomplète
- */
+function isLocalHostname(url: string | null): boolean {
+  if (!url) {
+    return false;
+  }
+  const hostname = extractHostname(url);
+  return hostname === "localhost" || hostname === "127.0.0.1";
+}
+
+function isLocalHostHeader(host: string | null): boolean {
+  if (!host) {
+    return false;
+  }
+  const hostname = host.split(":")[0]?.toLowerCase() ?? "";
+  return hostname === "localhost" || hostname === "127.0.0.1";
+}
+
 function extractHostname(url: string): string | null {
   try {
     // Si l'URL ne commence pas par http:// ou https://, l'ajouter
@@ -110,15 +124,9 @@ export function validateOrigin(req: Request): boolean {
   const referer = req.headers.get("referer");
   const host = req.headers.get("host");
 
-  // En développement, autoriser localhost
+  // En développement, autoriser uniquement les hôtes locaux exacts.
   if (process.env.NODE_ENV === "development") {
-    if (origin && (origin.includes("localhost") || origin.includes("127.0.0.1"))) {
-      return true;
-    }
-    if (referer && (referer.includes("localhost") || referer.includes("127.0.0.1"))) {
-      return true;
-    }
-    if (host && (host.includes("localhost") || host.includes("127.0.0.1"))) {
+    if (isLocalHostname(origin) || isLocalHostname(referer) || isLocalHostHeader(host)) {
       return true;
     }
   }
@@ -201,24 +209,8 @@ export function validateOrigin(req: Request): boolean {
       }
     }
 
-    // Si pas d'origine/referer mais un host header présent, vérifier le host
-    // (utile pour les requêtes depuis le même domaine)
-    if (host && !origin && !referer) {
-      const normalizedHost = normalizeHostname(host);
-      const isValid = normalizedHost === normalizedExpected;
-      
-      if (!isValid && process.env.NODE_ENV === "production" && process.env.DEBUG === "true") {
-        console.warn("[validateOrigin] Host mismatch:", {
-          hostRaw: host,
-          hostNormalized: normalizedHost,
-          expectedOrigin,
-          expectedHostname,
-          expectedNormalized: normalizedExpected,
-        });
-      }
-      
-      if (isValid) return true;
-    }
+    // En production, Origin ou Referer est obligatoire : le seul en-tête Host
+    // ne suffit pas à prouver une requête same-origin.
   }
 
   // Si pas d'origine/referer/host et pas de domaine configuré, rejeter en production

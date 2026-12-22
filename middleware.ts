@@ -14,6 +14,7 @@ const PROTECTED_PREFIXES = [
   "/joueur",
   "/settings",
   "/club",
+  "/swagger",
 ];
 
 // Routes publiques (préfixe) qui ne nécessitent pas d'authentification.
@@ -25,6 +26,7 @@ const PUBLIC_ROUTES = [
   "/reset",
   "/reset-password",
   "/auth/verify-email",
+  "/resend-verification",
   "/club/inscription",
 ];
 
@@ -67,7 +69,7 @@ export async function middleware(req: NextRequest) {
     const role = resolveRole(decoded.role as string | undefined);
 
     // Vérification de rôle pour la route /admin (admin uniquement)
-    if (pathname.startsWith("/admin")) {
+    if (pathname.startsWith("/admin") || pathname.startsWith("/swagger")) {
       if (!hasAnyRole(role, [USER_ROLES.ADMIN])) {
         // Rediriger vers la page d'accueil si l'utilisateur n'est pas admin
         const url = req.nextUrl.clone();

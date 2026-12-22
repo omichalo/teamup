@@ -39,7 +39,8 @@ service cloud.firestore {
       allow create: if isAuthenticated() && request.auth.uid == userId
                     && request.resource.data.get('role', 'player') == 'player'
                     && request.resource.data.get('coachRequestStatus', 'none') == 'none'
-                    && request.resource.data.get('appMaintainer', false) == false;
+                    && request.resource.data.get('appMaintainer', false) == false
+                    && !('playerId' in request.resource.data);
 
       // Mise à jour : uniquement son propre profil, empêche la modification des champs sensibles
       allow update: if isAuthenticated() && request.auth.uid == userId
@@ -125,7 +126,7 @@ service cloud.firestore {
     // Lecture pour tous les utilisateurs authentifiés
     // Écriture uniquement pour les admins/coaches
     match /compositions/{compositionId} {
-      allow read: if isAuthenticated();
+      allow read: if isCoach();
       allow write: if isCoach();
     }
     
@@ -135,7 +136,7 @@ service cloud.firestore {
     // Lecture pour tous les utilisateurs authentifiés
     // Écriture uniquement pour les admins/coaches
     match /compositionDefaults/{defaultsId} {
-      allow read: if isAuthenticated();
+      allow read: if isCoach();
       allow write: if isCoach();
     }
     
@@ -155,7 +156,7 @@ service cloud.firestore {
     // Lecture pour tous les utilisateurs authentifiés
     // Écriture uniquement pour les admins/coaches
     match /burnRecords/{burnRecordId} {
-      allow read: if isAuthenticated();
+      allow read: if isCoach();
       allow write: if isCoach();
     }
     
@@ -200,7 +201,7 @@ service cloud.firestore {
     // Lecture pour tous les utilisateurs authentifiés
     // Écriture uniquement pour les admins/coaches
     match /discordMessages/{messageId} {
-      allow read: if isAuthenticated();
+      allow read: if isCoach();
       allow write: if isCoach();
     }
 

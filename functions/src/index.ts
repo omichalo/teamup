@@ -1,6 +1,7 @@
 import * as functions from "firebase-functions/v1";
 import type { Request, Response } from "firebase-functions/v1";
 import { adminAuth, adminDb, ensureAdminApp, FieldValue } from "./admin-app";
+import { applyHttpCors, verifyBearerIdToken } from "./http-security";
 
 ensureAdminApp();
 
@@ -76,9 +77,7 @@ export const syncPlayersDaily = ffttSyncFunctions.pubsub
  */
 export const syncPlayersManual = ffttSyncFunctions.https.onRequest(async (req: Request, res: Response) => {
   // Configurer CORS
-  res.set("Access-Control-Allow-Origin", "*");
-  res.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-  res.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  applyHttpCors(req, res);
 
   if (req.method === "OPTIONS") {
     res.status(204).send("");
@@ -97,9 +96,11 @@ export const syncPlayersManual = ffttSyncFunctions.https.onRequest(async (req: R
       return;
     }
 
-    const decodedToken = await adminAuth().verifyIdToken(
-      authHeader.split(" ")[1]
-    );
+    const decodedToken = await verifyBearerIdToken(authHeader);
+    if (!decodedToken) {
+      res.status(401).json({ error: "Token d'authentification requis" });
+      return;
+    }
     const role = resolveRole(decodedToken.role);
     if (role !== "admin" && role !== "coach") {
       res.status(403).json({ error: "Accès refusé" });
@@ -119,7 +120,7 @@ export const syncPlayersManual = ffttSyncFunctions.https.onRequest(async (req: R
     console.error("❌ Erreur synchronisation manuelle:", error);
     res.status(500).json({
       error: "Erreur lors de la synchronisation",
-      details: error instanceof Error ? error.message : "Unknown error",
+      details: "internal_error",
     });
   }
 });
@@ -142,9 +143,7 @@ export const syncTeamsDaily = ffttSyncFunctions.pubsub
  */
 export const syncTeamsManual = ffttSyncFunctions.https.onRequest(async (req: Request, res: Response) => {
   // Configurer CORS
-  res.set("Access-Control-Allow-Origin", "*");
-  res.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-  res.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  applyHttpCors(req, res);
 
   if (req.method === "OPTIONS") {
     res.status(204).send("");
@@ -163,9 +162,11 @@ export const syncTeamsManual = ffttSyncFunctions.https.onRequest(async (req: Req
       return;
     }
 
-    const decodedToken = await adminAuth().verifyIdToken(
-      authHeader.split(" ")[1]
-    );
+    const decodedToken = await verifyBearerIdToken(authHeader);
+    if (!decodedToken) {
+      res.status(401).json({ error: "Token d'authentification requis" });
+      return;
+    }
     const role = resolveRole(decodedToken.role);
     if (role !== "admin" && role !== "coach") {
       res.status(403).json({ error: "Accès refusé" });
@@ -185,7 +186,7 @@ export const syncTeamsManual = ffttSyncFunctions.https.onRequest(async (req: Req
     console.error("❌ Erreur synchronisation manuelle des équipes:", error);
     res.status(500).json({
       error: "Erreur lors de la synchronisation",
-      details: error instanceof Error ? error.message : "Unknown error",
+      details: "internal_error",
     });
   }
 });
@@ -211,9 +212,7 @@ export const syncTeamMatchesDaily = ffttSyncFunctions.pubsub
 export const syncTeamMatchesManual = ffttSyncFunctions.https.onRequest(
   async (req: Request, res: Response) => {
     // Configurer CORS
-    res.set("Access-Control-Allow-Origin", "*");
-    res.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-    res.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+    applyHttpCors(req, res);
 
     if (req.method === "OPTIONS") {
       res.status(204).send("");
@@ -232,9 +231,11 @@ export const syncTeamMatchesManual = ffttSyncFunctions.https.onRequest(
         return;
       }
 
-      const decodedToken = await adminAuth().verifyIdToken(
-        authHeader.split(" ")[1]
-      );
+      const decodedToken = await verifyBearerIdToken(authHeader);
+      if (!decodedToken) {
+        res.status(401).json({ error: "Token d'authentification requis" });
+        return;
+      }
       const role = resolveRole(decodedToken.role);
       if (role !== "admin" && role !== "coach") {
         res.status(403).json({ error: "Accès refusé" });
@@ -259,7 +260,7 @@ export const syncTeamMatchesManual = ffttSyncFunctions.https.onRequest(
       );
       res.status(500).json({
         error: "Erreur lors de la synchronisation",
-        details: error instanceof Error ? error.message : "Unknown error",
+        details: "internal_error",
       });
     }
   }
@@ -271,9 +272,7 @@ export const syncTeamMatchesManual = ffttSyncFunctions.https.onRequest(
  */
 export const getSyncStatus = functions.https.onRequest(async (req: Request, res: Response) => {
   // Configurer CORS
-  res.set("Access-Control-Allow-Origin", "*");
-  res.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-  res.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  applyHttpCors(req, res);
 
   if (req.method === "OPTIONS") {
     res.status(204).send("");
@@ -296,11 +295,19 @@ export const getSyncStatus = functions.https.onRequest(async (req: Request, res:
       return;
     }
 
-    const token = authHeader.split(" ")[1];
-
-    // Vérifier le token Firebase
-    const decodedToken = await adminAuth().verifyIdToken(token);
-    console.log("✅ Utilisateur authentifié:", decodedToken.email);
+    const decodedToken = await verifyBearerIdToken(authHeader);
+    if (!decodedToken) {
+      res.status(401).json({
+        error: "Token d'authentification requis",
+        message: "Cette API nécessite une authentification valide",
+      });
+      return;
+    }
+    const role = resolveRole(decodedToken.role);
+    if (role !== "admin" && role !== "coach") {
+      res.status(403).json({ error: "Accès refusé" });
+      return;
+    }
 
     console.log("🔄 Récupération du statut de synchronisation...");
 
@@ -340,7 +347,7 @@ export const getSyncStatus = functions.https.onRequest(async (req: Request, res:
       res.status(401).json({
         success: false,
         error: "Token d'authentification invalide",
-        details: error.message,
+        details: "invalid_token",
       });
       return;
     }
@@ -348,7 +355,7 @@ export const getSyncStatus = functions.https.onRequest(async (req: Request, res:
     res.status(500).json({
       success: false,
       error: "Erreur lors de la récupération du statut de synchronisation",
-      details: error instanceof Error ? error.message : "Unknown error",
+      details: "internal_error",
     });
   }
 });
@@ -360,9 +367,7 @@ export const getSyncStatus = functions.https.onRequest(async (req: Request, res:
 export const cleanupDuplicatePlayers = functions.https.onRequest(
   async (req: Request, res: Response) => {
     // Configurer CORS
-    res.set("Access-Control-Allow-Origin", "*");
-    res.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-    res.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+    applyHttpCors(req, res);
 
     if (req.method === "OPTIONS") {
       res.status(204).send("");
@@ -381,11 +386,13 @@ export const cleanupDuplicatePlayers = functions.https.onRequest(
       return;
     }
 
-    const decodedToken = await adminAuth().verifyIdToken(
-      authHeader.split(" ")[1]
-    );
+    const decodedToken = await verifyBearerIdToken(authHeader);
+    if (!decodedToken) {
+      res.status(401).json({ error: "Token d'authentification requis" });
+      return;
+    }
     const role = resolveRole(decodedToken.role);
-    if (role !== "admin" && role !== "coach") {
+    if (role !== "admin") {
       res.status(403).json({ error: "Accès refusé" });
       return;
     }
@@ -430,18 +437,14 @@ export const cleanupDuplicatePlayers = functions.https.onRequest(
           } else {
             playersByLicence.set(licence, doc);
           }
+        } else if (playersByLicence.has(licence)) {
+          console.log(
+            `⚠️ Doublon trouvé pour licence ${licence}, document ${doc.id} à supprimer`
+          );
+          duplicatesToDelete.push(doc.id);
         } else {
-          // Si l'ID n'est pas la licence, c'est probablement un doublon
-          if (playersByLicence.has(licence)) {
-            console.log(
-              `⚠️ Doublon trouvé pour licence ${licence}, document ${doc.id} à supprimer`
-            );
-            duplicatesToDelete.push(doc.id);
-          } else {
-            // Garder ce document mais le renommer avec la licence comme ID
-            playersByLicence.set(licence, doc);
-            duplicatesToDelete.push(doc.id);
-          }
+          // Conserver le premier document même si l'ID n'est pas la licence.
+          playersByLicence.set(licence, doc);
         }
       });
 
@@ -479,16 +482,14 @@ export const cleanupDuplicatePlayers = functions.https.onRequest(
       res.status(500).json({
         success: false,
         error: "Erreur lors du nettoyage des doublons",
-        details: error instanceof Error ? error.message : "Unknown error",
+        details: "internal_error",
       });
     }
   }
 );
 
 export const setUserRole = functions.https.onRequest(async (req: Request, res: Response) => {
-  res.set("Access-Control-Allow-Origin", "*");
-  res.set("Access-Control-Allow-Methods", "POST, OPTIONS");
-  res.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  applyHttpCors(req, res);
 
   if (req.method === "OPTIONS") {
     res.status(204).send("");
@@ -510,8 +511,14 @@ export const setUserRole = functions.https.onRequest(async (req: Request, res: R
       return;
     }
 
-    const token = authHeader.split(" ")[1];
-    const decodedToken = await adminAuth().verifyIdToken(token);
+    const decodedToken = await verifyBearerIdToken(authHeader);
+    if (!decodedToken) {
+      res.status(401).json({
+        success: false,
+        error: "Token d'authentification requis",
+      });
+      return;
+    }
 
     if (decodedToken.role !== "admin") {
       res.status(403).json({
@@ -585,7 +592,7 @@ export const setUserRole = functions.https.onRequest(async (req: Request, res: R
     res.status(500).json({
       success: false,
       error: "Erreur lors de la mise à jour du rôle utilisateur",
-      details: error instanceof Error ? error.message : "Unknown error",
+      details: "internal_error",
     });
   }
 });

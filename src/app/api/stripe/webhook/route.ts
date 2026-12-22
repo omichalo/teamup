@@ -65,6 +65,20 @@ export async function POST(req: Request) {
     const applied = await db.runTransaction(async (tx) => {
       const snap = await tx.get(docRef);
       const existing = snap.data() ?? {};
+      const storedSessionId =
+        typeof existing.stripeCheckoutSessionId === "string"
+          ? existing.stripeCheckoutSessionId
+          : null;
+      if (storedSessionId && session?.id && storedSessionId !== session.id) {
+        return {
+          duplicate: false,
+          ignored: "stale checkout session",
+          payment: null,
+          markRegistrationPaid: false,
+          existing,
+          amountCents: 0,
+        };
+      }
       const amountTotal =
         typeof session?.amount_total === "number" ? session.amount_total : undefined;
       const existingStatus = typeof existing.status === "string" ? existing.status : undefined;

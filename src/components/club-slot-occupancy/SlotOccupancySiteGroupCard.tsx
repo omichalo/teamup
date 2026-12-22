@@ -50,21 +50,30 @@ export function SlotOccupancySiteGroupCard({
         expandIcon={<ExpandMoreIcon />}
         aria-controls={`${summaryId}-content`}
         id={summaryId}
+        sx={{ px: { xs: 1.5, sm: 2 }, "& .MuiAccordionSummary-content": { minWidth: 0 } }}
       >
         <Stack
-          direction="row"
+          direction={{ xs: "column", md: "row" }}
           spacing={1}
-          alignItems="center"
+          useFlexGap
+          alignItems={{ xs: "stretch", md: "center" }}
           justifyContent="space-between"
-          sx={{ width: "100%", pr: 1 }}
+          sx={{ width: "100%", minWidth: 0, pr: 1 }}
         >
-          <Stack spacing={0.25} sx={{ minWidth: 0 }}>
-            <Typography fontWeight={600}>{group.siteLabel}</Typography>
+          <Stack spacing={0.25} sx={{ minWidth: 0, flex: 1 }}>
+            <Typography fontWeight={600} sx={{ overflowWrap: "anywhere" }}>{group.siteLabel}</Typography>
             <Typography variant="body2" color="text.secondary">
               {[group.gymnasiumName, creneauxLabel(stats.total)].filter(Boolean).join(" · ")}
             </Typography>
           </Stack>
-          <Stack direction="row" spacing={0.75} flexWrap="wrap" justifyContent="flex-end">
+          <Stack
+            direction="row"
+            spacing={0.75}
+            useFlexGap
+            flexWrap="wrap"
+            justifyContent={{ xs: "flex-start", md: "flex-end" }}
+            sx={{ minWidth: 0, maxWidth: { md: "55%" } }}
+          >
             {stats.enrollmentsClosed > 0 ? (
               <Chip
                 size="small"
@@ -93,7 +102,7 @@ export function SlotOccupancySiteGroupCard({
           </Stack>
         </Stack>
       </AccordionSummary>
-      <AccordionDetails>
+      <AccordionDetails sx={{ px: { xs: 1.25, sm: 2 }, pt: 0 }}>
         {group.slots.length === 0 ? (
           <Typography color="text.secondary">Aucun créneau sur ce lieu.</Typography>
         ) : (

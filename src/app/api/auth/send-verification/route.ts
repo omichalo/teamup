@@ -59,7 +59,7 @@ export async function POST(req: Request) {
       console.log("[send-verification] Redirect URL:", redirectUrl);
     }
 
-    const rateLimitResult = checkAuthEmailAndIpRateLimit(
+    const rateLimitResult = await checkAuthEmailAndIpRateLimit(
       "verification",
       email,
       getClientIp(req)

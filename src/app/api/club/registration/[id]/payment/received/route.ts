@@ -7,6 +7,7 @@ import { AUDIT_ACTIONS, logAuditAction } from "@/lib/auth/audit-logger";
 import { requireRegistrationManager } from "@/lib/club-registration/payment/api-auth";
 import { isReceivedMethodIdSafe } from "@/lib/club-registration/payment/normalize-payment";
 import { addManualReceivedPayment } from "@/lib/club-registration/payment/payment-mutations";
+import { wouldCreateOverpayment } from "@/lib/club-registration/payment/overpayment";
 import { normalizePaymentReference } from "@/lib/club-registration/payment/payment-reference";
 import { classifyOtherReceivedMethod } from "@/lib/accounting-export/chart";
 import { commitRegistrationPaymentMutation } from "@/lib/club-registration/payment-documents/commit-registration-payment";
@@ -63,6 +64,7 @@ export async function POST(
       receivedAt?: string;
       note?: string;
       reference?: string;
+      confirmOverpayment?: boolean;
     };
 
     if (!isReceivedMethodIdSafe(body.method)) {
@@ -92,8 +94,18 @@ export async function POST(
     const committed = await commitRegistrationPaymentMutation({
       db,
       registrationId: id,
-      mutate: (payment) =>
-        addManualReceivedPayment(payment, {
+      mutate: (payment) => {
+        if (
+          wouldCreateOverpayment(payment.remainingAmountCents, body.amountCents as number) &&
+          body.confirmOverpayment !== true
+        ) {
+          return {
+            error: "Ce montant dépasse le reste dû. Confirmez le trop-perçu.",
+            status: 400 as const,
+            code: "OVERPAYMENT_CONFIRMATION_REQUIRED",
+          };
+        }
+        return addManualReceivedPayment(payment, {
           method: resolvedMethod.method,
           label: body.label ?? "",
           amountCents: body.amountCents as number,
@@ -103,7 +115,8 @@ export async function POST(
           ...(typeof body.note === "string" && body.note.trim()
             ? { note: body.note.trim() }
             : {}),
-        }),
+        });
+      },
     });
 
     if (!committed.ok) {

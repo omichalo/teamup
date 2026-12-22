@@ -13,6 +13,20 @@ La version courante est aussi celle de `package.json` et de `GET /api/health`.
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-22
+
+### Corrections
+- Créneaux : sur téléphone, le nom du gymnase, les compteurs et les badges de remplissage s’affichent sans se chevaucher.
+- Mot de passe oublié et renvoi de l’e-mail de vérification : les quotas d’envoi sont désormais partagés entre les instances de TeamUp.
+- Les compositions, brûlages et messages Discord ne sont plus lisibles trop largement. Un compte joueur ne peut plus consulter la liste des fiches joueurs.
+- Encaissement secrétariat : une confirmation est demandée en cas de trop-perçu.
+
+### À savoir
+- Les règles Firestore (dev puis prod) se déploient avec ce lot. Les compteurs d’e-mails expirent automatiquement.
+- Mise à jour de Tailwind. Le paquet `tar` n’est plus tiré en dépendance.
+- Reliquat de sécurité reporté : copies imbriquées de `minimatch`, à relire plus tard.
+- Staging : journaux de debug alignés sur la production.
+
 ## [0.2.2] - 2026-12-22
 
 ### À savoir
