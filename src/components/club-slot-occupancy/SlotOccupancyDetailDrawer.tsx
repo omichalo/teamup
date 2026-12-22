@@ -14,6 +14,7 @@ import {
 import { Close } from "@mui/icons-material";
 import { TabPanel } from "@/components/ui";
 import { SLOT_ENROLLMENTS_CLOSED_LABEL } from "@/lib/club-registration-config/slot-enrollments";
+import { additionalSlotScheduleLabel } from "@/lib/club-slot-occupancy/presentation";
 import { readJsonResponse } from "@/lib/http/read-json-response";
 import type { AttendancePlayerStat } from "@/lib/attendance/types";
 import type {
@@ -49,6 +50,7 @@ export function SlotOccupancyDetailDrawer({
   const [enrolledError, setEnrolledError] = useState<string | null>(null);
 
   const slotId = slot?.slotId ?? null;
+  const scheduleLabel = slot ? additionalSlotScheduleLabel(slot) : null;
   const {
     analytics,
     loading: analyticsLoading,
@@ -115,9 +117,9 @@ export function SlotOccupancyDetailDrawer({
               <Typography variant="h6" component="h2">
                 {slot.label}
               </Typography>
-              {slot.scheduleLabel ? (
+              {scheduleLabel ? (
                 <Typography variant="body2" color="text.secondary">
-                  {slot.scheduleLabel}
+                  {scheduleLabel}
                 </Typography>
               ) : null}
               <Typography variant="body2" color="text.secondary">
