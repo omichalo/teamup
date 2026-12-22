@@ -1,36 +1,68 @@
 ---
 name: teamup-verify-flow
 description: >-
-  Verifies TeamUp changes with check:dev/check, /api/health, and integrated
-  browser UI smoke when the UI changed. Use before opening a PR, after a feature
-  slice, when the user asks to prove it works, or after npm check / push concerns.
+  Verifies TeamUp changes with check:dev/check, /api/health, localhost UI smoke,
+  and staging smoke after App Hosting rollout. Use before opening a PR, after a
+  merge to staging, when the user asks to prove it works, or after a release lot
+  is on staging.
 ---
 
 # Verify flow TeamUp
 
-## Steps
+Deux temps distincts :
+
+1. **Avant PR** — checks + smoke **localhost**
+2. **Après merge `staging` + rollout App Hosting** — smoke **staging** du parcours métier
+
+Ne pas remplacer l’un par l’autre. Un smoke local OK ne vaut pas validation staging.
+
+URL staging : `https://teamup-staging--sqyping-teamup-dev.us-east4.hosted.app`
+
+## Avant PR (localhost)
 
 1. Prefer `npm run check:dev` while the Next dev server may be running; use `npm run check` when preparing to push
 2. Hit `http://localhost:3000/api/health` — if down, `npm run dev:ensure`
-3. **Integrated browser smoke (required when UI changed)** — use the Cursor browser MCP on `http://localhost:3000`:
+3. **Integrated browser smoke** on `http://localhost:3000` when the change has a visible or métier surface:
    - Open the touched flow (one path is enough)
-   - Interact with the primary control(s) you changed (click, type, toggle)
+   - Interact with the primary control(s)
    - Confirm the expected visual/state outcome via snapshot and/or screenshot
    - If login blocks you: ask the user to connect in that browser tab, then continue — do **not** mark UI OK without a real pass
-   - Pure API/lib/rules-only changes with no visible surface: UI may be `skip` with an explicit reason
-4. Report:
+   - Pure docs/kit with no runtime surface: UI may be `skip` with an explicit reason
+
+## Après staging (obligatoire dès que le code est en ligne sur staging)
+
+À faire quand l’utilisateur merge (ou demande de merger) vers `staging`, après une release prep mergée, ou avant d’ouvrir une PR prod :
+
+1. Attendre le rollout App Hosting staging (`sqyping-teamup-dev` / backend `teamup-staging`)
+2. `curl -sS https://teamup-staging--sqyping-teamup-dev.us-east4.hosted.app/api/health` → `ok: true` (et la version attendue si déjà bumpée)
+3. Smoke navigateur sur l’URL **staging** du parcours du lot (pas seulement localhost) :
+   - UI, workflow, e-mail, rôle, ou donnée : rejouer le geste métier
+   - Vérifier aussi l’effet hors écran si c’est le sujet (ex. destinataire d’un mail)
+   - Nettoyer les données de test créées pendant le smoke
+4. Si la connexion bloque :
+   - comptes de recette staging : alias `olivier.michalowicz+…@gmail.com` (secrétaire, admin, trésorier, coach, joueur selon le rôle)
+   - utiliser **Mot de passe oublié** sur staging, lire le mail de reset, se connecter
+   - ne **pas** réinitialiser les comptes **prod** du club
+   - ne **pas** marquer le smoke OK sans parcours réel
+5. Un changement API/lib sans nouvel écran n’autorise **pas** `skip` si le comportement métier se vérifie sur staging
+
+## Report
 
 ```
 ## Verify TeamUp
 - check:dev|check: OK|KO
 - health: OK|KO
-- UI: OK|KO|skip
+- UI localhost: OK|KO|skip
+- staging: OK|KO|pending
 - notes: …
 ```
+
+`staging: pending` seulement si la PR n’est pas encore mergée / le rollout n’est pas fini.
 
 ## Gotchas
 
 - Do not claim green on failed lint/type/file-size
-- Do not claim UI OK if you only ran checks or skipped the browser without a non-UI reason
+- Do not claim UI OK if you only ran checks or skipped the browser without a non-runtime reason
 - Hooks may restart the dev server after `check`/`push` — wait before health / browser
 - Prefer this skill over generic `verify-change` inside TeamUp
+- Staging smoke is part of ship/release, not optional « if I have time »
