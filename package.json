@@ -75,7 +75,7 @@
     "react-beautiful-dnd": "^13.1.1",
     "react-dom": "19.1.0",
     "react-hook-form": "^7.62.0",
-    "sanitize-html": "^2.18.1",
+    "sanitize-html": "^2.18.2",
     "swagger-ui-dist": "^5.34.0",
     "tweetnacl": "^1.0.3",
     "yup": "^1.7.0",
