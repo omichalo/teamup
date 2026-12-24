@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Boutique matériel — scénario de commande · TeamUp</title>
+  <style>
+    :root {
+      --blue: #28306d;
+      --blue-dark: #1a2147;
+      --orange: #f1861f;
+      --bg: #f6f7fb;
+      --text: #1f2233;
+      --muted: #525871;
+      --paper: #ffffff;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+      background: var(--blue-dark);
+      color: var(--text);
+    }
+    .deck { height: 100%; position: relative; overflow: hidden; }
+    .slide {
+      display: none;
+      height: 100%;
+      padding: 2.1rem 2.4rem 4.6rem;
+      background: linear-gradient(160deg, var(--bg) 0%, #fff 55%, #eef0f8 100%);
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 0.85rem;
+    }
+    .slide:not(.hero) { justify-content: flex-start; }
+    .slide.center { justify-content: center; }
+    .slide.active { display: flex; }
+    .slide.hero {
+      background: linear-gradient(135deg, var(--blue-dark) 0%, var(--blue) 55%, #3d4a8c 100%);
+      color: #fff;
+      justify-content: center;
+      padding: 3.5rem 4rem 4.8rem;
+      gap: 1.15rem;
+    }
+    .eyebrow {
+      font-size: 0.78rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--orange);
+      font-weight: 700;
+    }
+    .hero .eyebrow { color: #ffc08a; }
+    h1 {
+      margin: 0;
+      font-size: clamp(2rem, 4vw, 3rem);
+      line-height: 1.15;
+      color: #fff;
+      max-width: 18ch;
+    }
+    h2 {
+      margin: 0;
+      font-size: clamp(1.25rem, 2.2vw, 1.7rem);
+      color: var(--blue);
+      line-height: 1.2;
+    }
+    .lede {
+      margin: 0;
+      font-size: 1.12rem;
+      color: var(--muted);
+      max-width: 46rem;
+      line-height: 1.45;
+    }
+    .hero .lede { color: rgba(255,255,255,0.86); }
+    .hero .hint { opacity: 0.72; font-size: 0.95rem; }
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.9rem;
+      width: 100%;
+    }
+    .card {
+      background: var(--paper);
+      border: 1px solid rgba(40,48,109,0.12);
+      border-radius: 14px;
+      padding: 1.05rem 1.15rem;
+      box-shadow: 0 4px 16px rgba(26,33,71,0.06);
+    }
+    .card strong {
+      display: block;
+      color: var(--blue);
+      margin-bottom: 0.3rem;
+      font-size: 1.05rem;
+    }
+    .card span { color: var(--muted); font-size: 0.95rem; line-height: 1.4; display: block; }
+    .badge {
+      display: inline-block;
+      margin: 0.45rem 0.3rem 0 0;
+      padding: 0.18rem 0.55rem;
+      border-radius: 999px;
+      background: #eef0f8;
+      color: var(--blue);
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .badge.pay { background: #fff3e6; color: #9a4b08; }
+    .shot {
+      display: grid;
+      grid-template-columns: minmax(220px, 28%) 1fr;
+      gap: 1.1rem;
+      min-height: 0;
+      flex: 1;
+    }
+    .copy { min-width: 0; }
+    .copy ul {
+      margin: 0.55rem 0 0;
+      padding-left: 1.1rem;
+      line-height: 1.45;
+      font-size: 0.98rem;
+    }
+    .copy li { margin-bottom: 0.4rem; }
+    .frame {
+      min-height: 0;
+      background: #fff;
+      border: 1px solid rgba(40,48,109,0.12);
+      border-radius: 14px;
+      box-shadow: 0 12px 36px rgba(26,33,71,0.12);
+      overflow: hidden;
+      display: flex;
+    }
+    .frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: top center;
+      background: #f6f7fb;
+    }
+    .duo, .trio, .stack {
+      display: grid;
+      gap: 0.75rem;
+      flex: 1;
+      min-height: 0;
+    }
+    .duo { grid-template-columns: 1fr 1fr; }
+    .trio { grid-template-columns: 1fr 1fr 1fr; }
+    .stack { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+    .tile {
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+    .tile figcaption {
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .tile .frame { flex: 1; }
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.7rem;
+    }
+    .step {
+      background: #fff;
+      border-radius: 12px;
+      border: 1px solid rgba(40,48,109,0.12);
+      padding: 0.8rem 0.9rem;
+    }
+    .step b { display: block; color: var(--blue); margin-bottom: 0.25rem; }
+    .step span { color: var(--muted); font-size: 0.9rem; line-height: 1.35; }
+    .bar {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.7rem 1.2rem;
+      background: rgba(26,33,71,0.94);
+      color: #fff;
+      font-size: 0.85rem;
+      z-index: 10;
+    }
+    .bar button {
+      background: var(--orange);
+      color: #fff;
+      border: 0;
+      border-radius: 8px;
+      padding: 0.42rem 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .bar button:disabled { opacity: 0.4; cursor: default; }
+    .dots { display: flex; gap: 0.32rem; flex-wrap: wrap; justify-content: center; max-width: 46vw; }
+    .dots button {
+      width: 0.5rem; height: 0.5rem; padding: 0;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.35);
+      border: 0;
+      cursor: pointer;
+    }
+    .dots button.on { background: var(--orange); }
+    .brand { font-weight: 700; letter-spacing: 0.02em; }
+    .brand em { color: var(--orange); font-style: normal; }
+    @media (max-width: 980px) {
+      .slide { padding: 1.2rem 1rem 5rem; }
+      .shot, .duo, .trio, .stack, .card-grid, .steps { grid-template-columns: 1fr; }
+      .frame { min-height: 42vh; }
+    }
+  </style>
+</head>
+<body>
+  <div class="deck" id="deck">
+
+    <section class="slide hero active">
+      <div class="eyebrow">TeamUp · SQY Ping · 24 décembre 2026</div>
+      <h1>Boutique matériel, de la commande à la remise</h1>
+      <p class="lede">Trois adhérents, trois paniers, deux modes de paiement, les mails reçus, le circuit RG Sport, puis la remise au gymnase et au pointage.</p>
+      <p class="lede hint">← → ou boutons · F pour plein écran</p>
+    </section>
+
+    <section class="slide center">
+      <div class="eyebrow">Scénario</div>
+      <h2>Trois commandes jouées de bout en bout</h2>
+      <div class="card-grid">
+        <div class="card">
+          <strong>Léa MARTIN</strong>
+          <span>Hexer Grip, Chila Off, GTT 40. Uniquement des articles RG Sport. Paiement par carte bancaire.</span>
+          <span class="badge">RG Sport</span><span class="badge pay">CB · 111,98 €</span>
+        </div>
+        <div class="card">
+          <strong>Hugo BERNARD</strong>
+          <span>Stiga Allround, Colle Butterfly, Housse Basic. Uniquement hors RG Sport. Règlement en espèces au club.</span>
+          <span class="badge">Hors RG Sport</span><span class="badge pay">Espèces · 64,60 €</span>
+        </div>
+        <div class="card">
+          <strong>Inès PETIT</strong>
+          <span>Waldner Allplay en stock, plus Timber All et Backside D. Commande mixte, réglée en espèces.</span>
+          <span class="badge">Mixte</span><span class="badge pay">Espèces · 90,18 €</span>
+        </div>
+      </div>
+      <div class="steps">
+        <div class="step"><b>1. Commander</b><span>Boutique, panier, choix du gymnase de retrait.</span></div>
+        <div class="step"><b>2. Payer</b><span>Carte tout de suite, ou espèces enregistrées à réception. Les mails suivent chaque étape.</span></div>
+        <div class="step"><b>3. Approvisionner</b><span>Lot RG Sport, réception hors RG, répartition gymnase.</span></div>
+        <div class="step"><b>4. Remettre</b><span>Feuille gymnase, ou entraîneur au pointage : déjà payé, ou encore à régler.</span></div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="eyebrow">Léa · boutique</div>
+      <h2>L’adhérente choisit un article RG Sport</h2>
+      <div class="shot">
+        <div class="copy">
+          <p class="lede">Léa est connectée sans rôle staff. Elle commande pour elle-même.</p>
+          <ul>
+            <li>Fiche Andro Hexer Grip, variante 1.8 Noir, tarif club 44,90 €.</li>
+            <li>Article à commander : le club prépare dès que possible.</li>
+            <li>Le panier se remplit ensuite avec deux autres articles RG Sport.</li>
+          </ul>
+        </div>
+        <div class="frame"><img src="screens/02-fiche-hexer-lea.png" alt="Fiche produit Andro Hexer Grip" /></div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="eyebrow">Léa · panier RG Sport</div>
+      <h2>Trois articles, retrait à Voisins, paiement par carte</h2>
+      <div class="shot">
+        <div class="copy">
+          <p class="lede">Le panier de Léa contient uniquement du RG Sport.</p>
+          <ul>
+            <li>Hexer Grip, Chila Off, GTT 40.</li>
+            <li>Total 111,98 €, retrait Gymnase des pyramides.</li>
+            <li>Elle choisit <strong>Payer par carte</strong>.</li>
+          </ul>
+        </div>
+        <div class="frame"><img src="screens/03-panier-lea-rg-sport.png" alt="Panier Léa RG Sport" /></div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="eyebrow">Léa · carte bancaire</div>
+      <h2>Le paiement carte passe par Stripe</h2>
+      <div class="shot">
+        <div class="copy">
+          <p class="lede">Checkout Stripe au nom de l’association SQY Ping.</p>
+          <ul>
+            <li>Les trois lignes du panier sont reprises.</li>
+            <li>Montant 111,98 €.</li>
+            <li>Après paiement, TeamUp enregistre la commande comme payée.</li>
+          </ul>
+        </div>
+        <div class="frame"><img src="screens/04-stripe-checkout-lea.png" alt="Checkout Stripe de la commande Léa" /></div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="eyebrow">Léa · confirmation</div>
+      <h2>Commande payée, facture et reçu disponibles</h2>
+      <div class="shot">
+        <div class="copy">
+          <p class="lede">EQ-20261224-PO8J est enregistrée et payée.</p>
+          <ul>
+            <li>Statut Commandée, pastille Payée.</li>
+            <li>Facture 2026-MAT0292 et reçu 2026-RMT0012.</li>
+            <li>Dans Mes commandes, Léa voit le suivi tout de suite.</li>
+          </ul>
+        </div>
+        <div class="frame"><img src="screens/05-commande-lea-payee.png" alt="Commande Léa payée par carte" /></div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="eyebrow">Léa · Mes commandes</div>
+      <h2>La commande apparaît dans le suivi adhérent</h2>
+      <div class="shot">
+        <div class="copy">
+          <p class="lede">Juste après le paiement carte, la liste Mes commandes affiche le dossier de Léa.</p>
+          <ul>
+            <li>EQ-20261224-PO8J · 111,98 € · Voisins.</li>
+            <li>Commandée · Payée.</li>
+          </ul>
+        </div>
+        <div class="frame"><img src="screens/06-mes-commandes-lea.png" alt="Mes commandes Léa après paiement carte" /></div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="eyebrow">Mails · Léa · carte bancaire</div>
+      <h2>Confirmation, puis facture et reçu après le paiement carte</h2>
+      <div class="duo">
+        <figure class="tile">
+          <figcaption>12:19 · Commande enregistrée, paiement carte à finaliser</figcaption>
+          <div class="frame"><img src="screens/mail-01-lea-confirmation.png" alt="Mail de confirmation de commande Léa" /></div>
+        </figure>
+        <figure class="tile">
+          <figcaption>12:22 · Facture 2026-MAT0292 et reçu 2026-RMT0012 joints</figcaption>
+          <div class="frame"><img src="screens/mail-02-lea-facture-recu.png" alt="Mail facture et reçu Léa après paiement carte" /></div>
+        </figure>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="eyebrow">Hugo · hors RG Sport</div>
+      <h2>Trois articles hors RG Sport, règlement au club</h2>
+      <div class="duo">
+        <figure class="tile">
+          <figcaption>Panier Hugo · 64,60 €</figcaption>
+          <div class="frame"><img src="screens/07-panier-hugo-hors-rg.png" alt="Panier Hugo hors RG Sport" /></div>
+        </figure>
+        <figure class="tile">
+          <figcaption>Commande EQ-20261224-K1HU · À régler</figcaption>
+          <div class="frame"><img src="screens/08-commande-hugo-a-regler.png" alt="Commande Hugo en attente de règlement" /></div>
+        </figure>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="eyebrow">Inès · commande mixte</div>
+      <h2>Un article RG Sport en stock, deux articles hors RG Sport</h2>
+      <div class="duo">
+        <figure class="tile">
+          <figcaption>Panier Inès · 90,18 €</figcaption>
+          <div class="frame"><img src="screens/09-panier-ines-mixte.png" alt="Panier mixte Inès" /></div>
+        </figure>
+        <figure class="tile">
+          <figcaption>Commande EQ-20261224-2KL8 · À régler</figcaption>
+          <div class="frame"><img src="screens/10-commande-ines-mixte.png" alt="Commande mixte Inès" /></div>
+        </figure>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="eyebrow">Mails · règlement au club</div>
+      <h2>Hugo et Inès reçoivent la confirmation, avec le règlement en chèque ou espèces</h2>
+      <div class="duo">
+        <figure class="tile">
+          <figcaption>Hugo · EQ-20261224-K1HU · 64,60 €</figcaption>
+          <div class="frame"><img src="screens/mail-03-hugo-confirmation.png" alt="Mail de confirmation de commande Hugo" /></div>
+        </figure>
+        <figure class="tile">
+          <figcaption>Inès · EQ-20261224-2KL8 · 90,18 €</figcaption>
+          <div class="frame"><img src="screens/mail-04-ines-confirmation.png" alt="Mail de confirmation de commande Inès" /></div>
+        </figure>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="eyebrow">Gestion · préparation</div>
+      <h2>Les commandes arrivent en préparation, encore incomplètes</h2>
+      <div class="shot">
+        <div class="copy">
+          <p class="lede">Côté club, le gymnase de Voisins montre les dossiers à servir.</p>
+          <ul>
+            <li>Inès : Waldner déjà en stock, Timber All et Backside D à commander.</li>
+            <li>Hugo : les trois lignes hors RG Sport sont à commander.</li>
+            <li>Léa, juste en dessous, attend le lot RG Sport.</li>
+          </ul>
+        </div>
+        <div class="frame"><img src="screens/11-preparation-trois-commandes.png" alt="Préparation des commandes à Voisins" /></div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="eyebrow">Fournisseur</div>
+      <h2>RG Sport et hors RG Sport sont traités séparément</h2>
+      <div class="shot">
+        <div class="copy">
+          <p class="lede">L’onglet Fournisseur sépare les deux circuits d’achat.</p>
+          <ul>
+            <li>Les trois articles de Léa sont cochés pour le lot RG Sport.</li>
+            <li>Les articles hors RG Sport se réceptionnent un par un.</li>
+            <li>La réception hors RG sert d’abord le stock, puis les commandes en attente.</li>
+          </ul>
+        </div>
+        <div class="frame"><img src="screens/12-fournisseur-a-commander.png" alt="Listes à commander RG Sport et hors RG Sport" /></div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="eyebrow">RG Sport · lot</div>
+      <h2>Création du lot RG-PRES-1224, puis commande fournisseur</h2>
+      <div class="duo">
+        <figure class="tile">
+          <figcaption>Brouillon : mail prêt, n° RG-PRES-1224</figcaption>
+          <div class="frame"><img src="screens/13-lot-rg-brouillon.png" alt="Lot RG Sport en brouillon" /></div>
+        </figure>
+        <figure class="tile">
+          <figcaption>Lot marqué commandé, prêt à réceptionner</figcaption>
+          <div class="frame"><img src="screens/14-lot-rg-commande.png" alt="Lot RG Sport commandé" /></div>
+        </figure>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="eyebrow">RG Sport · réception</div>
+      <h2>Le lot est reçu et réparti au gymnase de Léa</h2>
+      <div class="shot">
+        <div class="copy">
+          <p class="lede">Réceptionner et répartir affecte les quantités reçues aux commandes.</p>
+          <ul>
+            <li>Lot RG-PRES-1224 : Hexer, Chila Off, GTT 40.</li>
+            <li>Les trois lignes sont attribuées à Léa MARTIN, commande EQ-20261224-PO8J.</li>
+            <li>Gymnase : Voisins-le-Bretonneux — Gymnase des pyramides.</li>
+          </ul>
+        </div>
+        <div class="frame"><img src="screens/15-lot-rg-recu-reparti.png" alt="Lot RG Sport reçu et réparti" /></div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="eyebrow">Préparation · À retirer</div>
+      <h2>Les commandes complètes passent À retirer</h2>
+      <div class="shot">
+        <div class="copy">
+          <p class="lede">Après stock et réceptions, le club peut prévenir le retrait.</p>
+          <ul>
+            <li>Inès et Hugo sont À retirer, encore À régler.</li>
+            <li>Les factures 2026-MAT0293 et 2026-MAT0294 sont émises.</li>
+            <li>Léa, déjà payée par carte, suit le même passage À retirer.</li>
+          </ul>
+        </div>
+        <div class="frame"><img src="screens/16-preparation-a-retirer.png" alt="Commandes À retirer au gymnase de Voisins" /></div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="eyebrow">Mails · prête à retirer</div>
+      <h2>Chaque adhérent est prévenu, avec la facture jointe</h2>
+      <div class="duo">
+        <figure class="tile">
+          <figcaption>Léa · déjà payée par carte · facture 2026-MAT0292</figcaption>
+          <div class="frame"><img src="screens/mail-05-lea-prete.png" alt="Mail commande prête Léa, règlement enregistré" /></div>
+        </figure>
+        <figure class="tile">
+          <figcaption>Inès · encore à régler · facture 2026-MAT0293</figcaption>
+          <div class="frame"><img src="screens/mail-06-ines-prete.png" alt="Mail commande prête Inès, règlement attendu" /></div>
+        </figure>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="eyebrow">Mails · prête à retirer</div>
+      <h2>Hugo reçoit le même mail, avec la facture 2026-MAT0294</h2>
+      <div class="shot">
+        <div class="copy">
+          <p class="lede">Le mail de Hugo reprend le cas impayé : remise contre règlement, carte depuis TeamUp, ou chèque / espèces au club.</p>
+          <ul>
+            <li>Commande EQ-20261224-K1HU prête à retirer.</li>
+            <li>Facture 2026-MAT0294 jointe, 64,60 €.</li>
+            <li>Gymnase des pyramides à Voisins.</li>
+          </ul>
+        </div>
+        <div class="frame"><img src="screens/mail-07-hugo-prete.png" alt="Mail commande prête Hugo, règlement attendu" /></div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="eyebrow">Espèces · avant réception</div>
+      <h2>Les deux commandes espèces restent dans Impayés</h2>
+      <div class="shot">
+        <div class="copy">
+          <p class="lede">Hugo et Inès ont choisi de régler au club.</p>
+          <ul>
+            <li>Onglet Impayés : Relancer, Chèque reçu, Espèces reçues.</li>
+            <li>Les dossiers sont À retirer, le règlement n’est pas encore pris en compte.</li>
+          </ul>
+        </div>
+        <div class="frame"><img src="screens/17-impayes-avant-especes.png" alt="Impayés avant enregistrement des espèces" /></div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="eyebrow">Espèces · après réception</div>
+      <h2>Espèces reçues : plus aucune commande en attente de règlement</h2>
+      <div class="shot">
+        <div class="copy">
+          <p class="lede">Le secrétariat enregistre la réception des espèces pour Hugo et Inès.</p>
+          <ul>
+            <li>Les deux dossiers quittent la liste Impayés.</li>
+            <li>Le message confirme qu’aucune commande matériel n’attend plus de règlement.</li>
+            <li>La commande carte de Léa n’y figurait déjà plus.</li>
+          </ul>
+        </div>
+        <div class="frame"><img src="screens/18-impayes-apres-especes.png" alt="Impayés après enregistrement des espèces" /></div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="eyebrow">Mails · espèces reçues</div>
+      <h2>Après l’encaissement, Inès et Hugo reçoivent leur reçu</h2>
+      <div class="duo">
+        <figure class="tile">
+          <figcaption>Inès · reçu 2026-RMT0013 · 90,18 €</figcaption>
+          <div class="frame"><img src="screens/mail-08-ines-recu.png" alt="Mail reçu matériel Inès après espèces" /></div>
+        </figure>
+        <figure class="tile">
+          <figcaption>Hugo · reçu 2026-RMT0014 · 64,60 €</figcaption>
+          <div class="frame"><img src="screens/mail-09-hugo-recu.png" alt="Mail reçu matériel Hugo après espèces" /></div>
+        </figure>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="eyebrow">Remise</div>
+      <h2>Au gymnase, les commandes payées sont prêtes à remettre</h2>
+      <div class="shot">
+        <div class="copy">
+          <p class="lede">Onglet Remise, filtre Voisins, commandes À retirer.</p>
+          <ul>
+            <li>Hugo et Inès : À retirer · Payée, bouton Marquer remise.</li>
+            <li>Léa est sur la même feuille de remise, juste en dessous.</li>
+            <li>Après les trois remises, plus aucune commande n’attend au gymnase.</li>
+          </ul>
+        </div>
+        <div class="frame"><img src="screens/19-remise-voisins.png" alt="Feuille de remise Voisins" /></div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="eyebrow">Remise · pointage</div>
+      <h2>Pendant la séance, l’entraîneur voit le matériel à remettre</h2>
+      <div class="shot">
+        <div class="copy">
+          <p class="lede">Jeudi 17h00 à Voisins, page Pointage. Hugo et Léa ont chacun une commande À retirer.</p>
+          <ul>
+            <li>La fiche affiche <strong>Matériel à remettre</strong> seulement si la commande est prête pour ce gymnase.</li>
+            <li>Hugo n’a pas encore réglé : le chip <strong>À régler</strong> s’ajoute. La remise se fait contre paiement.</li>
+            <li>Léa est déjà payée : seul le chip de remise apparaît.</li>
+            <li>Pointer et remettre restent deux gestes distincts.</li>
+          </ul>
+        </div>
+        <div class="frame"><img src="screens/28-pointage-remise-payee-et-a-regler.png" alt="Pointage Voisins avec remise payée et à régler" /></div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="eyebrow">Remise · deux cas</div>
+      <h2>À régler lors de la remise, ou déjà payé</h2>
+      <div class="stack">
+        <figure class="tile">
+          <figcaption>Hugo BERNARD · encore à régler · l’entraîneur voit À régler avant de cliquer Matériel remis</figcaption>
+          <div class="frame"><img src="screens/29-pointage-hugo-a-regler.png" alt="Fiche Hugo au pointage, matériel à remettre et à régler" /></div>
+        </figure>
+        <figure class="tile">
+          <figcaption>Léa MARTIN · déjà payée · remise simple, sans chip À régler</figcaption>
+          <div class="frame"><img src="screens/30-pointage-lea-payee.png" alt="Fiche Léa au pointage, matériel à remettre déjà payé" /></div>
+        </figure>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="eyebrow">Suivi adhérent · Léa</div>
+      <h2>Mes commandes et fiche : Remise · Payée</h2>
+      <div class="duo">
+        <figure class="tile">
+          <figcaption>Mes commandes · EQ-20261224-PO8J · 111,98 €</figcaption>
+          <div class="frame"><img src="screens/21-mes-commandes-lea-remise.png" alt="Mes commandes Léa après remise" /></div>
+        </figure>
+        <figure class="tile">
+          <figcaption>Fiche Léa MARTIN · section Matériel</figcaption>
+          <div class="frame"><img src="screens/27-fiche-lea-materiel.png" alt="Fiche Léa, section Matériel" /></div>
+        </figure>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="eyebrow">Suivi adhérent · Hugo</div>
+      <h2>Mes commandes et fiche : Remise · Payée</h2>
+      <div class="duo">
+        <figure class="tile">
+          <figcaption>Mes commandes · EQ-20261224-K1HU · 64,60 €</figcaption>
+          <div class="frame"><img src="screens/23-mes-commandes-hugo.png" alt="Mes commandes Hugo après remise" /></div>
+        </figure>
+        <figure class="tile">
+          <figcaption>Fiche Hugo BERNARD · section Matériel</figcaption>
+          <div class="frame"><img src="screens/24-fiche-hugo-materiel.png" alt="Fiche Hugo, section Matériel" /></div>
+        </figure>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="eyebrow">Suivi adhérent · Inès</div>
+      <h2>Mes commandes et fiche : Remise · Payée</h2>
+      <div class="duo">
+        <figure class="tile">
+          <figcaption>Mes commandes · EQ-20261224-2KL8 · 90,18 €</figcaption>
+          <div class="frame"><img src="screens/25-mes-commandes-ines.png" alt="Mes commandes Inès après remise" /></div>
+        </figure>
+        <figure class="tile">
+          <figcaption>Fiche Inès PETIT · section Matériel</figcaption>
+          <div class="frame"><img src="screens/26-fiche-ines-materiel.png" alt="Fiche Inès, section Matériel" /></div>
+        </figure>
+      </div>
+    </section>
+
+    <section class="slide hero">
+      <div class="eyebrow">Synthèse</div>
+      <h1>Le circuit tient de la commande à la remise</h1>
+      <p class="lede">Carte bancaire pour Léa, espèces enregistrées à réception pour Hugo et Inès, mails de confirmation, facture, prêt à retirer et reçu, lot RG Sport reçu et réparti, remise au gymnase ou par l’entraîneur au pointage, commandes visibles dans Mes commandes et sur chaque fiche.</p>
+      <p class="lede hint">Captures du parcours joué le 24 décembre 2026 sur TeamUp.</p>
+    </section>
+
+  </div>
+
+  <div class="bar">
+    <span class="brand">Team<em>Up</em> · boutique matériel</span>
+    <div class="dots" id="dots"></div>
+    <div>
+      <button type="button" id="prev">Préc.</button>
+      <span id="counter" style="margin:0 0.75rem;opacity:0.85"></span>
+      <button type="button" id="next">Suiv.</button>
+    </div>
+  </div>
+
+  <script>
+    const slides = [...document.querySelectorAll(".slide")];
+    const dots = document.getElementById("dots");
+    const counter = document.getElementById("counter");
+    const prev = document.getElementById("prev");
+    const next = document.getElementById("next");
+    let i = 0;
+
+    slides.forEach((_, idx) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.setAttribute("aria-label", "Slide " + (idx + 1));
+      b.addEventListener("click", () => go(idx));
+      dots.appendChild(b);
+    });
+
+    function go(n) {
+      i = Math.max(0, Math.min(slides.length - 1, n));
+      slides.forEach((s, idx) => s.classList.toggle("active", idx === i));
+      [...dots.children].forEach((d, idx) => d.classList.toggle("on", idx === i));
+      counter.textContent = (i + 1) + " / " + slides.length;
+      prev.disabled = i === 0;
+      next.disabled = i === slides.length - 1;
+    }
+
+    prev.addEventListener("click", () => go(i - 1));
+    next.addEventListener("click", () => go(i + 1));
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") {
+        e.preventDefault(); go(i + 1);
+      } else if (e.key === "ArrowLeft" || e.key === "PageUp") {
+        e.preventDefault(); go(i - 1);
+      } else if (e.key === "f" || e.key === "F") {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+        else document.exitFullscreen?.();
+      } else if (e.key === "Home") go(0);
+      else if (e.key === "End") go(slides.length - 1);
+    });
+    go(0);
+  </script>
+</body>
+</html>

@@ -7,6 +7,7 @@ import { formatPersonDisplayName } from "@/lib/shared/person-name-format";
 import { SAGE_LABEL_MAX, SAGE_PIECE_MAX } from "./chart";
 
 const PIECE_RE = /^(FAC|AVO|REC|AID)-(\d{4})-(\d{4})-(\d+)$/;
+const EQUIPMENT_PIECE_RE = /^(\d{4})-(MAT|RMT|AVM)(\d+)$/;
 
 export function foldLabel(value: string): string {
   return value
@@ -35,14 +36,19 @@ export function formatParisDate(iso: string): string | null {
   return `${day}/${month}/${year}`;
 }
 
-/** Pièce Sage ≤ 17 car. `FAC-2026-2027-00009` → `FAC262700009`. */
+/** Pièce Sage ≤ 17 car. `FAC-2026-2027-00009` → `FAC262700009` ; `2026-MAT0277` → `2026MAT0277`. */
 export function compactPieceNumber(documentNumber: string): string {
-  const match = PIECE_RE.exec(documentNumber.trim());
-  if (!match) {
-    return documentNumber.replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, SAGE_PIECE_MAX);
+  const trimmed = documentNumber.trim();
+  const membership = PIECE_RE.exec(trimmed);
+  if (membership) {
+    const seq = membership[4].padStart(5, "0").slice(-5);
+    return `${membership[1]}${membership[2].slice(2)}${membership[3].slice(2)}${seq}`;
   }
-  const seq = match[4].padStart(5, "0").slice(-5);
-  return `${match[1]}${match[2].slice(2)}${match[3].slice(2)}${seq}`;
+  const equipment = EQUIPMENT_PIECE_RE.exec(trimmed);
+  if (equipment) {
+    return `${equipment[1]}${equipment[2]}${equipment[3]}`.slice(0, SAGE_PIECE_MAX);
+  }
+  return trimmed.replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, SAGE_PIECE_MAX);
 }
 
 export function reversalPieceNumber(documentNumber: string): string {

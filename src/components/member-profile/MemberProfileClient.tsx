@@ -23,6 +23,7 @@ import { MemberClubDocumentsSection } from "./MemberClubDocumentsSection";
 import { MemberSlotsSection } from "./MemberSlotsSection";
 import { MemberAttendanceSection } from "./MemberAttendanceSection";
 import { MemberCampsSection } from "./MemberCampsSection";
+import { MemberEquipmentSection } from "./MemberEquipmentSection";
 import { MemberFinanceSection } from "./MemberFinanceSection";
 
 type Props = {
@@ -194,6 +195,11 @@ export function MemberProfileClient({ registrationId }: Props) {
           registrationId={registrationId}
         />
       </Box>
+
+      <MemberEquipmentSection
+        registrationId={registrationId}
+        isOwner={profile.viewer.isOwner}
+      />
 
       {!profile.viewer.canManage ? (
         <Alert severity="info" variant="outlined">

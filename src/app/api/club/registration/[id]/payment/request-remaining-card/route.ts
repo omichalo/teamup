@@ -16,6 +16,8 @@ import {
   preparePaymentForRemainingCardCheckout,
 } from "@/lib/club-registration/payment/create-remaining-balance-checkout";
 import { getAppBaseUrl } from "@/lib/club-registration/stripe";
+import { reconcileRegistrationStripePayment } from "@/lib/club-registration/payment/confirm-stripe-checkout-session";
+import { inspectStoredCheckoutSession } from "@/lib/stripe/checkout-session";
 import {
   formatRegistrationPaymentEmailsForStorage,
   resolveRegistrationPaymentRecipientEmails,
@@ -56,17 +58,62 @@ export async function POST(
       return jsonNoStore({ error: "Dossier introuvable" }, { status: 404 });
     }
 
-    const data = snap.data() ?? {};
-    const payment = normalizeRegistrationPayment(data);
+    await reconcileRegistrationStripePayment({
+      db,
+      registrationId: id,
+      actorUid: auth.uid,
+    });
+    const refreshed = await docRef.get();
+    const data = refreshed.data() ?? snap.data() ?? {};
+    const storedSessionId =
+      typeof data.stripeCheckoutSessionId === "string"
+        ? data.stripeCheckoutSessionId
+        : null;
+    let storedKind: "none" | "paid" | "open" | "other" = "none";
+    let openCheckoutUrl: string | null = null;
+    try {
+      const stored = await inspectStoredCheckoutSession(storedSessionId);
+      storedKind = stored.kind;
+      if (stored.kind === "open") {
+        openCheckoutUrl = stored.url;
+      }
+      if (stored.kind === "paid") {
+        await reconcileRegistrationStripePayment({
+          db,
+          registrationId: id,
+          actorUid: auth.uid,
+        });
+      }
+    } catch (inspectError) {
+      console.error("[remaining-card] inspect", inspectError);
+      if (storedSessionId) {
+        return jsonNoStore(
+          { error: "Impossible de vérifier le paiement en cours." },
+          { status: 503 }
+        );
+      }
+    }
+    const afterInspect = storedKind === "paid" ? await docRef.get() : refreshed;
+    const live = afterInspect.data() ?? data;
+    const payment = normalizeRegistrationPayment(live);
     const gate = assertCanRequestRemainingCardPayment({
       payment,
-      registrationData: data as Record<string, unknown>,
+      registrationData: live as Record<string, unknown>,
     });
     if (!gate.ok) {
-      return jsonNoStore({ error: gate.error }, { status: 400 });
+      return jsonNoStore(
+        { error: gate.error },
+        { status: storedKind === "paid" ? 409 : 400 }
+      );
+    }
+    if (openCheckoutUrl) {
+      return jsonNoStore(
+        { success: true, checkoutUrl: openCheckoutUrl },
+        { status: 200 }
+      );
     }
 
-    const paymentEmails = resolveRegistrationPaymentRecipientEmails(data);
+    const paymentEmails = resolveRegistrationPaymentRecipientEmails(live);
     const paymentEmail = paymentEmails[0] ?? null;
     if (!paymentEmail) {
       return jsonNoStore(
@@ -80,8 +127,8 @@ export async function POST(
 
     const adherentName =
       formatPersonDisplayName(
-        typeof data.firstName === "string" ? data.firstName : undefined,
-        typeof data.lastName === "string" ? data.lastName : undefined
+        typeof live.firstName === "string" ? live.firstName : undefined,
+        typeof live.lastName === "string" ? live.lastName : undefined
       ) || "adhérent";
     const baseUrl = getAppBaseUrl(req);
     const successUrl = `${baseUrl}/club/mes-inscriptions?payment=success&registration=${encodeURIComponent(id)}`;

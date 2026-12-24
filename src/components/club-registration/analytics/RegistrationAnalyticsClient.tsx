@@ -8,11 +8,10 @@ import {
   Container,
   Stack,
   Tab,
-  Tabs,
 } from "@mui/material";
 import type { RegistrationStatus } from "@/lib/club-registration/registration-status";
 import { REGISTRATION_STATUS_LABELS } from "@/lib/club-registration/registration-status";
-import { PageHeader } from "@/components/ui";
+import { PageHeader, SectionTabs } from "@/components/ui";
 import { AnalyticsCampaignTab } from "./AnalyticsCampaignTab";
 import { AnalyticsCrossTabPanel } from "./AnalyticsCrossTabPanel";
 import { AnalyticsExportButton } from "./AnalyticsExportButton";
@@ -110,7 +109,7 @@ export function RegistrationAnalyticsClient() {
               </Alert>
             ) : null}
 
-            <Tabs
+            <SectionTabs
               value={tab}
               onChange={(_, value: TabId) => setTab(value)}
               variant="scrollable"
@@ -123,7 +122,7 @@ export function RegistrationAnalyticsClient() {
               <Tab value="finance" label="Finances" />
               <Tab value="territory" label="Territoire" />
               <Tab value="cross" label="Analyse croisée" />
-            </Tabs>
+            </SectionTabs>
 
             {tab === "campaign" && campaignSummary.total === 0 ? (
               <Alert severity="info">

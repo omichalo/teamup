@@ -1,6 +1,7 @@
 import type { LayoutNavigationItem } from "@/components/layout-navigation";
 import { LAYOUT_NAV } from "@/components/layout-navigation";
 import { USER_ROLES, type UserRole } from "@/lib/auth/roles";
+import { HOME_LINK_META } from "@/lib/navigation/home-link-meta";
 
 export const HOME_HERO_IMAGE_SRC = "/sqyping-home-hero.jpg";
 export const HOME_HERO_IMAGE_ALT =
@@ -33,134 +34,6 @@ export type RoleHomeContent = {
   title: string;
   subtitle: string;
   sections: HomeDashboardSection[];
-};
-
-const HOME_LINK_META: Record<
-  string,
-  { description: string; cta: string; color: HomeLinkColor }
-> = {
-  "/joueurs": {
-    description: "Gérer les joueurs, participations et équipes préférées.",
-    cta: "Gérer les joueurs",
-    color: "primary",
-  },
-  "/equipes": {
-    description: "Consulter les équipes, résultats et classements.",
-    cta: "Voir les équipes",
-    color: "secondary",
-  },
-  "/disponibilites": {
-    description:
-      "Saisir les disponibilités par journée et suivre les réponses.",
-    cta: "Gérer les disponibilités",
-    color: "info",
-  },
-  "/compositions": {
-    description: "Composer les équipes en respectant les règles de brûlage.",
-    cta: "Composer les équipes",
-    color: "warning",
-  },
-  "/compositions/defaults": {
-    description: "Définir la base de chaque équipe en début de phase.",
-    cta: "Configurer les modèles",
-    color: "success",
-  },
-  "/club/demandes-adhesion": {
-    description: "Traiter les dossiers soumis et suivre les paiements.",
-    cta: "Ouvrir les dossiers",
-    color: "secondary",
-  },
-  "/club/adhesions-tableau": {
-    description:
-      "Vue d'ensemble de tous les dossiers, avec tri, filtres et export.",
-    cta: "Ouvrir le tableau",
-    color: "info",
-  },
-  "/club/statistiques-adherents": {
-    description: "KPI et graphiques sur les adhérents du club (sexe, âge, section, ville…).",
-    cta: "Voir les statistiques",
-    color: "primary",
-  },
-  "/admin": {
-    description: "Synchroniser les données FFTT et gérer les accès.",
-    cta: "Ouvrir l'administration",
-    color: "secondary",
-  },
-  "/club/parametrage-inscription": {
-    description: "Configurer campagnes, tarifs et règles d'adhésion.",
-    cta: "Configurer les campagnes",
-    color: "info",
-  },
-  "/club/export-comptable": {
-    description:
-      "Générer l'export Sage (écritures, tiers, anomalies) pour la comptabilité du club.",
-    cta: "Ouvrir l'export comptable",
-    color: "warning",
-  },
-  "/club/inscription": {
-    description:
-      "Créer un dossier d'adhésion pour vous, un proche ou un membre du club.",
-    cta: "Ouvrir le formulaire",
-    color: "primary",
-  },
-  "/club/mes-inscriptions": {
-    description: "Suivre vos propres dossiers d'adhésion.",
-    cta: "Voir mes dossiers",
-    color: "primary",
-  },
-  "/club/ma-fiche": {
-    description:
-      "Voir créneaux, présences et finances. En cas de plusieurs adhésions, choisissez la fiche.",
-    cta: "Ouvrir ma fiche",
-    color: "primary",
-  },
-  "/club/idees": {
-    description:
-      "Proposer une évolution TeamUp ou club, ou signaler un problème.",
-    cta: "Ouvrir la boîte à idées",
-    color: "warning",
-  },
-  "/club/validations-licence": {
-    description: "Saisir les licences FFTT et suivre les encaissements.",
-    cta: "Ouvrir l'espace licences",
-    color: "success",
-  },
-  "/club/matchs-hors-inscription": {
-    description:
-      "Suivre les joueurs ayant joué sans option dossier, et ceux qui ont payé sans avoir encore joué.",
-    cta: "Ouvrir le suivi",
-    color: "warning",
-  },
-  "/club/presences": {
-    description: "Pointer les présences d'entraînement et consulter les taux.",
-    cta: "Ouvrir le pointage",
-    color: "info",
-  },
-  "/club/creneaux": {
-    description: "Taux de remplissage des créneaux et liste des inscrits.",
-    cta: "Voir les créneaux",
-    color: "info",
-  },
-  "/club/presences/essais": {
-    description: "Relancer les personnes venues essayer un entraînement.",
-    cta: "Ouvrir les essais",
-    color: "warning",
-  },
-  "/club/stages": {
-    description: "Stages de vacances : créneaux, inscrits et pointage.",
-    cta: "Ouvrir les stages",
-    color: "info",
-  },
-  "/club/notes-de-frais": {
-    description: "Déclarer une note et suivre le remboursement.",
-    cta: "Ouvrir mes notes",
-    color: "warning",
-  },
-  "/club/notes-de-frais/gestion": {
-    description: "Valider, payer ou refuser les notes soumises par les adhérents.",
-    cta: "Ouvrir la file",
-    color: "secondary",
-  },
 };
 
 function isLayoutNavigationItem(
@@ -212,7 +85,7 @@ function intro(
 function playerHome(): RoleHomeContent {
   return intro(
     "Espace adhérent",
-    "Vos démarches d'adhésion et vos idées pour le club, au même endroit.",
+    "Vos démarches d'adhésion, vos commandes de matériel et vos idées, au même endroit.",
     [
       {
         id: "adhesions",
@@ -228,8 +101,12 @@ function playerHome(): RoleHomeContent {
       {
         id: "club",
         title: "Vie du club",
-        description: "Proposer une idée ou signaler un problème.",
-        items: cards([LAYOUT_NAV.boiteIdees]),
+        description: "Commander du matériel, suivre vos commandes et proposer une idée.",
+        items: cards([
+          LAYOUT_NAV.boutiqueMateriel,
+          LAYOUT_NAV.mesCommandesMateriel,
+          LAYOUT_NAV.boiteIdees,
+        ]),
       },
     ],
   );
@@ -257,12 +134,14 @@ function boardMemberHome(): RoleHomeContent {
         id: "club",
         title: "Vie du club",
         description:
-          "Présences aux entraînements, stages et idées pour le club.",
+          "Présences, stages, matériel et idées pour le club.",
         items: cards([
           LAYOUT_NAV.presences,
           LAYOUT_NAV.creneaux,
           LAYOUT_NAV.presencesEssais,
           LAYOUT_NAV.stages,
+          LAYOUT_NAV.boutiqueMateriel,
+          LAYOUT_NAV.mesCommandesMateriel,
           LAYOUT_NAV.boiteIdees,
         ]),
       },
@@ -294,8 +173,13 @@ function assistantSecretaryHome(): RoleHomeContent {
       {
         id: "club",
         title: "Vie du club",
-        description: "Consulter les stages et proposer une idée.",
-        items: cards([LAYOUT_NAV.stages, LAYOUT_NAV.boiteIdees]),
+        description: "Consulter les stages, commander du matériel et proposer une idée.",
+        items: cards([
+          LAYOUT_NAV.stages,
+          LAYOUT_NAV.boutiqueMateriel,
+          LAYOUT_NAV.mesCommandesMateriel,
+          LAYOUT_NAV.boiteIdees,
+        ]),
       },
     ],
   );
@@ -304,7 +188,7 @@ function assistantSecretaryHome(): RoleHomeContent {
 function coachHome(): RoleHomeContent {
   return intro(
     "Espace coach",
-    "Préparez le championnat et consultez les adhésions du club.",
+    "Préparez le championnat, consultez les adhésions et suivez le matériel du club.",
     [
       {
         id: "championnat",
@@ -336,13 +220,24 @@ function coachHome(): RoleHomeContent {
         id: "club",
         title: "Vie du club",
         description:
-          "Présences aux entraînements et remontées sur l'application.",
+          "Présences, matériel à préparer et remontées sur l'application.",
         items: cards([
           LAYOUT_NAV.presences,
           LAYOUT_NAV.creneaux,
           LAYOUT_NAV.stages,
+          LAYOUT_NAV.boutiqueMateriel,
+          LAYOUT_NAV.mesCommandesMateriel,
+          LAYOUT_NAV.materielGestion,
           LAYOUT_NAV.boiteIdees,
-        ]),
+        ]).map((item) =>
+          item.href === "/club/materiel/gestion"
+            ? {
+                ...item,
+                description:
+                  "Préparer les commandes, commander le matériel manquant, puis remettre au gymnase.",
+              }
+            : item
+        ),
       },
     ],
   );
@@ -351,7 +246,7 @@ function coachHome(): RoleHomeContent {
 function treasurerHome(): RoleHomeContent {
   return intro(
     "Espace trésorerie",
-    "Validez et suivez les notes de frais du club, puis exportez pour la comptabilité.",
+    "Validez les notes de frais, suivez les impayés matériel, puis exportez pour la comptabilité.",
     [
       {
         id: "tresorerie",
@@ -368,8 +263,21 @@ function treasurerHome(): RoleHomeContent {
       {
         id: "club",
         title: "Vie du club",
-        description: "Proposer une idée ou signaler un problème.",
-        items: cards([LAYOUT_NAV.boiteIdees]),
+        description: "Impayés matériel, commandes et idées pour le club.",
+        items: cards([
+          LAYOUT_NAV.materielGestion,
+          LAYOUT_NAV.boutiqueMateriel,
+          LAYOUT_NAV.mesCommandesMateriel,
+          LAYOUT_NAV.boiteIdees,
+        ]).map((item) =>
+          item.href === "/club/materiel/gestion"
+            ? {
+                ...item,
+                description:
+                  "Relancer les impayés matériel et enregistrer les règlements.",
+              }
+            : item
+        ),
       },
     ],
   );
@@ -404,12 +312,15 @@ function secretaryHome(): RoleHomeContent {
         id: "club",
         title: "Vie du club",
         description:
-          "Présences aux entraînements et remontées sur l'application.",
+          "Présences, essais, matériel et remontées sur l'application.",
         items: cards([
           LAYOUT_NAV.presences,
           LAYOUT_NAV.creneaux,
           LAYOUT_NAV.stages,
           LAYOUT_NAV.presencesEssais,
+          LAYOUT_NAV.boutiqueMateriel,
+          LAYOUT_NAV.mesCommandesMateriel,
+          LAYOUT_NAV.materielGestion,
           LAYOUT_NAV.boiteIdees,
         ]),
       },
@@ -458,12 +369,15 @@ function adminHome(): RoleHomeContent {
       {
         id: "club",
         title: "Vie du club",
-        description: "Présences, administration de la plateforme et remontées.",
+        description: "Présences, matériel, administration et remontées.",
         items: cards([
           LAYOUT_NAV.presences,
           LAYOUT_NAV.creneaux,
           LAYOUT_NAV.stages,
           LAYOUT_NAV.presencesEssais,
+          LAYOUT_NAV.boutiqueMateriel,
+          LAYOUT_NAV.mesCommandesMateriel,
+          LAYOUT_NAV.materielGestion,
           LAYOUT_NAV.administration,
           LAYOUT_NAV.boiteIdees,
         ]),

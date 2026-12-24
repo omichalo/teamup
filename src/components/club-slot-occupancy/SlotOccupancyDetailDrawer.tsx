@@ -8,11 +8,10 @@ import {
   IconButton,
   Stack,
   Tab,
-  Tabs,
   Typography,
 } from "@mui/material";
 import { Close } from "@mui/icons-material";
-import { TabPanel } from "@/components/ui";
+import { SectionTabs, TabPanel } from "@/components/ui";
 import { SLOT_ENROLLMENTS_CLOSED_LABEL } from "@/lib/club-registration-config/slot-enrollments";
 import { additionalSlotScheduleLabel } from "@/lib/club-slot-occupancy/presentation";
 import { readJsonResponse } from "@/lib/http/read-json-response";
@@ -151,11 +150,12 @@ export function SlotOccupancyDetailDrawer({
             </IconButton>
           </Stack>
 
-          <Tabs
+          <SectionTabs
             value={tab}
             onChange={(_, value: number) => setTab(value)}
             variant="fullWidth"
             aria-label="Détail du créneau"
+            marginBottom={1.5}
           >
             <Tab
               label="Inscrits"
@@ -172,7 +172,7 @@ export function SlotOccupancyDetailDrawer({
               id={`${TAB_BASE}-tab-2`}
               aria-controls={`${TAB_BASE}-tabpanel-2`}
             />
-          </Tabs>
+          </SectionTabs>
 
           <Box sx={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
             <TabPanel value={tab} index={0} baseId={TAB_BASE} contentSx={{ height: "100%" }}>

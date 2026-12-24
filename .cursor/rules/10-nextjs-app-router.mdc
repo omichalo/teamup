@@ -12,6 +12,7 @@ alwaysApply: false
 - Par défaut, créer des Server Components. N'ajouter 'use client' que si c'est nécessaire (state, effets, événements, hooks client).
 - Pour les routes API, utiliser les route handlers dans 'app/\*\*/route.ts' avec les bonnes signatures Request/Response.
 - Respecter les conventions Next : 'page.tsx', 'layout.tsx', 'loading.tsx', 'error.tsx', 'not-found.tsx' quand cela a du sens.
+- Nouvelle page de parcours : ajouter un `loading.tsx` feuille dont le fallback est le squelette de **cette** page (cf. `22-ui-modernity.mdc`, section Transitions).
 - Utiliser le cache Next/fetch de façon explicite (cache, revalidate) et éviter les appels inutiles côté client.
 - Forcer le runtime Node.js pour les routes API nécessitant des modules Node.js : `export const runtime = "nodejs";`
 

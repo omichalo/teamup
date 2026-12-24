@@ -13,7 +13,10 @@ export type SageChartAccountRow = {
 
 /** Journaux proposés pour l'export Sage (affichage secrétariat, 2 car. pour XImport). */
 export const SAGE_CHART_JOURNALS: readonly SageChartJournalRow[] = [
-  { code: SAGE_JOURNALS.sales, usage: "Factures, compléments, avoirs" },
+  {
+    code: SAGE_JOURNALS.sales,
+    usage: "Factures, compléments, avoirs, ventes matériel",
+  },
   {
     code: SAGE_JOURNALS.bank,
     usage: "Carte Stripe, SumUp, virement, chèque, chèques vacances, autre",
@@ -28,6 +31,11 @@ export const SAGE_CHART_ACCOUNTS: readonly SageChartAccountRow[] = [
     account: SAGE_ACCOUNTS.client,
     label: "Clients adhérents",
     usualSense: "Débit à la facture",
+  },
+  {
+    account: SAGE_ACCOUNTS.merchandise,
+    label: "Ventes de matériel",
+    usualSense: "Crédit à la facture MAT",
   },
   {
     account: SAGE_ACCOUNTS.cotisation,

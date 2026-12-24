@@ -326,6 +326,38 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Boutique matériel — Admin SDK uniquement (routes /api/club/equipment/*).
+    match /equipmentProducts/{productId} {
+      allow read, write: if false;
+    }
+    match /equipmentCategories/{categoryId} {
+      allow read, write: if false;
+    }
+    match /equipmentStock/{sku} {
+      allow read, write: if false;
+    }
+    match /equipmentStockMovements/{movementId} {
+      allow read, write: if false;
+    }
+    match /equipmentOrders/{orderId} {
+      allow read, write: if false;
+    }
+    match /equipmentSupplierOrders/{orderId} {
+      allow read, write: if false;
+    }
+    match /equipmentInvoiceCounters/{year} {
+      allow read, write: if false;
+    }
+    match /equipmentReceiptCounters/{year} {
+      allow read, write: if false;
+    }
+    match /equipmentCreditNoteCounters/{year} {
+      allow read, write: if false;
+    }
+    match /equipmentRgSportCache/{docId} {
+      allow read, write: if false;
+    }
+
     // ============================================
     // Règle par défaut : refuser tout accès non explicitement autorisé
     // ============================================

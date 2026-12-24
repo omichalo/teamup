@@ -14,6 +14,7 @@ import { initializeApp, applicationDefault, cert, getApps } from "firebase-admin
 import { getFirestore } from "firebase-admin/firestore";
 import {
   anomaliesToCsv,
+  buildSageExportForEquipmentOrder,
   buildSageExportForRegistration,
   sageLinesToDetailCsv,
   sageLinesToImportCsv,
@@ -22,6 +23,8 @@ import {
   thirdPartiesToCsv,
 } from "../src/lib/accounting-export";
 import type { SageEntryLine, SageExportAnomaly, SageThirdParty } from "../src/lib/accounting-export";
+import { EQUIPMENT_ORDERS_COLLECTION } from "../src/lib/equipment/collections";
+import { serializeOrder } from "../src/lib/equipment/serialize";
 
 const COLLECTION = "clubRegistrations";
 
@@ -153,18 +156,50 @@ async function main(): Promise<void> {
   const db = getFirestore();
   const snap = await db.collection(COLLECTION).get();
 
+  const registrationsById = new Map<string, Record<string, unknown>>();
   const lines: SageEntryLine[] = [];
   const anomalies: SageExportAnomaly[] = [];
   const parties: SageThirdParty[] = [];
   let exportedRegistrations = 0;
 
   for (const doc of snap.docs) {
-    const exported = buildSageExportForRegistration(doc.id, doc.data());
+    const data = (doc.data() ?? {}) as Record<string, unknown>;
+    registrationsById.set(doc.id, data);
+    const exported = buildSageExportForRegistration(doc.id, data);
     if (exported.lines.length === 0 && exported.anomalies.length === 0) {
       continue;
     }
     if (exported.lines.length > 0) {
       exportedRegistrations += 1;
+    }
+    lines.push(...exported.lines);
+    anomalies.push(...exported.anomalies);
+    if (exported.thirdParty) {
+      parties.push(exported.thirdParty);
+    }
+  }
+
+  const ordersSnap = await db.collection(EQUIPMENT_ORDERS_COLLECTION).get();
+  let equipmentOrdersWithEntries = 0;
+  for (const doc of ordersSnap.docs) {
+    const order = serializeOrder(doc.id, doc.data() ?? {});
+    const registrationId = order.beneficiaryRegistrationId;
+    const registrationData = registrationId
+      ? registrationsById.get(registrationId)
+      : undefined;
+    const exported = buildSageExportForEquipmentOrder({
+      order,
+      registration:
+        registrationId && registrationData
+          ? { id: registrationId, data: registrationData }
+          : null,
+      seasonLabel: null,
+    });
+    if (exported.lines.length === 0 && exported.anomalies.length === 0) {
+      continue;
+    }
+    if (exported.lines.length > 0) {
+      equipmentOrdersWithEntries += 1;
     }
     lines.push(...exported.lines);
     anomalies.push(...exported.anomalies);
@@ -203,6 +238,8 @@ async function main(): Promise<void> {
     generatedAt: new Date().toISOString(),
     registrationsRead: snap.size,
     registrationsWithEntries: exportedRegistrations,
+    equipmentOrdersRead: ordersSnap.size,
+    equipmentOrdersWithEntries,
     summary,
     anomalyCounts,
     thirdPartyCount: thirdParties.rows.length,
@@ -221,6 +258,7 @@ async function main(): Promise<void> {
     [
       "Export comptable TeamUp → Sage (lecture seule).",
       `Projet : ${projectId}`,
+      "Inclut les adhésions et les pièces matériel MAT / RMT / AVM.",
       "",
       "XIMPORT.TXT                 format Sage 50 / Ciel (largeur fixe)",
       "ecritures-sage.csv          CSV TeamUp (8 colonnes, UTF-8, séparateur ;)",
@@ -247,6 +285,8 @@ async function main(): Promise<void> {
         outDir: args.outDir,
         registrationsRead: snap.size,
         registrationsWithEntries: exportedRegistrations,
+        equipmentOrdersRead: ordersSnap.size,
+        equipmentOrdersWithEntries,
         lineCount: summary.lineCount,
         pieceCount: summary.pieceCount,
         debitCents: summary.debitCents,

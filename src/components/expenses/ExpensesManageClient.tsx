@@ -14,10 +14,9 @@ import TableContainer from "@mui/material/TableContainer";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import Tab from "@mui/material/Tab";
-import Tabs from "@mui/material/Tabs";
 import Typography from "@mui/material/Typography";
 import { useSearchParams } from "next/navigation";
-import { TabPanel } from "@/components/ui";
+import { SectionTabs, TabPanel } from "@/components/ui";
 import type { ExpenseAdvanceRemainderAction } from "@/lib/expenses/advances/types";
 import { isSelfManagedExpense } from "@/lib/expenses/access";
 import {
@@ -216,19 +215,12 @@ export function ExpensesManageClient() {
 
         {error ? <Alert severity="error">{error}</Alert> : null}
 
-        <Tabs
+        <SectionTabs
           value={tab}
           onChange={(_e, next: number) => setTab(next)}
           variant="scrollable"
           allowScrollButtonsMobile
           aria-label="Files notes et avances"
-          sx={{
-            border: 1,
-            borderColor: "divider",
-            borderRadius: 2,
-            bgcolor: "background.paper",
-            px: 1,
-          }}
         >
           <Tab
             id="expenses-manage-tab-0"
@@ -240,7 +232,7 @@ export function ExpensesManageClient() {
             aria-controls="expenses-manage-tabpanel-1"
             label="Avances"
           />
-        </Tabs>
+        </SectionTabs>
 
         <TabPanel value={tab} index={0} baseId="expenses-manage">
           <Stack spacing={3}>

@@ -11,11 +11,10 @@ import {
   MenuItem,
   Stack,
   Tab,
-  Tabs,
   TextField,
 } from "@mui/material";
 import ArrowBack from "@mui/icons-material/ArrowBack";
-import { PageHeader, SectionCard, TabPanel } from "@/components/ui";
+import { PageHeader, SectionCard, SectionTabs, TabPanel } from "@/components/ui";
 import { useAuth } from "@/hooks/useAuth";
 import {
   CAMP_STAGE_STATUS_LABELS,
@@ -161,47 +160,29 @@ export function CampDetailClient({ stageId }: Props) {
 
       {error ? <Alert severity="error">{error}</Alert> : null}
 
-      <Box
-        sx={{
-          border: 1,
-          borderColor: "divider",
-          borderRadius: 2.5,
-          bgcolor: "background.paper",
-          px: { xs: 0.5, sm: 1 },
-        }}
+      <SectionTabs
+        value={tab}
+        onChange={(_e, value: number) => setTab(value)}
+        variant="scrollable"
+        allowScrollButtonsMobile
+        aria-label="Sections du stage"
       >
-        <Tabs
-          value={tab}
-          onChange={(_e, value: number) => setTab(value)}
-          variant="scrollable"
-          allowScrollButtonsMobile
-          aria-label="Sections du stage"
-          sx={{
-            minHeight: 48,
-            "& .MuiTab-root": {
-              minHeight: 48,
-              textTransform: "none",
-              fontWeight: 600,
-            },
-          }}
-        >
-          <Tab
-            id="camp-detail-tab-0"
-            aria-controls="camp-detail-tabpanel-0"
-            label="Infos"
-          />
-          <Tab
-            id="camp-detail-tab-1"
-            aria-controls="camp-detail-tabpanel-1"
-            label={`Créneaux (${sessions.length})`}
-          />
-          <Tab
-            id="camp-detail-tab-2"
-            aria-controls="camp-detail-tabpanel-2"
-            label={`Inscrits (${activeEnrollments})`}
-          />
-        </Tabs>
-      </Box>
+        <Tab
+          id="camp-detail-tab-0"
+          aria-controls="camp-detail-tabpanel-0"
+          label="Infos"
+        />
+        <Tab
+          id="camp-detail-tab-1"
+          aria-controls="camp-detail-tabpanel-1"
+          label={`Créneaux (${sessions.length})`}
+        />
+        <Tab
+          id="camp-detail-tab-2"
+          aria-controls="camp-detail-tabpanel-2"
+          label={`Inscrits (${activeEnrollments})`}
+        />
+      </SectionTabs>
 
       <TabPanel value={tab} index={0} baseId="camp-detail">
         <SectionCard title="Informations du stage" padding="compact">

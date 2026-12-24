@@ -27,6 +27,11 @@ import {
   canSelfServiceCheckout,
   resolveSelfServicePayableCents,
 } from "@/lib/club-registration/self-service-checkout";
+import { reconcileRegistrationStripePayment } from "@/lib/club-registration/payment/confirm-stripe-checkout-session";
+import {
+  inspectStoredCheckoutSession,
+  storedPaidSessionBlocksNewCheckout,
+} from "@/lib/stripe/checkout-session";
 import {
   parseStripeChargeMode,
   resolveCheckoutChargeAmounts,
@@ -90,14 +95,58 @@ export async function POST(
       return jsonNoStore({ error: "Accès refusé" }, { status: 403 });
     }
 
-    if (!canSelfServiceCheckout(data)) {
+    await reconcileRegistrationStripePayment({
+      db,
+      registrationId: id,
+      actorUid: decoded.uid,
+    });
+    const refreshed = await docRef.get();
+    let live = refreshed.data() ?? data;
+    const storedSessionId =
+      typeof live.stripeCheckoutSessionId === "string"
+        ? live.stripeCheckoutSessionId
+        : null;
+    let stored: Awaited<ReturnType<typeof inspectStoredCheckoutSession>> = {
+      kind: "none",
+    };
+    try {
+      stored = await inspectStoredCheckoutSession(storedSessionId);
+    } catch (inspectError) {
+      console.error("[api/club/registration/checkout] inspect", inspectError);
+      if (storedSessionId) {
+        return jsonNoStore(
+          { error: "Impossible de vérifier le paiement en cours." },
+          { status: 503 }
+        );
+      }
+    }
+    if (stored.kind === "paid") {
+      await reconcileRegistrationStripePayment({
+        db,
+        registrationId: id,
+        actorUid: decoded.uid,
+      });
+      const afterPaid = await docRef.get();
+      live = afterPaid.data() ?? live;
+      if (storedPaidSessionBlocksNewCheckout(canSelfServiceCheckout(live))) {
+        return jsonNoStore(
+          { error: "Ce dossier est déjà payé." },
+          { status: 409 }
+        );
+      }
+    }
+    if (stored.kind === "open" && canSelfServiceCheckout(live)) {
+      return jsonNoStore({ success: true, checkoutUrl: stored.url }, { status: 200 });
+    }
+
+    if (!canSelfServiceCheckout(live)) {
       return jsonNoStore(
         { error: "Ce dossier n'est pas éligible au paiement en ligne." },
         { status: 400 }
       );
     }
 
-    const paymentEmails = resolveRegistrationPaymentRecipientEmails(data);
+    const paymentEmails = resolveRegistrationPaymentRecipientEmails(live);
     const paymentEmail = paymentEmails[0] ?? null;
     if (!paymentEmail) {
       return jsonNoStore(
@@ -108,32 +157,32 @@ export async function POST(
 
     const adherentName =
       formatPersonDisplayName(
-        typeof data.firstName === "string" ? data.firstName : undefined,
-        typeof data.lastName === "string" ? data.lastName : undefined
+        typeof live.firstName === "string" ? live.firstName : undefined,
+        typeof live.lastName === "string" ? live.lastName : undefined
       ) || "adhérent";
     const baseUrl = getAppBaseUrl(req);
     const successUrl = `${baseUrl}/club/mes-inscriptions?payment=success&registration=${encodeURIComponent(id)}`;
     const cancelUrl = `${baseUrl}/club/mes-inscriptions?payment=cancelled&registration=${encodeURIComponent(id)}`;
 
-    const quote = await resolveQuoteFromRegistration(data);
+    const quote = await resolveQuoteFromRegistration(live);
     const pricingConfig = await resolveRegistrationConfigForRecord(
-      data as Record<string, unknown>
+      live as Record<string, unknown>
     );
     const donationPricing =
       quote != null
-        ? resolveRegistrationDonationPricing(quote, data as Record<string, unknown>)
+        ? resolveRegistrationDonationPricing(quote, live as Record<string, unknown>)
         : null;
     const invoiceTotalCents = donationPricing?.invoiceTotalCents ?? quote?.totalCents ?? 0;
 
     const payment = recalculatePaymentForRequest(
-      normalizeRegistrationPayment(data),
+      normalizeRegistrationPayment(live),
       quote,
       invoiceTotalCents
     );
 
     const charge = resolveCheckoutChargeAmounts(
       payment,
-      resolveSelfServicePayableCents(data)
+      resolveSelfServicePayableCents(live)
     );
     const body = ((await req.json().catch(() => ({}))) ?? {}) as { charge?: unknown };
     const stripeCharge = resolveStripeChargeForMode(charge, parseStripeChargeMode(body.charge));

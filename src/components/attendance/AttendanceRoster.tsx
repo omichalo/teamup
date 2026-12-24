@@ -2,6 +2,10 @@
 
 import { Stack, TextField, Typography } from "@mui/material";
 import type { AttendanceRosterPerson } from "@/lib/attendance/types";
+import {
+  handoversForRegistration,
+  type EquipmentAttendanceHandover,
+} from "@/lib/equipment/attendance-handover";
 import { AttendancePlayerCard } from "./AttendancePlayerCard";
 
 type Props = {
@@ -14,6 +18,9 @@ type Props = {
   onToggle: (person: AttendanceRosterPerson) => void;
   onRemoveFromSlot?: ((person: AttendanceRosterPerson) => void) | undefined;
   emptyLabel: string;
+  equipmentOrders?: EquipmentAttendanceHandover[];
+  equipmentBusyOrderId?: string | null;
+  onEquipmentDelivered?: ((orderId: string) => void) | undefined;
 };
 
 export function AttendanceRoster({
@@ -26,6 +33,9 @@ export function AttendanceRoster({
   onToggle,
   onRemoveFromSlot,
   emptyLabel,
+  equipmentOrders = [],
+  equipmentBusyOrderId = null,
+  onEquipmentDelivered,
 }: Props) {
   const needle = filter.trim().toLowerCase();
   const visible = needle
@@ -61,6 +71,12 @@ export function AttendanceRoster({
                 ? () => onRemoveFromSlot(person)
                 : undefined
             }
+            equipmentOrders={handoversForRegistration(
+              equipmentOrders,
+              person.registrationId
+            )}
+            equipmentBusyOrderId={equipmentBusyOrderId}
+            onEquipmentDelivered={onEquipmentDelivered}
           />
         ))
       )}

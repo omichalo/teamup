@@ -16,7 +16,7 @@ description: >-
 
 ## Pass (summary)
 
-Structure → lists → forms → responsive (~390 / ~768). Full checklist: `references/checklist.md`.
+Structure → lists → forms → transitions → responsive (~390 / ~768). Full checklist: `references/checklist.md`.
 
 ## Gotchas
 
@@ -24,6 +24,7 @@ Structure → lists → forms → responsive (~390 / ~768). Full checklist: `ref
 - Empty states need métier copy (`teamup-ux-copy`), not technical excuses
 - Extract components before hitting `check:file-sizes` ceilings
 - Skip large legacy refactors outside the requested surface
+- Page transitions: target-page skeleton (or Stripe handoff), never keep the current page while the next one loads
 
 ## References
 

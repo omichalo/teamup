@@ -3,11 +3,19 @@
 import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { User } from "@/types";
+import { clearActingBeneficiary } from "@/lib/equipment/acting-beneficiary";
 import {
   hasPlayerLikeAccess,
   isAssistantSecretary,
   USER_ROLES,
 } from "@/lib/auth/roles";
+
+const AUTH_CHANGED_EVENT = "teamup-auth-changed";
+
+function notifyAuthChanged() {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new Event(AUTH_CHANGED_EVENT));
+}
 
 // Stub minimal pour compatibilité avec l'ancien code
 // Le nouveau système utilise les cookies HTTP-only côté serveur
@@ -33,12 +41,20 @@ export const useAuth = () => {
   }, []);
 
   useEffect(() => {
-    fetchUser();
+    void fetchUser();
+    const sync = () => {
+      void fetchUser();
+    };
+    window.addEventListener(AUTH_CHANGED_EVENT, sync);
+    return () => window.removeEventListener(AUTH_CHANGED_EVENT, sync);
   }, [fetchUser]);
 
   const signOut = async () => {
+    const uid = user?.id ?? null;
     await fetch("/api/session", { method: "DELETE", credentials: "include" });
+    clearActingBeneficiary(uid);
     setUser(null);
+    notifyAuthChanged();
     router.push("/login");
   };
 
