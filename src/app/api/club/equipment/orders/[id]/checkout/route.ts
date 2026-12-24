@@ -15,7 +15,7 @@ import {
   getEquipmentOrder,
   setEquipmentOrderCheckoutSession,
 } from "@/lib/equipment/store-orders";
-import { inspectStoredCheckoutSession } from "@/lib/stripe/checkout-session";
+import { expireCheckoutSession, inspectStoredCheckoutSession } from "@/lib/stripe/checkout-session";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -89,13 +89,27 @@ export async function POST(req: Request, context: RouteContext) {
     if (stored.kind === "open") {
       return jsonNoStore({ url: stored.url });
     }
+    if (stored.kind === "other" && stored.session.status !== "expired") {
+      return jsonNoStore({ error: "Un paiement est encore en cours de confirmation" }, { status: 409 });
+    }
     const session = await createEquipmentCheckoutSession({
       order: reconciled,
       customerEmail: reconciled.beneficiaryEmail ?? auth.session.email,
       successUrl: `${baseUrl}/club/materiel/commandes/${reconciled.id}?payment=success`,
       cancelUrl: `${baseUrl}/club/materiel/commandes/${reconciled.id}?payment=cancelled`,
     });
-    await setEquipmentOrderCheckoutSession(auth.session.db, reconciled, session.id);
+    try {
+      await setEquipmentOrderCheckoutSession(auth.session.db, reconciled, session.id);
+    } catch (error) {
+      // A competing cancellation, payment or checkout won the transaction.
+      // Never expose the losing session URL; expire it unless our write committed.
+      const current = await getEquipmentOrder(auth.session.db, reconciled.id);
+      if (current?.stripeCheckoutSessionId === session.id && current.status !== "cancelled" && current.paymentStatus === "unpaid") {
+        return jsonNoStore({ url: session.url });
+      }
+      await expireCheckoutSession(session.id);
+      throw error;
+    }
     return jsonNoStore({ url: session.url });
   } catch (error) {
     console.error("[equipment] checkout", error);

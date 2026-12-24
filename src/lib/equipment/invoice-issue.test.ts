@@ -55,6 +55,11 @@ describe("equipment invoice auto issue", () => {
     ).toBe(false);
   });
 
+  it("issues accounting documents for a late payment on a cancelled order", () => {
+    expect(shouldAutoIssueEquipmentInvoice(order({ status: "cancelled", paymentStatus: "paid" }))).toBe(true);
+    expect(shouldAutoIssueEquipmentInvoice(order({ status: "cancelled", paymentStatus: "cancelled" }))).toBe(false);
+  });
+
   it("does not reissue an existing invoice", () => {
     expect(
       shouldAutoIssueEquipmentInvoice(

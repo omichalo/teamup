@@ -108,3 +108,19 @@ export async function retrieveCheckoutSession(
     metadata: asMetadata(json.metadata),
   };
 }
+
+/** Stripe only expires an open session. Always retrieve after the request so
+ * callers can distinguish expiration from a payment that won the race. */
+export async function expireCheckoutSession(sessionId: string): Promise<RetrievedCheckoutSession> {
+  const before = await retrieveCheckoutSession(sessionId);
+  if (before.status !== "open" || isCheckoutSessionPaid(before)) return before;
+  const response = await fetch(
+    `https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(sessionId)}/expire`,
+    { method: "POST", headers: { Authorization: `Bearer ${requireStripeKey()}` }, cache: "no-store" }
+  );
+  const current = await retrieveCheckoutSession(sessionId);
+  if (!response.ok && current.status === "open" && !isCheckoutSessionPaid(current)) {
+    throw new Error("Impossible de fermer le paiement Stripe en cours");
+  }
+  return current;
+}

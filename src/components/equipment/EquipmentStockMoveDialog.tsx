@@ -13,7 +13,7 @@ import {
 } from "@mui/material";
 import { ResponsiveDialog } from "@/components/ui";
 import { requestErrorMessage } from "@/lib/http/user-facing-error";
-import type { EquipmentPublicProduct } from "@/lib/equipment/types";
+import type { EquipmentPublicProduct, EquipmentStockRecord } from "@/lib/equipment/types";
 import { formatVariantLabel } from "@/lib/equipment/variants";
 import { saveEquipmentStock } from "./equipment-api";
 
@@ -23,6 +23,7 @@ export function EquipmentStockMoveDialog({
   open,
   mode,
   products,
+  stock,
   initialProductId,
   initialVariantId,
   initialAvailable,
@@ -32,6 +33,7 @@ export function EquipmentStockMoveDialog({
   open: boolean;
   mode: EquipmentStockMoveMode;
   products: EquipmentPublicProduct[];
+  stock: EquipmentStockRecord[];
   initialProductId: string;
   initialVariantId: string;
   initialAvailable: number;
@@ -48,8 +50,7 @@ export function EquipmentStockMoveDialog({
   const selected = products.find((product) => product.id === productId);
 
   function countedQty(nextProductId: string, nextVariantId: string): string {
-    const product = products.find((item) => item.id === nextProductId);
-    return String(product?.stockByVariant[nextVariantId] ?? 0);
+    return String(stock.find((record) => record.productId === nextProductId && record.variantId === nextVariantId)?.available ?? 0);
   }
 
   useEffect(() => {
@@ -57,11 +58,9 @@ export function EquipmentStockMoveDialog({
     setProductId(initialProductId);
     setVariantId(initialVariantId);
     setQuantity("1");
-    setAvailable(countedQty(initialProductId, initialVariantId));
+    setAvailable(String(initialAvailable));
     setReason(mode === "inbound" ? "Entrée hors commande fournisseur" : "Inventaire");
     setError(null);
-    // countedQty depends on products; reload while open should not reset a count in progress.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialAvailable, initialProductId, initialVariantId, mode, open]);
 
   return (

@@ -99,7 +99,7 @@ export async function assignEquipmentInvoiceNumber(
     orderId,
     series: "MAT",
     existingField: "invoiceNumber",
-    canAssign: (order) => order.status !== "cancelled",
+    canAssign: (order) => order.status !== "cancelled" || order.paymentStatus === "paid",
     extraFields: (order, documentNumber, now) => ({
       invoiceNumber: documentNumber,
       invoiceIssuedAt: now,

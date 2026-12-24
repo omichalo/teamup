@@ -1,10 +1,10 @@
-import { FieldValue, type Firestore } from "firebase-admin/firestore";
+import { FieldValue, type Firestore, type Transaction } from "firebase-admin/firestore";
 import { EQUIPMENT_ORDERS_COLLECTION } from "./collections";
 import { computeOrderLines, orderTotalCents } from "./cart";
 import type { EquipmentCartItemInput } from "./cart";
 import { serializeOrder } from "./serialize";
 import { listEquipmentProducts } from "./store-products";
-import { applyStockMutation, listStockRecords, sellableQty } from "./store-stock";
+import { listStockRecords, sellableQty, readStockForTransaction, writeStockMutations, type StockMutation } from "./store-stock";
 import type {
   EquipmentInvoiceSnapshot,
   EquipmentOrder,
@@ -56,22 +56,20 @@ function sellableMap(
   return map;
 }
 
-export async function saveEquipmentOrder(
-  db: Firestore,
-  order: EquipmentOrder
-): Promise<EquipmentOrder> {
-  return writeOrder(db, order);
+export async function readOrderForTransaction(db: Firestore, tx: Transaction, id: string): Promise<EquipmentOrder> {
+  const snap = await tx.get(db.collection(EQUIPMENT_ORDERS_COLLECTION).doc(id));
+  if (!snap.exists) throw new Error("Commande introuvable");
+  return serializeOrder(snap.id, snap.data() ?? {});
 }
 
-async function writeOrder(
-  db: Firestore,
-  order: EquipmentOrder
-): Promise<EquipmentOrder> {
-  await db.collection(EQUIPMENT_ORDERS_COLLECTION).doc(order.id).set({
-    ...order,
-    updatedAtServer: FieldValue.serverTimestamp(),
+export function patchOrderInTransaction(
+  db: Firestore, tx: Transaction, current: EquipmentOrder, patch: Partial<EquipmentOrder>
+): EquipmentOrder {
+  const updatedAt = new Date().toISOString();
+  tx.update(db.collection(EQUIPMENT_ORDERS_COLLECTION).doc(current.id), {
+    ...patch, updatedAt, updatedAtServer: FieldValue.serverTimestamp(),
   });
-  return order;
+  return { ...current, ...patch, updatedAt };
 }
 
 export async function createEquipmentOrder(params: {
@@ -129,77 +127,27 @@ export async function createEquipmentOrder(params: {
     updatedAt: now,
   };
 
-  const reserved: EquipmentOrderLine[] = [];
-  try {
-    for (const line of lines) {
-      if (line.reservedQty <= 0) continue;
-      await applyStockMutation(params.db, {
-        productId: line.productId,
-        variantId: line.variantId,
-        kind: "reserve",
-        quantity: line.reservedQty,
-        reason: `Réservation ${order.orderNumber}`,
-        actorUid: params.placedByUid,
-        orderId: order.id,
-      });
-      reserved.push(line);
-    }
-    await ref.set({ ...order, updatedAtServer: FieldValue.serverTimestamp() });
-  } catch (error) {
-    for (const line of reserved) {
-      await applyStockMutation(params.db, {
-        productId: line.productId,
-        variantId: line.variantId,
-        kind: "release",
-        quantity: line.reservedQty,
-        reason: `Libération après échec ${order.orderNumber}`,
-        actorUid: params.placedByUid,
-        orderId: order.id,
-      });
-    }
-    throw error;
-  }
-
+  const mutations: StockMutation[] = lines.filter((line) => line.reservedQty > 0).map((line) => ({
+    productId: line.productId, variantId: line.variantId, kind: "reserve",
+    quantity: line.reservedQty, reason: `Réservation ${order.orderNumber}`,
+    actorUid: params.placedByUid, orderId: order.id,
+  }));
+  await params.db.runTransaction(async (tx) => {
+    const records = await readStockForTransaction(params.db, tx, mutations);
+    writeStockMutations(params.db, tx, records, mutations);
+    tx.set(ref, { ...order, updatedAtServer: FieldValue.serverTimestamp() });
+  });
   return order;
 }
 
-async function releaseOrderReservations(
-  db: Firestore,
-  order: EquipmentOrder,
-  actorUid: string
-): Promise<void> {
-  for (const line of order.lines) {
-    const remaining = remainingReservedFromStock(line);
-    if (remaining <= 0) continue;
-    await applyStockMutation(db, {
-      productId: line.productId,
-      variantId: line.variantId,
-      kind: "release",
-      quantity: remaining,
-      reason: `Annulation ${order.orderNumber}`,
-      actorUid,
-      orderId: order.id,
-    });
-  }
-}
-
-async function restockPickedLines(
-  db: Firestore,
-  order: EquipmentOrder,
-  actorUid: string
-): Promise<void> {
-  for (const line of order.lines) {
-    if (line.fulfilledFromStockQty <= 0) continue;
-    await applyStockMutation(db, {
-      productId: line.productId,
-      variantId: line.variantId,
-      kind: "inbound",
-      quantity: line.fulfilledFromStockQty,
-      reason: `Retour en stock ${order.orderNumber}`,
-      actorUid,
-      orderId: order.id,
-    });
-  }
+function orderStockMovement(
+  order: EquipmentOrder, line: EquipmentOrderLine, actorUid: string,
+  kind: StockMutation["kind"], quantity: number, reason: string
+): StockMutation {
+  return {
+    productId: line.productId, variantId: line.variantId, kind, quantity,
+    reason: `${reason} ${order.orderNumber}`, actorUid, orderId: order.id,
+  };
 }
 
 export function pickedStockReturns(
@@ -219,39 +167,42 @@ export async function updateEquipmentOrderStatus(params: {
   order: EquipmentOrder;
   status: EquipmentOrderStatus;
   actorUid: string;
+  memberCancellationOnly?: boolean;
 }): Promise<EquipmentOrder> {
-  if (!canTransitionOrderStatus(params.order.status, params.status)) {
-    throw new Error("Transition de statut impossible");
-  }
-  const handoverBlock = equipmentHandoverBlock({
-    status: params.status,
-    lines: params.order.lines,
+  return params.db.runTransaction(async (tx) => {
+    const current = await readOrderForTransaction(params.db, tx, params.order.id);
+    if (!canTransitionOrderStatus(current.status, params.status)) {
+      throw new Error("Transition de statut impossible");
+    }
+    const handoverBlock = equipmentHandoverBlock({ status: params.status, lines: current.lines });
+    if (handoverBlock) throw new Error(handoverBlock);
+    if (params.status === "cancelled") {
+      if (params.memberCancellationOnly && (current.status !== "submitted" || current.paymentStatus !== "unpaid")) {
+        throw new Error("Cette commande ne peut plus être annulée par l’adhérent");
+      }
+      if (current.stripeCheckoutSessionId !== params.order.stripeCheckoutSessionId) {
+        throw new Error("Le paiement a changé, rechargez la commande avant de l’annuler");
+      }
+      const mutations: StockMutation[] = [];
+      for (const line of current.lines) {
+        const remaining = remainingReservedFromStock(line);
+        if (remaining > 0) mutations.push(orderStockMovement(current, line, params.actorUid, "release", remaining, "Annulation"));
+        if (line.fulfilledFromStockQty > 0) mutations.push(orderStockMovement(current, line, params.actorUid, "inbound", line.fulfilledFromStockQty, "Retour en stock"));
+      }
+      const records = await readStockForTransaction(params.db, tx, mutations);
+      writeStockMutations(params.db, tx, records, mutations);
+    }
+    return patchOrderInTransaction(params.db, tx, current, {
+      status: params.status,
+      paymentStatus: params.status === "cancelled" && current.paymentStatus === "unpaid" ? "cancelled" : current.paymentStatus,
+    });
   });
-  if (handoverBlock) {
-    throw new Error(handoverBlock);
-  }
-  if (params.status === "cancelled") {
-    await releaseOrderReservations(params.db, params.order, params.actorUid);
-    await restockPickedLines(params.db, params.order, params.actorUid);
-  }
-  const next: EquipmentOrder = {
-    ...params.order,
-    status: params.status,
-    paymentStatus:
-      params.status === "cancelled" && params.order.paymentStatus === "unpaid"
-        ? "cancelled"
-        : params.order.paymentStatus,
-    updatedAt: new Date().toISOString(),
-  };
-  return writeOrder(params.db, next);
 }
 
-function patchLine(
-  lines: EquipmentOrderLine[],
-  lineId: string,
-  patch: Partial<EquipmentOrderLine>
-): EquipmentOrderLine[] {
-  return lines.map((line) => (line.id === lineId ? { ...line, ...patch } : line));
+function requireOpenOrder(order: EquipmentOrder): void {
+  if (order.status === "cancelled" || order.status === "delivered") {
+    throw new Error("Cette commande ne peut plus être préparée");
+  }
 }
 
 export async function takeEquipmentOrderFromStock(params: {
@@ -259,31 +210,19 @@ export async function takeEquipmentOrderFromStock(params: {
   order: EquipmentOrder;
   actorUid: string;
 }): Promise<EquipmentOrder> {
-  let lines = params.order.lines;
-  for (const line of params.order.lines) {
-    const qty = remainingReservedFromStock(line);
-    if (qty <= 0) continue;
-    await applyStockMutation(params.db, {
-      productId: line.productId,
-      variantId: line.variantId,
-      kind: "outbound",
-      quantity: qty,
-      reason: `Pris en stock ${params.order.orderNumber}`,
-      actorUid: params.actorUid,
-      orderId: params.order.id,
+  return params.db.runTransaction(async (tx) => {
+    const current = await readOrderForTransaction(params.db, tx, params.order.id);
+    requireOpenOrder(current);
+    const mutations: StockMutation[] = [];
+    const lines = current.lines.map((line) => {
+      const qty = remainingReservedFromStock(line);
+      if (qty <= 0) return line;
+      mutations.push(orderStockMovement(current, line, params.actorUid, "outbound", qty, "Pris en stock"));
+      return { ...line, fulfilledFromStockQty: line.fulfilledFromStockQty + qty };
     });
-    lines = patchLine(lines, line.id, {
-      fulfilledFromStockQty: line.fulfilledFromStockQty + qty,
-    });
-  }
-  const next = {
-    ...params.order,
-    lines,
-  };
-  return writeOrder(params.db, {
-    ...next,
-    status: equipmentStatusAfterFulfillment(next),
-    updatedAt: new Date().toISOString(),
+    const records = await readStockForTransaction(params.db, tx, mutations);
+    writeStockMutations(params.db, tx, records, mutations);
+    return patchOrderInTransaction(params.db, tx, current, { lines, status: equipmentStatusAfterFulfillment({ ...current, lines }) });
   });
 }
 
@@ -292,55 +231,26 @@ export async function fulfillWaitingEquipmentLines(params: {
   order: EquipmentOrder;
   actorUid: string;
 }): Promise<EquipmentOrder> {
-  const stock = await listStockRecords(params.db);
-  const sellable = sellableMap(stock);
-  let lines = params.order.lines;
-  let served = 0;
-  for (const line of params.order.lines) {
-    const remaining = line.toOrderQty;
-    if (remaining <= 0) continue;
-    const sku = stockSku(line.productId, line.variantId);
-    const qty = Math.min(remaining, sellable[sku] ?? 0);
-    if (qty <= 0) continue;
-    await applyStockMutation(params.db, {
-      productId: line.productId,
-      variantId: line.variantId,
-      kind: "reserve",
-      quantity: qty,
-      reason: `Réservation après appro ${params.order.orderNumber}`,
-      actorUid: params.actorUid,
-      orderId: params.order.id,
+  return params.db.runTransaction(async (tx) => {
+    const current = await readOrderForTransaction(params.db, tx, params.order.id);
+    requireOpenOrder(current);
+    const records = await readStockForTransaction(params.db, tx, current.lines.filter((line) => line.toOrderQty > 0));
+    const remaining = new Map([...records].map(([key, record]) => [key, sellableQty(record)]));
+    const mutations: StockMutation[] = [];
+    const lines = current.lines.map((line) => {
+      const sku = stockSku(line.productId, line.variantId);
+      const qty = Math.min(line.toOrderQty, remaining.get(sku) ?? 0);
+      if (qty <= 0) return line;
+      remaining.set(sku, (remaining.get(sku) ?? 0) - qty);
+      mutations.push(
+        orderStockMovement(current, line, params.actorUid, "reserve", qty, "Réservation après appro"),
+        orderStockMovement(current, line, params.actorUid, "outbound", qty, "Pris en stock après appro")
+      );
+      return { ...line, reservedQty: line.reservedQty + qty, toOrderQty: line.toOrderQty - qty, fulfilledFromStockQty: line.fulfilledFromStockQty + qty };
     });
-    await applyStockMutation(params.db, {
-      productId: line.productId,
-      variantId: line.variantId,
-      kind: "outbound",
-      quantity: qty,
-      reason: `Pris en stock après appro ${params.order.orderNumber}`,
-      actorUid: params.actorUid,
-      orderId: params.order.id,
-    });
-    lines = patchLine(lines, line.id, {
-      reservedQty: line.reservedQty + qty,
-      toOrderQty: remaining - qty,
-      fulfilledFromStockQty: line.fulfilledFromStockQty + qty,
-    });
-    sellable[sku] = (sellable[sku] ?? 0) - qty;
-    served += qty;
-  }
-  if (served <= 0) {
-    throw new Error(
-      "Pas encore de stock disponible pour servir cette commande."
-    );
-  }
-  const next = {
-    ...params.order,
-    lines,
-  };
-  return writeOrder(params.db, {
-    ...next,
-    status: equipmentStatusAfterFulfillment(next),
-    updatedAt: new Date().toISOString(),
+    if (mutations.length === 0) throw new Error("Pas encore de stock disponible pour servir cette commande.");
+    writeStockMutations(params.db, tx, records, mutations);
+    return patchOrderInTransaction(params.db, tx, current, { lines, status: equipmentStatusAfterFulfillment({ ...current, lines }) });
   });
 }
 
@@ -348,46 +258,43 @@ export async function markEquipmentOrderPaid(params: {
   db: Firestore;
   order: EquipmentOrder;
   method: EquipmentPaymentMethod;
-  stripeCheckoutSessionId?: string | null;
 }): Promise<EquipmentOrder> {
-  if (params.order.paymentStatus === "paid") return params.order;
-  if (params.order.status === "cancelled") {
-    throw new Error("Commande annulée");
-  }
-  const now = new Date().toISOString();
-  return writeOrder(params.db, {
-    ...params.order,
-    paymentStatus: "paid",
-    paymentMethod: params.method,
-    paidAt: params.order.paidAt ?? now,
-    stripeCheckoutSessionId:
-      params.stripeCheckoutSessionId ?? params.order.stripeCheckoutSessionId,
-    updatedAt: now,
+  return params.db.runTransaction(async (tx) => {
+    const current = await readOrderForTransaction(params.db, tx, params.order.id);
+    if (current.paymentStatus === "paid") return current;
+    if (current.status === "cancelled") throw new Error("Commande annulée");
+    if (current.stripeCheckoutSessionId !== params.order.stripeCheckoutSessionId) {
+      throw new Error("Le paiement a changé, rechargez la commande");
+    }
+    return patchOrderInTransaction(params.db, tx, current, {
+      paymentStatus: "paid", paymentMethod: params.method, paidAt: current.paidAt ?? new Date().toISOString(),
+    });
   });
 }
 
 export async function setEquipmentOrderCheckoutSession(
-  db: Firestore,
-  order: EquipmentOrder,
-  sessionId: string
+  db: Firestore, order: EquipmentOrder, sessionId: string
 ): Promise<EquipmentOrder> {
-  return writeOrder(db, {
-    ...order,
-    stripeCheckoutSessionId: sessionId,
-    updatedAt: new Date().toISOString(),
+  return db.runTransaction(async (tx) => {
+    const current = await readOrderForTransaction(db, tx, order.id);
+    if (current.status === "cancelled" || current.paymentStatus !== "unpaid" ||
+        current.stripeCheckoutSessionId !== order.stripeCheckoutSessionId) {
+      throw new Error("La commande ou son paiement a changé");
+    }
+    return patchOrderInTransaction(db, tx, current, { stripeCheckoutSessionId: sessionId });
   });
 }
 
 export async function setEquipmentOrderInvoiceSnapshot(
-  db: Firestore,
-  order: EquipmentOrder,
-  invoiceSnapshot: EquipmentInvoiceSnapshot
+  db: Firestore, order: EquipmentOrder, invoiceSnapshot: EquipmentInvoiceSnapshot
 ): Promise<EquipmentOrder> {
-  return writeOrder(db, {
-    ...order,
-    invoiceSnapshot,
-    invoiceIssuedAt: order.invoiceIssuedAt ?? invoiceSnapshot.issuedAt,
-    updatedAt: new Date().toISOString(),
+  return db.runTransaction(async (tx) => {
+    const current = await readOrderForTransaction(db, tx, order.id);
+    if (current.invoiceSnapshot) return current;
+    if (current.invoiceNumber !== order.invoiceNumber) throw new Error("La facture a changé");
+    return patchOrderInTransaction(db, tx, current, {
+      invoiceSnapshot, invoiceIssuedAt: current.invoiceIssuedAt ?? invoiceSnapshot.issuedAt,
+    });
   });
 }
 
@@ -397,13 +304,9 @@ export async function setEquipmentOrderPickupSite(params: {
   pickupSiteId: string;
   pickupSiteLabel: string;
 }): Promise<EquipmentOrder> {
-  if (params.order.status === "delivered" || params.order.status === "cancelled") {
-    throw new Error("Le site de retrait ne peut plus être modifié");
-  }
-  return writeOrder(params.db, {
-    ...params.order,
-    pickupSiteId: params.pickupSiteId,
-    pickupSiteLabel: params.pickupSiteLabel,
-    updatedAt: new Date().toISOString(),
+  return params.db.runTransaction(async (tx) => {
+    const current = await readOrderForTransaction(params.db, tx, params.order.id);
+    if (current.status === "delivered" || current.status === "cancelled") throw new Error("Le site de retrait ne peut plus être modifié");
+    return patchOrderInTransaction(params.db, tx, current, { pickupSiteId: params.pickupSiteId, pickupSiteLabel: params.pickupSiteLabel });
   });
 }

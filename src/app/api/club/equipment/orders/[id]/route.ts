@@ -11,6 +11,7 @@ import {
   requireEquipmentShop,
 } from "@/lib/equipment/api-auth";
 import { equipmentErrorMessage } from "@/lib/equipment/errors";
+import { closeEquipmentCheckout } from "@/lib/equipment/close-checkout";
 import { reconcileEquipmentOrderStripePayment } from "@/lib/equipment/confirm-stripe-checkout";
 import { applyEquipmentReceiptDispatch } from "@/lib/equipment/dispatch-receipt";
 import { settleEquipmentOrderDocuments } from "@/lib/equipment/settle-documents";
@@ -149,10 +150,14 @@ export async function PATCH(req: Request, context: RouteContext) {
       if (!staff && !memberCancel) {
         return jsonNoStore({ error: "Accès refusé" }, { status: 403 });
       }
+      if (parsed.data.status === "cancelled") {
+        next = await closeEquipmentCheckout({ db: auth.session.db, order: next, appBaseUrl: getAppBaseUrl(req), actorUid: auth.session.uid });
+      }
       next = await updateEquipmentOrderStatus({
         db: auth.session.db,
         order: next,
         status: parsed.data.status,
+        memberCancellationOnly: !staff,
         actorUid: auth.session.uid,
       });
       if (next.status === "cancelled") {

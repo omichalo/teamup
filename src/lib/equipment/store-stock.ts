@@ -1,4 +1,4 @@
-import { FieldValue, type Firestore } from "firebase-admin/firestore";
+import { FieldValue, type Firestore, type Transaction } from "firebase-admin/firestore";
 import {
   EQUIPMENT_STOCK_COLLECTION,
   EQUIPMENT_STOCK_MOVEMENTS_COLLECTION,
@@ -61,7 +61,7 @@ export async function listStockMovements(
   return snap.docs.map((doc) => serializeMovement(doc.id, doc.data()));
 }
 
-type StockMutation = {
+export type StockMutation = {
   productId: string;
   variantId: string;
   kind: EquipmentStockMovementKind;
@@ -72,59 +72,79 @@ type StockMutation = {
   supplierOrderId?: string | null;
 };
 
-export async function applyStockMutation(
+type StockKey = Pick<StockMutation, "productId" | "variantId">;
+
+export async function readStockForTransaction(
   db: Firestore,
+  tx: Transaction,
+  keys: StockKey[]
+): Promise<Map<string, EquipmentStockRecord>> {
+  const unique = new Map(keys.map((key) => [stockSku(key.productId, key.variantId), key]));
+  const records = new Map<string, EquipmentStockRecord>();
+  // All reads must precede all writes in a Firestore transaction.
+  for (const [sku, key] of unique) {
+    const snap = await tx.get(db.collection(EQUIPMENT_STOCK_COLLECTION).doc(sku));
+    records.set(sku, snap.exists ? serializeStock(snap.id, snap.data() ?? {}) : {
+      sku, productId: key.productId, variantId: key.variantId, available: 0, reserved: 0, updatedAt: new Date().toISOString(),
+    });
+  }
+  return records;
+}
+
+export function nextStockRecord(
+  current: EquipmentStockRecord,
   mutation: StockMutation
-): Promise<EquipmentStockRecord> {
-  if (!Number.isInteger(mutation.quantity) || mutation.quantity <= 0) {
+): EquipmentStockRecord {
+  if (!Number.isInteger(mutation.quantity) ||
+      (mutation.kind === "adjust" ? mutation.quantity === 0 : mutation.quantity <= 0)) {
     throw new Error("Quantité invalide");
   }
-  const sku = stockSku(mutation.productId, mutation.variantId);
-  const stockRef = db.collection(EQUIPMENT_STOCK_COLLECTION).doc(sku);
-  const movementRef = db.collection(EQUIPMENT_STOCK_MOVEMENTS_COLLECTION).doc();
-  const now = new Date().toISOString();
-
-  await db.runTransaction(async (tx) => {
-    const snap = await tx.get(stockRef);
-    const current = snap.exists
-      ? serializeStock(snap.id, snap.data() ?? {})
-      : {
-          sku,
-          productId: mutation.productId,
-          variantId: mutation.variantId,
-          available: 0,
-          reserved: 0,
-          updatedAt: now,
-        };
-
-    let available = current.available;
-    let reserved = current.reserved;
-    if (mutation.kind === "inbound" || mutation.kind === "adjust") {
-      available += mutation.quantity;
-    } else if (mutation.kind === "outbound") {
-      if (available < mutation.quantity) {
-        throw new Error("Stock insuffisant");
+  let { available, reserved } = current;
+  const qty = mutation.quantity;
+  switch (mutation.kind) {
+    case "inbound":
+      available += qty;
+      break;
+    case "adjust":
+      available += qty;
+      if (available < reserved) {
+        throw new Error("Le stock compté est inférieur aux réservations. Régularisez les commandes concernées.");
       }
-      available -= mutation.quantity;
-      reserved = Math.max(0, reserved - mutation.quantity);
-    } else if (mutation.kind === "reserve") {
-      if (available - reserved < mutation.quantity) {
-        throw new Error("Stock insuffisant pour réserver");
-      }
-      reserved += mutation.quantity;
-    } else if (mutation.kind === "release") {
-      reserved = Math.max(0, reserved - mutation.quantity);
-    }
+      break;
+    case "outbound":
+      if (available < qty || reserved < qty) throw new Error("Stock réservé insuffisant");
+      available -= qty;
+      reserved -= qty;
+      break;
+    case "reserve":
+      if (available - reserved < qty) throw new Error("Stock insuffisant pour réserver");
+      reserved += qty;
+      break;
+    case "release":
+      if (reserved < qty) throw new Error("Réservation insuffisante");
+      reserved -= qty;
+      break;
+  }
+  return { ...current, available, reserved, updatedAt: new Date().toISOString() };
+}
 
-    tx.set(stockRef, {
-      productId: mutation.productId,
-      variantId: mutation.variantId,
-      available,
-      reserved,
-      updatedAt: now,
-      updatedAtServer: FieldValue.serverTimestamp(),
+/** Apply a sequence of movements to records read by the same transaction. */
+export function writeStockMutations(
+  db: Firestore,
+  tx: Transaction,
+  records: Map<string, EquipmentStockRecord>,
+  mutations: StockMutation[]
+): void {
+  for (const mutation of mutations) {
+    const sku = stockSku(mutation.productId, mutation.variantId);
+    const current = records.get(sku);
+    if (!current) throw new Error("Stock non lu dans la transaction");
+    const next = nextStockRecord(current, mutation);
+    records.set(sku, next);
+    tx.set(db.collection(EQUIPMENT_STOCK_COLLECTION).doc(sku), {
+      ...next, updatedAtServer: FieldValue.serverTimestamp(),
     });
-    tx.set(movementRef, {
+    tx.set(db.collection(EQUIPMENT_STOCK_MOVEMENTS_COLLECTION).doc(), {
       sku,
       productId: mutation.productId,
       variantId: mutation.variantId,
@@ -134,13 +154,21 @@ export async function applyStockMutation(
       orderId: mutation.orderId ?? null,
       supplierOrderId: mutation.supplierOrderId ?? null,
       actorUid: mutation.actorUid,
-      createdAt: now,
+      createdAt: next.updatedAt,
     });
-  });
+  }
+}
 
-  const saved = await getStockRecord(db, mutation.productId, mutation.variantId);
-  if (!saved) throw new Error("Stock introuvable après mouvement");
-  return saved;
+export async function applyStockMutation(
+  db: Firestore,
+  mutation: StockMutation
+): Promise<EquipmentStockRecord> {
+  const sku = stockSku(mutation.productId, mutation.variantId);
+  return db.runTransaction(async (tx) => {
+    const records = await readStockForTransaction(db, tx, [mutation]);
+    writeStockMutations(db, tx, records, [mutation]);
+    return records.get(sku)!;
+  });
 }
 
 export async function setStockAvailable(
@@ -156,37 +184,15 @@ export async function setStockAvailable(
   if (!Number.isInteger(params.available) || params.available < 0) {
     throw new Error("Stock invalide");
   }
-  const current = await getStockRecord(db, params.productId, params.variantId);
-  const previous = current?.available ?? 0;
-  const delta = params.available - previous;
-  if (delta === 0) {
-    return (
-      current ?? {
-        sku: stockSku(params.productId, params.variantId),
-        productId: params.productId,
-        variantId: params.variantId,
-        available: 0,
-        reserved: 0,
-        updatedAt: new Date().toISOString(),
-      }
-    );
-  }
-  if (delta > 0) {
-    return applyStockMutation(db, {
-      productId: params.productId,
-      variantId: params.variantId,
-      kind: "inbound",
-      quantity: delta,
-      reason: params.reason,
-      actorUid: params.actorUid,
-    });
-  }
-  return applyStockMutation(db, {
-    productId: params.productId,
-    variantId: params.variantId,
-    kind: "outbound",
-    quantity: Math.abs(delta),
-    reason: params.reason,
-    actorUid: params.actorUid,
+  const sku = stockSku(params.productId, params.variantId);
+  return db.runTransaction(async (tx) => {
+    const records = await readStockForTransaction(db, tx, [params]);
+    const current = records.get(sku)!;
+    const delta = params.available - current.available;
+    if (delta === 0) return current;
+    writeStockMutations(db, tx, records, [{
+      ...params, kind: "adjust", quantity: delta,
+    }]);
+    return records.get(sku)!;
   });
 }
