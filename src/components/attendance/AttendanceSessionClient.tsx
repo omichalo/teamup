@@ -8,11 +8,10 @@ import {
   Container,
   Stack,
   Tab,
-  Tabs,
   Typography,
 } from "@mui/material";
 import ArrowBack from "@mui/icons-material/ArrowBack";
-import { PageHeader, TabPanel } from "@/components/ui";
+import { PageHeader, SectionTabs, TabPanel } from "@/components/ui";
 import { useAuth } from "@/hooks/useAuth";
 import { readJsonResponse } from "@/lib/http/read-json-response";
 import { isAttendanceCancellationManager } from "@/lib/attendance/access";
@@ -24,12 +23,14 @@ import {
 import { formatMinutesAsLabel } from "@/lib/club-registration-config/slot-schedule";
 import type { AttendanceLeadSearchHit, AttendanceMemberSearchHit, AttendanceRosterPerson } from "@/lib/attendance/types";
 import { resolveRole } from "@/lib/auth/roles";
+import { isEquipmentStaff } from "@/lib/equipment/access";
 import { useAttendanceSession } from "./useAttendanceSession";
-import { AttendanceRoster } from "./AttendanceRoster";
+import { useAttendanceEquipmentHandover } from "./useAttendanceEquipmentHandover";
 import { AttendanceSearchDialog } from "./AttendanceSearchDialog";
 import { AttendanceGuestDialog } from "./AttendanceGuestDialog";
 import { AttendanceStatsPanel } from "./AttendanceStatsPanel";
-import { AttendanceSessionDock, AttendanceSessionDockSpacer } from "./AttendanceSessionDock";
+import { AttendanceSessionDock } from "./AttendanceSessionDock";
+import { AttendanceSessionPointage } from "./AttendanceSessionPointage";
 import { AttendanceCancellationConfirmDialog } from "./AttendanceCancellationConfirmDialog";
 import { AttendanceRemoveFromSlotDialog } from "./AttendanceRemoveFromSlotDialog";
 import { AttendanceSessionCoachMessage } from "./AttendanceSessionCoachMessage";
@@ -54,6 +55,11 @@ export function AttendanceSessionClient() {
   const { session, loading, error, busyKeys, reload, togglePresent } = useAttendanceSession(
     date,
     slotId
+  );
+  const canHandOverEquipment = isEquipmentStaff(resolveRole(user?.role));
+  const equipmentHandover = useAttendanceEquipmentHandover(
+    session?.slot.siteId ?? null,
+    canHandOverEquipment
   );
 
   const canManage = isAttendanceCancellationManager(resolveRole(user?.role));
@@ -256,15 +262,15 @@ export function AttendanceSessionClient() {
           ) : undefined
         }
       />
-      <Tabs
+      <SectionTabs
         value={tab}
         onChange={(_event, value: number) => setTab(value)}
         aria-label="Vues de la séance"
-        sx={{ mb: 2 }}
+        marginBottom={2}
       >
         <Tab id="attendance-tab-0" aria-controls="attendance-tabpanel-0" label="Pointage" />
         <Tab id="attendance-tab-1" aria-controls="attendance-tabpanel-1" label="Taux" />
-      </Tabs>
+      </SectionTabs>
       {cancelled ? (
         <Alert
           severity="warning"
@@ -292,38 +298,36 @@ export function AttendanceSessionClient() {
         />
       ) : null}
 
-      {actionError || error ? (
+      {actionError || error || equipmentHandover.error ? (
         <Alert severity="error" sx={{ mb: 2 }}>
-          {actionError ?? error}
+          {actionError ?? error ?? equipmentHandover.error}
         </Alert>
       ) : null}
       <TabPanel value={tab} index={0} baseId="attendance">
-        <Stack spacing={3}>
-          {loading && !session ? (
-            <Alert severity="info">Chargement de la liste…</Alert>
-          ) : null}
-          <AttendanceRoster
-            title="Inscrits"
-            people={session?.roster ?? []}
-            filter={filter}
-            onFilterChange={setFilter}
-            busyKeys={busyKeys}
-            disabled={cancelled}
-            onToggle={onToggle}
-            onRemoveFromSlot={cancelled ? undefined : requestRemoveFromSlot}
-            emptyLabel="Aucun inscrit sur ce créneau."
-          />
-          <AttendanceRoster
-            title="Hors créneau / essais"
-            people={session?.extras ?? []}
-            filter=""
-            busyKeys={busyKeys}
-            disabled={cancelled}
-            onToggle={onToggle}
-            emptyLabel="Aucun visiteur pour cette séance."
-          />
-          {!cancelled ? <AttendanceSessionDockSpacer /> : null}
-        </Stack>
+        <AttendanceSessionPointage
+          session={session}
+          loading={loading}
+          cancelled={cancelled}
+          filter={filter}
+          onFilterChange={setFilter}
+          busyKeys={busyKeys}
+          onToggle={onToggle}
+          onRemoveFromSlot={cancelled ? undefined : requestRemoveFromSlot}
+          equipmentOrders={equipmentHandover.orders}
+          equipmentBusyOrderId={equipmentHandover.busyOrderId}
+          onEquipmentDelivered={
+            canHandOverEquipment && !cancelled
+              ? (orderId) => {
+                  setActionError(null);
+                  void equipmentHandover.markDelivered(orderId).catch((err: unknown) => {
+                    setActionError(
+                      err instanceof Error ? err.message : "Remise impossible"
+                    );
+                  });
+                }
+              : undefined
+          }
+        />
       </TabPanel>
       <TabPanel value={tab} index={1} baseId="attendance">
         <Stack spacing={2}>

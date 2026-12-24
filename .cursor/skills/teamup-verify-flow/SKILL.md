@@ -26,6 +26,7 @@ URL staging : `https://teamup-staging--sqyping-teamup-dev.us-east4.hosted.app`
    - Open the touched flow (one path is enough)
    - Interact with the primary control(s)
    - Confirm the expected visual/state outcome via snapshot and/or screenshot
+   - If the change adds or edits a parcours: navigate between its pages and confirm the target skeleton (or Stripe handoff) appears instead of the current page
    - If login blocks you: ask the user to connect in that browser tab, then continue — do **not** mark UI OK without a real pass
    - Pure docs/kit with no runtime surface: UI may be `skip` with an explicit reason
 

@@ -5,12 +5,10 @@ import {
   Alert,
   Box,
   CircularProgress,
-  Paper,
   Tab,
-  Tabs,
   Typography,
 } from "@mui/material";
-import { PageHeader } from "@/components/ui";
+import { PageHeader, SectionTabs } from "@/components/ui";
 import type { UnregisteredPlayListItem } from "@/lib/championship/list-unregistered-play";
 import type { PaidChampionshipNotPlayedItem } from "@/lib/championship/paid-championship-not-played";
 import {
@@ -156,22 +154,21 @@ export function UnregisteredPlayFollowUpContainer() {
         marginBottom={2}
       />
 
-      <Paper variant="outlined" sx={{ mb: 2 }}>
-        <Tabs
-          value={mode}
-          onChange={(_, value: FollowUpMode) => setMode(value)}
-          variant="fullWidth"
-        >
-          <Tab
-            value="played_without_option"
-            label={`${MODE_LABELS.played_without_option} (${modeCounts.played_without_option})`}
-          />
-          <Tab
-            value="paid_without_play"
-            label={`${MODE_LABELS.paid_without_play} (${modeCounts.paid_without_play})`}
-          />
-        </Tabs>
-      </Paper>
+      <SectionTabs
+        value={mode}
+        onChange={(_, value: FollowUpMode) => setMode(value)}
+        variant="fullWidth"
+        marginBottom={2}
+      >
+        <Tab
+          value="played_without_option"
+          label={`${MODE_LABELS.played_without_option} (${modeCounts.played_without_option})`}
+        />
+        <Tab
+          value="paid_without_play"
+          label={`${MODE_LABELS.paid_without_play} (${modeCounts.paid_without_play})`}
+        />
+      </SectionTabs>
 
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
         {mode === "played_without_option"
@@ -185,22 +182,21 @@ export function UnregisteredPlayFollowUpContainer() {
         </Alert>
       )}
 
-      <Paper variant="outlined" sx={{ mb: 2 }}>
-        <Tabs
-          value={tab}
-          onChange={(_, value: UnregisteredPlayCompetition) => setTab(value)}
-          variant="fullWidth"
-        >
-          <Tab
-            value="equipe"
-            label={`${UNREGISTERED_PLAY_COMPETITION_LABELS.equipe} (${counts.equipe})`}
-          />
-          <Tab
-            value="paris"
-            label={`${UNREGISTERED_PLAY_COMPETITION_LABELS.paris} (${counts.paris})`}
-          />
-        </Tabs>
-      </Paper>
+      <SectionTabs
+        value={tab}
+        onChange={(_, value: UnregisteredPlayCompetition) => setTab(value)}
+        variant="fullWidth"
+        marginBottom={2}
+      >
+        <Tab
+          value="equipe"
+          label={`${UNREGISTERED_PLAY_COMPETITION_LABELS.equipe} (${counts.equipe})`}
+        />
+        <Tab
+          value="paris"
+          label={`${UNREGISTERED_PLAY_COMPETITION_LABELS.paris} (${counts.paris})`}
+        />
+      </SectionTabs>
 
       {loading ? (
         <Box sx={{ display: "flex", justifyContent: "center", py: 6 }}>

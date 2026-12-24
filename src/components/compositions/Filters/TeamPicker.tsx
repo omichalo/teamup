@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { Box, Tabs, Tab } from "@mui/material";
+import { Tab } from "@mui/material";
+import { SectionTabs } from "@/components/ui";
 
 interface TeamPickerProps {
   value: number;
@@ -21,11 +22,15 @@ export const TeamPicker: React.FC<TeamPickerProps> = ({
   }
 
   return (
-    <Box sx={{ borderBottom: 1, borderColor, mb: 2 }}>
-      <Tabs value={value} onChange={onChange} aria-label="Sélecteur d'équipe">
-        <Tab label="Équipes Masculines" id="compositions-tab-0" />
-        <Tab label="Équipes Féminines" id="compositions-tab-1" />
-      </Tabs>
-    </Box>
+    <SectionTabs
+      value={value}
+      onChange={onChange}
+      aria-label="Sélecteur d'équipe"
+      marginBottom={2}
+      barSx={{ borderColor }}
+    >
+      <Tab label="Équipes Masculines" id="compositions-tab-0" />
+      <Tab label="Équipes Féminines" id="compositions-tab-1" />
+    </SectionTabs>
   );
 };

@@ -136,12 +136,17 @@ export function createSqyPingTheme(mode: "light" | "dark" = "light"): Theme {
           },
           /* Anneau de focus visible et brandé pour tous les éléments
              interactifs au clavier — applicable à l'ensemble du site. */
-          "button:focus-visible, a:focus-visible, [role='button']:focus-visible, [role='tab']:focus-visible":
+          "button:focus-visible:not([role='tab']), a:focus-visible:not([role='tab']), [role='button']:focus-visible:not([role='tab'])":
             {
               outline: `2px solid ${SQYPING_COLORS.primary.main}`,
               outlineOffset: 2,
               borderRadius: 6,
             },
+          "[role='tab']:focus-visible": {
+            outline: `2px solid ${SQYPING_COLORS.primary.main}`,
+            outlineOffset: -2,
+            borderRadius: 0,
+          },
         },
       },
       MuiAppBar: {
@@ -280,6 +285,45 @@ export function createSqyPingTheme(mode: "light" | "dark" = "light"): Theme {
           root: {
             borderRadius: 8,
             fontWeight: 500,
+          },
+        },
+      },
+      MuiTabs: {
+        styleOverrides: {
+          root: {
+            minHeight: 48,
+          },
+          indicator: {
+            height: 2,
+            borderRadius: 0,
+            backgroundColor: SQYPING_COLORS.primary.main,
+          },
+        },
+      },
+      MuiTab: {
+        defaultProps: {
+          disableRipple: true,
+        },
+        styleOverrides: {
+          root: {
+            minHeight: 48,
+            textTransform: "none",
+            fontWeight: 600,
+            overflow: "visible",
+            borderRadius: 0,
+            color: SQYPING_COLORS.text.secondary,
+            opacity: 1,
+            "&:hover": {
+              color: SQYPING_COLORS.primary.main,
+              backgroundColor: "transparent",
+            },
+            "&.Mui-selected": {
+              color: SQYPING_COLORS.primary.main,
+              fontWeight: 700,
+            },
+            "&.Mui-focusVisible": {
+              backgroundColor: "transparent",
+            },
           },
         },
       },
