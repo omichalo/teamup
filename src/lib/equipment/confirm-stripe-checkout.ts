@@ -26,7 +26,6 @@ export async function confirmEquipmentCheckoutPaid(params: {
   | { ok: false; ignored: string }
 > {
   if (
-    params.session.payment_status &&
     !isCheckoutSessionPaid(params.session)
   ) {
     return { ok: false, ignored: "checkout completed but payment not settled" };
@@ -82,7 +81,6 @@ export async function reconcileEquipmentOrderStripePayment(params: {
 }): Promise<EquipmentOrder> {
   if (
     params.order.paymentStatus === "paid" ||
-    params.order.status === "cancelled" ||
     !params.order.stripeCheckoutSessionId
   ) {
     return params.order;

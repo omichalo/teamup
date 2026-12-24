@@ -8,15 +8,13 @@ import {
   invalidOriginResponse,
   requireEquipmentStaff,
 } from "@/lib/equipment/api-auth";
-import { applyEquipmentReceiptDispatch } from "@/lib/equipment/dispatch-receipt";
+import { recordEquipmentStockIntake } from "@/lib/equipment/dispatch-receipt";
 import { readJsonBody } from "@/lib/equipment/http";
 import { equipmentStockWriteSchema } from "@/lib/equipment/schema";
 import { getEquipmentProduct } from "@/lib/equipment/store-products";
 import {
-  applyStockMutation,
   getStockRecord,
   listStockRecords,
-  setStockAvailable,
 } from "@/lib/equipment/store-stock";
 
 export async function GET() {
@@ -50,44 +48,14 @@ export async function POST(req: Request) {
         { status: 409 }
       );
     }
-    const previous = await getStockRecord(
-      auth.session.db,
-      parsed.data.productId,
-      parsed.data.variantId
-    );
     const inboundWrite = parsed.data.mode === "inbound";
-    const record =
-      parsed.data.mode === "inbound"
-        ? await applyStockMutation(auth.session.db, {
-            productId: parsed.data.productId,
-            variantId: parsed.data.variantId,
-            kind: "inbound",
-            quantity: parsed.data.quantity,
-            reason: parsed.data.reason,
-            actorUid: auth.session.uid,
-          })
-        : await setStockAvailable(auth.session.db, {
-            productId: parsed.data.productId,
-            variantId: parsed.data.variantId,
-            available: parsed.data.available,
-            actorUid: auth.session.uid,
-            reason: parsed.data.reason,
-          });
-    const inbound = record.available - (previous?.available ?? 0);
-    if (inbound > 0) {
-      await applyEquipmentReceiptDispatch({
-        db: auth.session.db,
-        received: [
-          {
-            productId: parsed.data.productId,
-            variantId: parsed.data.variantId,
-            quantity: inbound,
-          },
-        ],
-        actorUid: auth.session.uid,
-        appBaseUrl: getAppBaseUrl(req),
-      });
-    }
+    const record = await recordEquipmentStockIntake({
+      db: auth.session.db, productId: parsed.data.productId, variantId: parsed.data.variantId,
+      reason: parsed.data.reason, actorUid: auth.session.uid, appBaseUrl: getAppBaseUrl(req),
+      change: parsed.data.mode === "inbound"
+        ? { kind: "inbound", quantity: parsed.data.quantity }
+        : { kind: "set", available: parsed.data.available },
+    });
     logAuditAction(AUDIT_ACTIONS.EQUIPMENT_STOCK_ADJUSTED, auth.session.uid, {
       resource: "equipmentStock",
       resourceId: record.sku,

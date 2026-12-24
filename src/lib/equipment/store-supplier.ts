@@ -1,8 +1,8 @@
 import { FieldValue, type Firestore } from "firebase-admin/firestore";
 import { EQUIPMENT_SUPPLIER_ORDERS_COLLECTION } from "./collections";
 import { serializeSupplierOrder } from "./serialize";
-import { applyEquipmentReceiptDispatch } from "./dispatch-receipt";
-import { applyStockMutation } from "./store-stock";
+import { dispatchReceiptInTransaction, settleReceiptDispatch } from "./dispatch-receipt";
+import type { StockMutation } from "./store-stock";
 import {
   DEFAULT_EQUIPMENT_PARTNER_ID,
   equipmentPartnerLabel,
@@ -16,6 +16,7 @@ import {
   type EquipmentSupplierReceivedLine,
 } from "./supplier-lot";
 import type {
+  EquipmentOrder,
   EquipmentSupplierLine,
   EquipmentSupplierOrder,
   EquipmentSupplierStatus,
@@ -79,66 +80,60 @@ export async function updateEquipmentSupplierStatus(params: {
   partnerOrderNumber?: string;
   receivedLines?: EquipmentSupplierReceivedLine[];
 }): Promise<EquipmentSupplierOrder> {
-  if (params.order.status === "received" || params.order.status === "cancelled") {
-    throw new Error("Ce lot ne peut plus être modifié");
-  }
-  const now = new Date().toISOString();
-  let lines = params.order.lines.map((line) => withSupplierLineDefaults(line));
-  let partnerOrderNumber = params.order.partnerOrderNumber;
-  let orderedAt = params.order.orderedAt;
-  if (params.status === "ordered") {
-    const nextNumber = params.partnerOrderNumber?.trim() ?? "";
-    if (!nextNumber) {
-      throw new Error("Indique le numéro de commande RG Sport.");
+  const result = await params.db.runTransaction(async (tx) => {
+    const ref = params.db.collection(EQUIPMENT_SUPPLIER_ORDERS_COLLECTION).doc(params.order.id);
+    const snap = await tx.get(ref);
+    if (!snap.exists) throw new Error("Lot introuvable");
+    const current = serializeSupplierOrder(snap.id, snap.data() ?? {});
+    // A replay of an already committed receipt must not repeat stock or dispatch.
+    if (current.status === "received" && params.status === "received") {
+      if (params.receivedLines) {
+        const requested = applyReceivedQuantities(current.lines, params.receivedLines);
+        if (requested.some((line, index) => line.receivedQty !== current.lines[index]?.receivedQty)) {
+          throw new Error("Ce lot a déjà été réceptionné avec d’autres quantités");
+        }
+      }
+      return { order: current, newlyReady: [] };
     }
-    partnerOrderNumber = nextNumber;
-    orderedAt = params.orderedAt ?? todayIsoDate();
-  }
-  if (params.status === "received") {
-    lines = applyReceivedQuantities(lines, params.receivedLines);
-    const received = receivedLinesForStock(lines);
-    if (received.length === 0) {
-      throw new Error("Indique au moins un article reçu.");
+    if (current.status === "received" || current.status === "cancelled") {
+      throw new Error("Ce lot ne peut plus être modifié");
     }
-    for (const line of received) {
-      await applyStockMutation(params.db, {
-        productId: line.productId,
-        variantId: line.variantId,
-        kind: "inbound",
-        quantity: line.quantity,
-        reason: `Réception achat ${equipmentPartnerLabel(params.order.partnerId) ?? "partenaire"}`,
-        actorUid: params.actorUid,
-        supplierOrderId: params.order.id,
+    const now = new Date().toISOString();
+    let lines = current.lines.map((line) => withSupplierLineDefaults(line));
+    let partnerOrderNumber = current.partnerOrderNumber;
+    let orderedAt = current.orderedAt;
+    let dispatch = current.dispatch;
+    let newlyReady: EquipmentOrder[] = [];
+    if (params.status === "ordered") {
+      const nextNumber = params.partnerOrderNumber?.trim() ?? "";
+      if (!nextNumber) throw new Error("Indique le numéro de commande RG Sport.");
+      partnerOrderNumber = nextNumber;
+      orderedAt = params.orderedAt ?? todayIsoDate();
+    }
+    if (params.status === "received") {
+      lines = applyReceivedQuantities(lines, params.receivedLines);
+      const received = receivedLinesForStock(lines);
+      if (received.length === 0) throw new Error("Indique au moins un article reçu.");
+      const inbound: StockMutation[] = received.map((line) => ({
+        ...line, kind: "inbound",
+        reason: `Réception achat ${equipmentPartnerLabel(current.partnerId) ?? "partenaire"}`,
+        actorUid: params.actorUid, supplierOrderId: current.id,
+      }));
+      const result = await dispatchReceiptInTransaction({
+        db: params.db, tx, received, inbound, actorUid: params.actorUid,
       });
+      dispatch = result.dispatch;
+      newlyReady = result.newlyReady;
     }
-  }
-  const dispatch =
-    params.status === "received"
-      ? await applyEquipmentReceiptDispatch({
-          db: params.db,
-          received: receivedLinesForStock(lines),
-          actorUid: params.actorUid,
-          ...(params.appBaseUrl ? { appBaseUrl: params.appBaseUrl } : {}),
-        })
-      : params.order.dispatch;
-  const next: EquipmentSupplierOrder = {
-    ...params.order,
-    status: params.status,
-    lines,
-    partnerOrderNumber,
-    orderedAt,
-    dispatch,
-    updatedAt: now,
-    receivedAt: params.status === "received" ? now : params.order.receivedAt,
-  };
-  await params.db
-    .collection(EQUIPMENT_SUPPLIER_ORDERS_COLLECTION)
-    .doc(params.order.id)
-    .set(
-      { ...next, updatedAtServer: FieldValue.serverTimestamp() },
-      { merge: true }
-    );
-  return next;
+    const next: EquipmentSupplierOrder = {
+      ...current, status: params.status, lines, partnerOrderNumber, orderedAt, dispatch,
+      updatedAt: now, receivedAt: params.status === "received" ? now : current.receivedAt,
+    };
+    tx.set(ref, { ...next, updatedAtServer: FieldValue.serverTimestamp() }, { merge: true });
+    return { order: next, newlyReady };
+  });
+  await settleReceiptDispatch({ ...params, newlyReady: result.newlyReady });
+  return result.order;
 }
 
 export function collectToOrderLines(

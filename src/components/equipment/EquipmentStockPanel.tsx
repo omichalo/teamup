@@ -144,11 +144,11 @@ export function EquipmentStockPanel() {
     const fallback = products[0];
     const nextProductId = productId ?? fallback?.id ?? "";
     const nextVariantId = variantId ?? fallback?.variants[0]?.id ?? "default";
-    const nextProduct = products.find((item) => item.id === nextProductId);
+    const record = stock.find((item) => item.productId === nextProductId && item.variantId === nextVariantId);
     setMoveProductId(nextProductId);
     setMoveVariantId(nextVariantId);
     setMoveAvailable(
-      available ?? nextProduct?.stockByVariant[nextVariantId] ?? 0
+      available ?? record?.available ?? 0
     );
     setMoveMode(mode);
   }
@@ -357,6 +357,7 @@ export function EquipmentStockPanel() {
         open={moveMode != null}
         mode={moveMode ?? "inbound"}
         products={products}
+        stock={stock}
         initialProductId={moveProductId}
         initialVariantId={moveVariantId}
         initialAvailable={moveAvailable}

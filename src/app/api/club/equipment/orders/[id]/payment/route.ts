@@ -10,6 +10,7 @@ import {
 } from "@/lib/equipment/api-auth";
 import { readJsonBody } from "@/lib/equipment/http";
 import { equipmentPaymentRecordSchema } from "@/lib/equipment/schema";
+import { closeEquipmentCheckout } from "@/lib/equipment/close-checkout";
 import { settleEquipmentOrderDocuments } from "@/lib/equipment/settle-documents";
 import {
   getEquipmentOrder,
@@ -34,9 +35,11 @@ export async function POST(req: Request, context: RouteContext) {
     return jsonNoStore({ error: "Commande introuvable" }, { status: 404 });
   }
   try {
+    const reconciled = await closeEquipmentCheckout({ db: auth.session.db, order, appBaseUrl: getAppBaseUrl(req), actorUid: auth.session.uid });
+    if (reconciled.paymentStatus === "paid") return jsonNoStore({ order: reconciled });
     const paid = await markEquipmentOrderPaid({
       db: auth.session.db,
-      order,
+      order: reconciled,
       method: parsed.data.method,
     });
     const next = await settleEquipmentOrderDocuments({

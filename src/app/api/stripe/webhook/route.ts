@@ -32,7 +32,9 @@ export async function POST(req: Request) {
     }
 
     const event = JSON.parse(payload) as StripeWebhookEvent;
-    if (event.type !== "checkout.session.completed") {
+    const equipmentAsyncPaid = event.type === "checkout.session.async_payment_succeeded" &&
+      isEquipmentStripeSession(event.data?.object?.metadata);
+    if (event.type !== "checkout.session.completed" && !equipmentAsyncPaid) {
       return jsonNoStore({ received: true }, { status: 200 });
     }
 
@@ -53,7 +55,7 @@ export async function POST(req: Request) {
         db,
         session: {
           ...(session?.id ? { id: session.id } : {}),
-          payment_status: session?.payment_status ?? "paid",
+          payment_status: session?.payment_status ?? null,
           amount_total: session?.amount_total ?? null,
           ...(session?.metadata ? { metadata: session.metadata } : {}),
         },
