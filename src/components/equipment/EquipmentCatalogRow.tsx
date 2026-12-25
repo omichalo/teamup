@@ -11,6 +11,7 @@ import {
   Typography,
 } from "@mui/material";
 import { formatCentsAsEuros } from "@/lib/pricing/format";
+import { strikethroughPublicPriceCents } from "@/lib/equipment/public-price";
 import {
   equipmentStockChipColor,
   equipmentStockChipLabel,
@@ -33,6 +34,10 @@ export function EquipmentCatalogRow({
   const visible = product.active && priced;
   const stock = summarizeEquipmentStock(product);
   const stockLabel = equipmentStockChipLabel(stock);
+  const struckPublic = strikethroughPublicPriceCents(
+    product.priceCents,
+    product.publicPriceCents
+  );
   return (
     <Paper
       variant="outlined"
@@ -82,6 +87,9 @@ export function EquipmentCatalogRow({
               {product.priceCents != null
                 ? formatCentsAsEuros(product.priceCents)
                 : "Prix à confirmer"}
+              {struckPublic != null
+                ? ` · public ${formatCentsAsEuros(struckPublic)}`
+                : ""}
               {product.partner?.sku ? ` · Réf. ${product.partner.sku}` : ""}
               {product.partner
                 ? ` · ${equipmentPartnerLabel(product.partner.id)}`

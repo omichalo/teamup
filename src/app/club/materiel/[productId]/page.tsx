@@ -1,10 +1,24 @@
-import { AuthGuard } from "@/components/AuthGuard";
 import { EquipmentProductDetail } from "@/components/equipment/EquipmentProductDetail";
-import { EquipmentProductDetailPageSkeleton } from "@/components/equipment/EquipmentRouteSkeletons";
-import { EQUIPMENT_SHOP_ROLES } from "@/lib/equipment/access";
-import { pageMetadata } from "@/lib/seo/page-metadata";
+import { getFirestoreAdmin } from "@/lib/firebase-admin";
+import { isShopVisibleProduct } from "@/lib/equipment/shop-catalog";
+import { getEquipmentProduct } from "@/lib/equipment/store-products";
 
-export const metadata = pageMetadata("Détail article");
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ productId: string }>;
+}) {
+  const { productId } = await params;
+  try {
+    const product = await getEquipmentProduct(getFirestoreAdmin(), productId);
+    if (product && isShopVisibleProduct(product) && product.name.trim()) {
+      return { title: product.name };
+    }
+  } catch {
+    // Titre de repli si le catalogue est indisponible.
+  }
+  return { title: "Article matériel" };
+}
 
 export default async function MaterielProductPage({
   params,
@@ -12,13 +26,5 @@ export default async function MaterielProductPage({
   params: Promise<{ productId: string }>;
 }) {
   const { productId } = await params;
-  return (
-    <AuthGuard
-      allowedRoles={[...EQUIPMENT_SHOP_ROLES]}
-      redirectWhenUnauthorized="/login"
-      loadingFallback={<EquipmentProductDetailPageSkeleton />}
-    >
-      <EquipmentProductDetail productId={productId} />
-    </AuthGuard>
-  );
+  return <EquipmentProductDetail productId={productId} />;
 }

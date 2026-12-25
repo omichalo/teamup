@@ -1,121 +1,156 @@
 "use client";
 
 import Link from "next/link";
-import { Box, Card, CardActionArea, Chip, Stack, Typography } from "@mui/material";
-import { formatCentsAsEuros } from "@/lib/pricing/format";
+import { Box, Stack, Typography } from "@mui/material";
 import type { EquipmentPublicProduct } from "@/lib/equipment/types";
-import { EquipmentProductVisual } from "./EquipmentProductVisual";
+import {
+  shopCartQuantityForProduct,
+  shopCartQuantityLabel,
+} from "@/lib/equipment/quick-add";
+import {
+  EquipmentProductVisual,
+  SHOP_WALL_TILE_BG,
+  SHOP_WALL_TILE_BG_HOVER,
+  SHOP_WALL_TILE_BORDER,
+} from "./EquipmentProductVisual";
+import { EquipmentQuickAddButton } from "./EquipmentQuickAddButton";
+import { EquipmentShopPrice } from "./EquipmentShopPrice";
+import { useEquipmentCart } from "./use-equipment-cart";
 
 export function EquipmentProductCard({
   product,
 }: {
   product: EquipmentPublicProduct;
+  showFeaturedChip?: boolean;
 }) {
+  const { items } = useEquipmentCart();
   const variantCount = product.variants.length;
-  const priceLabel =
-    product.priceCents != null
-      ? formatCentsAsEuros(product.priceCents)
-      : "Prix à confirmer";
+  const href = `/club/materiel/${product.id}`;
+  const cartQuantity = shopCartQuantityForProduct(items, product.id);
+  const availability = product.tracksStock
+    ? product.inStock
+      ? "En stock"
+      : "À commander"
+    : "Prestation";
+  const meta =
+    variantCount > 1 ? `${availability} · ${variantCount} choix` : availability;
 
   return (
-    <Card
-      variant="outlined"
+    <Box
       sx={{
+        position: "relative",
         height: "100%",
-        overflow: "hidden",
-        transition: "border-color 120ms ease, box-shadow 120ms ease",
-        "&:hover": {
-          borderColor: "primary.main",
-          boxShadow: "0 0 0 1px rgba(40,48,109,0.16)",
+        "@media (hover: hover)": {
+          "&:hover .shop-tile": { bgcolor: SHOP_WALL_TILE_BG_HOVER },
+          "&:hover .shop-tile img": { scale: "1.03" },
+          "&:hover .shop-name": { color: "primary.main" },
+        },
+        "@media (prefers-reduced-motion: reduce)": {
+          "&:hover .shop-tile img": { scale: "1" },
         },
       }}
     >
-      <CardActionArea
-        component={Link}
-        href={`/club/materiel/${product.id}`}
-        sx={{ height: "100%", alignItems: "stretch" }}
-      >
+      <Box sx={{ position: "relative" }}>
         <Box
+          component={Link}
+          href={href}
+          className="shop-tile"
           sx={{
-            position: "relative",
-            bgcolor: "background.paper",
-            borderBottom: 1,
-            borderColor: "divider",
+            display: "block",
+            borderRadius: "12px",
+            overflow: "hidden",
+            bgcolor: SHOP_WALL_TILE_BG,
+            border: "1px solid",
+            borderColor: SHOP_WALL_TILE_BORDER,
+            transition: "background-color 180ms ease",
+            "&:focus-visible": {
+              outline: "2px solid",
+              outlineColor: "primary.main",
+              outlineOffset: 3,
+            },
           }}
         >
           <EquipmentProductVisual
             category={product.category}
-            categoryLabel={product.categoryLabel}
             imageUrl={product.imageUrl}
             name={product.name}
-            size="card"
+            size="tile"
           />
-          {product.tracksStock ? (
-            <Chip
-              size="small"
-              label={product.inStock ? "En stock" : "À commander"}
-              color={product.inStock ? "success" : "default"}
-              variant={product.inStock ? "filled" : "outlined"}
-              sx={{
-                position: "absolute",
-                top: 10,
-                left: 10,
-                bgcolor: product.inStock ? undefined : "background.paper",
-              }}
-            />
-          ) : (
-            <Chip
-              size="small"
-              label="Prestation"
-              variant="outlined"
-              sx={{
-                position: "absolute",
-                top: 10,
-                left: 10,
-                bgcolor: "background.paper",
-              }}
-            />
-          )}
         </Box>
-        <Stack spacing={0.75} sx={{ p: { xs: 1.25, sm: 1.75 } }}>
+        <EquipmentQuickAddButton product={product} />
+      </Box>
+      <Box
+        component={Link}
+        href={href}
+        sx={{
+          display: "block",
+          pt: 0.75,
+          textDecoration: "none",
+          color: "inherit",
+        }}
+      >
+        <Typography
+          className="shop-name"
+          sx={{
+            fontSize: { xs: 15, md: 16 },
+            fontWeight: 800,
+            lineHeight: 1.25,
+            color: "text.primary",
+            wordBreak: "break-word",
+            display: "-webkit-box",
+            WebkitLineClamp: 2,
+            WebkitBoxOrient: "vertical",
+            overflow: "hidden",
+            transition: "color 160ms ease",
+          }}
+        >
+          {product.name}
+        </Typography>
+        <Box sx={{ mt: 0.35 }}>
+          <EquipmentShopPrice
+            priceCents={product.priceCents}
+            publicPriceCents={product.publicPriceCents}
+          />
+        </Box>
+        <Stack
+          direction="row"
+          spacing={0.6}
+          alignItems="center"
+          sx={{ mt: 0.35 }}
+        >
+          {product.tracksStock ? (
+            <Box
+              aria-hidden
+              sx={{
+                width: 6,
+                height: 6,
+                borderRadius: "50%",
+                flexShrink: 0,
+                bgcolor: product.inStock ? "success.main" : "transparent",
+                border: product.inStock ? 0 : "1.5px solid",
+                borderColor: "text.secondary",
+              }}
+            />
+          ) : null}
           <Typography
-            variant="caption"
-            color="text.secondary"
-            sx={{ fontWeight: 700, letterSpacing: 0.4, textTransform: "uppercase" }}
+            sx={{ fontSize: 12, fontWeight: 500, color: "text.secondary" }}
           >
-            {product.categoryLabel}
-            {variantCount > 1 ? ` · ${variantCount} choix` : ""}
+            {meta}
           </Typography>
+        </Stack>
+        {cartQuantity > 0 ? (
           <Typography
-            fontWeight={700}
             sx={{
-              wordBreak: "break-word",
-              display: "-webkit-box",
-              WebkitLineClamp: 2,
-              WebkitBoxOrient: "vertical",
-              overflow: "hidden",
-              minHeight: { xs: 44, sm: 48 },
-              lineHeight: 1.3,
+              mt: 0.35,
+              fontSize: 12,
+              fontWeight: 700,
+              color: "primary.main",
             }}
           >
-            {product.name}
+            {shopCartQuantityLabel(cartQuantity)}
           </Typography>
-          <Stack spacing={0.15} sx={{ mt: "auto" }}>
-            <Typography
-              color="primary"
-              fontWeight={800}
-              sx={{ fontSize: { xs: "1.05rem", sm: "1.15rem" }, lineHeight: 1.2 }}
-            >
-              {priceLabel}
-            </Typography>
-            {product.priceCents != null ? (
-              <Typography variant="caption" color="text.secondary">
-                Tarif club
-              </Typography>
-            ) : null}
-          </Stack>
-        </Stack>
-      </CardActionArea>
-    </Card>
+        ) : null}
+      </Box>
+    </Box>
   );
 }

@@ -45,6 +45,7 @@ export async function upsertEquipmentProduct(
       category: product.category,
       description: product.description,
       priceCents: product.priceCents,
+      publicPriceCents: product.publicPriceCents,
       variants: product.variants,
       imagePath: product.imagePath,
       imagePaths: product.imagePaths,
@@ -53,7 +54,6 @@ export async function upsertEquipmentProduct(
       supplierUrl: FieldValue.delete(),
       supplierRef: FieldValue.delete(),
       supplierSku: FieldValue.delete(),
-      publicPriceCents: FieldValue.delete(),
       active: product.active,
       featured: product.featured,
       createdAt: existing.exists

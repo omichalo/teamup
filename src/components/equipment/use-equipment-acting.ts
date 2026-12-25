@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { canOrderEquipmentForMember } from "@/lib/equipment/access";
 import {
+  linkedBeneficiariesWithRegistration,
   needsLinkedBeneficiaryChoice,
   resolveLinkedActingBeneficiary,
   sameActingBeneficiary,
@@ -18,9 +19,9 @@ import {
 } from "./use-equipment-cart";
 
 export function useEquipmentActing() {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
   const staff = user?.role ? canOrderEquipmentForMember(user.role) : false;
-  const roleReady = Boolean(user?.role);
+  const roleReady = !loading && (!user || Boolean(user.role));
   const [acting, setActing] = useState<EquipmentActingBeneficiary | null>(null);
   const [linked, setLinked] = useState<EquipmentBeneficiary[] | null>(null);
 
@@ -33,7 +34,7 @@ export function useEquipmentActing() {
 
   useEffect(() => {
     if (!roleReady) return;
-    if (staff) {
+    if (!user) {
       setLinked([]);
       return;
     }
@@ -49,7 +50,7 @@ export function useEquipmentActing() {
     return () => {
       cancelled = true;
     };
-  }, [roleReady, staff, user?.id]);
+  }, [roleReady, user, user?.id]);
 
   useEffect(() => {
     if (!user?.id || staff || linked === null) return;
@@ -66,7 +67,9 @@ export function useEquipmentActing() {
   }
 
   const linkedList = linked ?? [];
-  const linkedReady = roleReady && (staff || linked !== null);
+  const linkedReady = roleReady && linked !== null;
+  const selfEligible =
+    linkedReady && linkedBeneficiariesWithRegistration(linkedList).length > 0;
 
   return {
     acting,
@@ -74,6 +77,7 @@ export function useEquipmentActing() {
     staff,
     roleReady,
     linkedReady,
+    selfEligible,
     showLinkedPicker:
       linkedReady && !staff && shouldShowLinkedBeneficiaryPicker(linkedList),
     needsLinkedChoice:

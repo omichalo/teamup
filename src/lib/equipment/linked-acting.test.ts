@@ -20,7 +20,7 @@ const childDossier: EquipmentBeneficiary = {
 };
 
 describe("equipment linked acting beneficiary", () => {
-  it("orders as the account when no dossier is linked", () => {
+  it("returns no acting dossier when none is linked", () => {
     expect(resolveLinkedActingBeneficiary([], null)).toBeNull();
     expect(shouldShowLinkedBeneficiaryPicker([])).toBe(false);
     expect(needsLinkedBeneficiaryChoice([], null)).toBe(false);

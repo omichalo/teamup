@@ -9,9 +9,11 @@ import type { EquipmentMemberHit } from "@/lib/equipment/member-catalog";
 export function EquipmentMemberPicker({
   acting,
   onChange,
+  allowSelf = true,
 }: {
   acting: EquipmentActingBeneficiary | null;
   onChange: (value: EquipmentActingBeneficiary | null) => void;
+  allowSelf?: boolean;
 }) {
   const [members, setMembers] = useState<EquipmentMemberHit[]>([]);
   useEffect(() => {
@@ -65,7 +67,11 @@ export function EquipmentMemberPicker({
             {...restParams}
             label="Commander pour un adhérent"
             placeholder="Rechercher un nom"
-            helperText="Laissez vide pour commander pour vous."
+            helperText={
+              allowSelf
+                ? "Choisissez l’adhérent. Laissez vide pour vous."
+                : "Choisissez l’adhérent concerné par la commande."
+            }
           />
         );
       }}

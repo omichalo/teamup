@@ -8,7 +8,7 @@ import {
   readRegistrationMainSectionId,
   suggestEquipmentPickupSiteId,
 } from "@/lib/equipment/pickup-sites";
-import { listLinkedEquipmentBeneficiaries } from "@/lib/equipment/resolve-beneficiary";
+import { listEligibleLinkedEquipmentBeneficiaries } from "@/lib/equipment/resolve-beneficiary";
 import { effectiveLinkedAccountUids } from "@/lib/club-registration/effective-linked-accounts";
 import { COLLECTION } from "@/lib/club-registration/list-registrations";
 
@@ -35,7 +35,7 @@ export async function GET(req: Request) {
       }
     }
   } else {
-    const linked = await listLinkedEquipmentBeneficiaries(
+    const linked = await listEligibleLinkedEquipmentBeneficiaries(
       auth.session.db,
       auth.session.uid
     );

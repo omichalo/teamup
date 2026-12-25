@@ -22,6 +22,7 @@ import {
   resolveEquipmentPartner,
 } from "./partners";
 import { resolveTracksStock } from "./product-kind";
+import { serializeEquipmentPublicPriceCents } from "./public-price";
 import { defaultVariant } from "./variants";
 
 function asString(value: unknown, fallback = ""): string {
@@ -68,6 +69,7 @@ export function serializeProduct(
     ? data.variants.map(parseVariant)
     : [defaultVariant()];
   const category = asCategory(data.category);
+  const partner = resolveEquipmentPartner(data as Record<string, unknown>);
   return {
     id,
     name: asString(data.name),
@@ -75,6 +77,10 @@ export function serializeProduct(
     description: asString(data.description),
     priceCents:
       typeof data.priceCents === "number" ? data.priceCents : null,
+    publicPriceCents: serializeEquipmentPublicPriceCents(
+      data.publicPriceCents,
+      partner
+    ),
     variants: variants.length > 0 ? variants : [defaultVariant()],
     imagePath: typeof data.imagePath === "string" ? data.imagePath : null,
     imagePaths: Array.isArray(data.imagePaths)
@@ -82,7 +88,7 @@ export function serializeProduct(
       : typeof data.imagePath === "string"
         ? [data.imagePath]
         : [],
-    partner: resolveEquipmentPartner(data as Record<string, unknown>),
+    partner,
     tracksStock: resolveTracksStock(data.tracksStock, category),
     active: data.active !== false,
     featured: data.featured === true,

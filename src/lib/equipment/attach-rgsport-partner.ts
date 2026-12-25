@@ -49,6 +49,7 @@ export async function attachRgSportPartner(params: {
     description: hint.description || product.description,
     imagePath: paths[0] ?? null,
     imagePaths: paths,
+    publicPriceCents: product.publicPriceCents ?? hint.publicPriceCents,
     partner: rgSportPartnerLink({
       productRef: hint.id,
       sku: hint.sku,

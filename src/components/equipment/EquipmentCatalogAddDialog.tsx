@@ -15,6 +15,7 @@ import {
 } from "@mui/material";
 import { ResponsiveDialog } from "@/components/ui";
 import { formatCentsAsEuros } from "@/lib/pricing/format";
+import { centsFromEuros, eurosFromCents } from "@/lib/equipment/price-input";
 import {
   rgSportPartnerLink,
   type EquipmentPartnerLink,
@@ -47,6 +48,7 @@ export function EquipmentCatalogAddDialog({
   const [name, setName] = useState("");
   const [category, setCategory] = useState<EquipmentCategory>("revetements");
   const [price, setPrice] = useState("");
+  const [publicPrice, setPublicPrice] = useState("");
   const [partner, setPartner] = useState<EquipmentPartnerLink | null>(null);
   const [description, setDescription] = useState("");
   const [tracksStock, setTracksStock] = useState(true);
@@ -98,6 +100,7 @@ export function EquipmentCatalogAddDialog({
                   publicPriceCents: hint.publicPriceCents,
                 })
               );
+              setPublicPrice(eurosFromCents(hint.publicPriceCents));
               onMessage(
                 hint.publicPriceCents != null
                   ? `Prix public proposé : ${formatCentsAsEuros(hint.publicPriceCents)}. Saisissez le prix club.`
@@ -133,6 +136,12 @@ export function EquipmentCatalogAddDialog({
             value={price}
             onChange={(event) => setPrice(event.target.value)}
           />
+          <TextField
+            label="Prix public (€)"
+            value={publicPrice}
+            onChange={(event) => setPublicPrice(event.target.value)}
+            helperText="Optionnel. Barré en boutique s’il est supérieur au prix club."
+          />
           <FormControlLabel
             control={
               <Switch
@@ -165,11 +174,11 @@ export function EquipmentCatalogAddDialog({
           onClick={async () => {
             setBusy(true);
             try {
-              const euros = Number(price.replace(",", "."));
               await saveEquipmentProduct({
                 name,
                 category,
-                priceCents: Number.isFinite(euros) ? Math.round(euros * 100) : null,
+                priceCents: centsFromEuros(price),
+                publicPriceCents: centsFromEuros(publicPrice),
                 description,
                 partner: tracksStock ? partner : null,
                 tracksStock,
@@ -181,6 +190,7 @@ export function EquipmentCatalogAddDialog({
               });
               setName("");
               setPrice("");
+              setPublicPrice("");
               setPartner(null);
               setDescription("");
               setCategory("revetements");

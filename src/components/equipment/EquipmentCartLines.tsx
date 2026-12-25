@@ -6,6 +6,7 @@ import { formatCentsAsEuros } from "@/lib/pricing/format";
 import type { EquipmentPublicProduct } from "@/lib/equipment/types";
 import { EquipmentProductVisual } from "./EquipmentProductVisual";
 import { EquipmentQtyStepper } from "./EquipmentQtyStepper";
+import { EquipmentShopPrice } from "./EquipmentShopPrice";
 
 export type EquipmentCartLineView = {
   productId: string;
@@ -90,9 +91,12 @@ export function EquipmentCartLines({
                 <Typography variant="body2" color="text.secondary">
                   {line.variantLabel}
                 </Typography>
-                <Typography fontWeight={800} color="primary">
-                  {formatCentsAsEuros(line.unitPriceCents * line.quantity)}
-                </Typography>
+                <EquipmentShopPrice
+                  priceCents={line.unitPriceCents}
+                  publicPriceCents={line.product?.publicPriceCents ?? null}
+                  quantity={line.quantity}
+                  size="line"
+                />
                 {line.quantity > 1 ? (
                   <Typography variant="body2" color="text.secondary">
                     {formatCentsAsEuros(line.unitPriceCents)} l’unité

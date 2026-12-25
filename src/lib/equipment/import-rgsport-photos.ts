@@ -80,6 +80,10 @@ async function importOne(
       description: product.description || hint.description,
       imagePath: paths[0] ?? null,
       imagePaths: paths,
+      publicPriceCents:
+        product.publicPriceCents ??
+        product.partner?.publicPriceCents ??
+        hint.publicPriceCents,
       partner: rgSportPartnerLink({
         productRef: product.partner?.productRef ?? hint.id,
         sku: hint.sku ?? product.partner?.sku ?? null,

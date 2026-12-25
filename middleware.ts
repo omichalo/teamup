@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server";
 import { adminAuth } from "@/lib/firebase-admin";
 import { USER_ROLES, resolveRole, hasAnyRole, hasPlayerLikeAccess } from "@/lib/auth/roles";
 import { validateInternalRedirect } from "@/lib/auth/redirect-utils";
+import { isPublicEquipmentShopPath } from "@/lib/equipment/public-shop-path";
 
 const PROTECTED_PREFIXES = [
   "/dashboard",
@@ -39,7 +40,8 @@ export async function middleware(req: NextRequest) {
   // Exclure les routes publiques
   if (
     PUBLIC_EXACT_ROUTES.includes(pathname) ||
-    PUBLIC_ROUTES.some((route) => pathname.startsWith(route))
+    PUBLIC_ROUTES.some((route) => pathname.startsWith(route)) ||
+    isPublicEquipmentShopPath(pathname)
   ) {
     return NextResponse.next();
   }

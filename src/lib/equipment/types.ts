@@ -68,6 +68,7 @@ export type EquipmentProduct = {
   category: EquipmentCategory;
   description: string;
   priceCents: number | null;
+  publicPriceCents: number | null;
   variants: EquipmentVariant[];
   imagePath: string | null;
   imagePaths: string[];

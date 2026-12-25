@@ -1,8 +1,13 @@
 import type { Firestore } from "firebase-admin/firestore";
 import { COLLECTION } from "@/lib/club-registration/list-registrations";
 import { effectiveLinkedAccountUids } from "@/lib/club-registration/effective-linked-accounts";
+import { getActiveRegistrationConfig } from "@/lib/club-registration-config/store";
 import { formatPersonDisplayName } from "@/lib/shared/person-name-format";
 import { canOrderEquipmentForMember } from "./access";
+import {
+  EQUIPMENT_CHECKOUT_MEMBERS_ONLY,
+  isEquipmentMemberEligible,
+} from "./eligibility";
 import type { UserRole } from "@/lib/auth/roles";
 
 export type EquipmentBeneficiary = {
@@ -14,7 +19,8 @@ export type EquipmentBeneficiary = {
 
 function readRegistrationBeneficiary(
   registrationId: string,
-  data: Record<string, unknown>
+  data: Record<string, unknown>,
+  actorUid?: string
 ): EquipmentBeneficiary {
   const firstName = typeof data.firstName === "string" ? data.firstName : "";
   const lastName = typeof data.lastName === "string" ? data.lastName : "";
@@ -23,12 +29,18 @@ function readRegistrationBeneficiary(
       ? data.adherentEmail
       : null;
   const linked = effectiveLinkedAccountUids(data);
+  const uid =
+    actorUid && linked.includes(actorUid) ? actorUid : (linked[0] ?? null);
   return {
     registrationId,
-    uid: linked[0] ?? null,
+    uid,
     name: formatPersonDisplayName(firstName, lastName) || registrationId,
     email,
   };
+}
+
+async function activeSeasonLabel(): Promise<string> {
+  return (await getActiveRegistrationConfig()).meta.seasonLabel;
 }
 
 export async function listLinkedEquipmentBeneficiaries(
@@ -47,16 +59,43 @@ export async function listLinkedEquipmentBeneficiaries(
   for (const doc of linkedSnap.docs) {
     byId.set(
       doc.id,
-      readRegistrationBeneficiary(doc.id, doc.data() as Record<string, unknown>)
+      readRegistrationBeneficiary(
+        doc.id,
+        doc.data() as Record<string, unknown>,
+        uid
+      )
     );
   }
   for (const doc of legacySnap.docs) {
     if (byId.has(doc.id)) continue;
     const data = doc.data() as Record<string, unknown>;
     if (Array.isArray(data.linkedAccountUids)) continue;
-    byId.set(doc.id, readRegistrationBeneficiary(doc.id, data));
+    byId.set(doc.id, readRegistrationBeneficiary(doc.id, data, uid));
   }
   return [...byId.values()];
+}
+
+export async function listEligibleLinkedEquipmentBeneficiaries(
+  db: Firestore,
+  uid: string
+): Promise<EquipmentBeneficiary[]> {
+  const seasonLabel = await activeSeasonLabel();
+  const linked = await listLinkedEquipmentBeneficiaries(db, uid);
+  const eligible: EquipmentBeneficiary[] = [];
+  for (const item of linked) {
+    if (!item.registrationId) continue;
+    const snap = await db.collection(COLLECTION).doc(item.registrationId).get();
+    if (!snap.exists) continue;
+    if (
+      isEquipmentMemberEligible(
+        snap.data() as Record<string, unknown>,
+        seasonLabel
+      )
+    ) {
+      eligible.push(item);
+    }
+  }
+  return eligible;
 }
 
 export async function resolveEquipmentBeneficiary(params: {
@@ -68,6 +107,8 @@ export async function resolveEquipmentBeneficiary(params: {
   registrationId?: string | null;
 }): Promise<EquipmentBeneficiary> {
   const registrationId = params.registrationId?.trim() || null;
+  const seasonLabel = await activeSeasonLabel();
+
   if (registrationId) {
     const snap = await params.db.collection(COLLECTION).doc(registrationId).get();
     if (!snap.exists) {
@@ -79,25 +120,20 @@ export async function resolveEquipmentBeneficiary(params: {
     if (!staff && !linked.includes(params.actorUid)) {
       throw new Error("Vous ne pouvez pas commander pour cet adhérent");
     }
-    return readRegistrationBeneficiary(registrationId, data);
+    if (!isEquipmentMemberEligible(data, seasonLabel)) {
+      throw new Error(EQUIPMENT_CHECKOUT_MEMBERS_ONLY);
+    }
+    return readRegistrationBeneficiary(registrationId, data, params.actorUid);
   }
 
-  if (!canOrderEquipmentForMember(params.actorRole)) {
-    const linked = (
-      await listLinkedEquipmentBeneficiaries(params.db, params.actorUid)
-    ).filter((item) => item.registrationId);
-    if (linked.length === 1 && linked[0]) {
-      return linked[0];
-    }
-    if (linked.length > 1) {
-      throw new Error("Choisissez l’adhérent concerné par la commande.");
-    }
+  const eligible = (
+    await listEligibleLinkedEquipmentBeneficiaries(params.db, params.actorUid)
+  ).filter((item) => item.registrationId);
+  if (eligible.length === 1 && eligible[0]) {
+    return eligible[0];
   }
-
-  return {
-    registrationId: null,
-    uid: params.actorUid,
-    name: params.actorName,
-    email: params.actorEmail,
-  };
+  if (eligible.length > 1) {
+    throw new Error("Choisissez l’adhérent concerné par la commande.");
+  }
+  throw new Error(EQUIPMENT_CHECKOUT_MEMBERS_ONLY);
 }
