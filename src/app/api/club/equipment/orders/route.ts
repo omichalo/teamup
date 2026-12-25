@@ -82,7 +82,9 @@ export async function POST(req: Request) {
     }
     const paymentMode = isStaffOrderForMember({
       role: auth.session.role,
-      registrationId: parsed.data.registrationId ?? null,
+      registrationId: beneficiary.registrationId,
+      actorUid: auth.session.uid,
+      beneficiaryUid: beneficiary.uid,
     })
       ? "pay_later"
       : parsed.data.paymentMode;

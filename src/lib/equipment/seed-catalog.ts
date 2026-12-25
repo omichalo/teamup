@@ -57,6 +57,10 @@ export async function seedEquipmentCatalog(
       category: seed.category,
       description: existing?.description ?? "",
       priceCents: seed.priceCents,
+      publicPriceCents:
+        existing?.publicPriceCents ??
+        existing?.partner?.publicPriceCents ??
+        null,
       variants: existing?.variants?.length
         ? existing.variants
         : defaultVariantsForCategory(seed.category),

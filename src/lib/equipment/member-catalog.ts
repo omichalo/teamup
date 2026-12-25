@@ -1,7 +1,7 @@
 import type { Firestore } from "firebase-admin/firestore";
 import { COLLECTION } from "@/lib/club-registration/list-registrations";
-import { isRejectedRegistration } from "@/lib/attendance/alerts";
 import { formatPersonDisplayName } from "@/lib/shared/person-name-format";
+import { isEquipmentMemberEligible } from "./eligibility";
 
 export type EquipmentMemberHit = {
   registrationId: string;
@@ -12,7 +12,8 @@ export type EquipmentMemberHit = {
 const SCAN_LIMIT = 800;
 
 export async function listEquipmentMemberCatalog(
-  db: Firestore
+  db: Firestore,
+  activeSeasonLabel: string
 ): Promise<EquipmentMemberHit[]> {
   const snap = await db
     .collection(COLLECTION)
@@ -22,7 +23,7 @@ export async function listEquipmentMemberCatalog(
   const hits: EquipmentMemberHit[] = [];
   for (const doc of snap.docs) {
     const data = doc.data() as Record<string, unknown>;
-    if (isRejectedRegistration(data)) continue;
+    if (!isEquipmentMemberEligible(data, activeSeasonLabel)) continue;
     const firstName = typeof data.firstName === "string" ? data.firstName : "";
     const lastName = typeof data.lastName === "string" ? data.lastName : "";
     if (!firstName && !lastName) continue;

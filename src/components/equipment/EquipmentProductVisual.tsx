@@ -1,24 +1,15 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
-import { Box, Skeleton, Typography } from "@mui/material";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Box, Skeleton } from "@mui/material";
 import Checkroom from "@mui/icons-material/Checkroom";
 import CropLandscape from "@mui/icons-material/CropLandscape";
 import HandymanOutlined from "@mui/icons-material/HandymanOutlined";
 import Layers from "@mui/icons-material/Layers";
 import ShoppingBagOutlined from "@mui/icons-material/ShoppingBagOutlined";
 import SportsTennis from "@mui/icons-material/SportsTennis";
-import { builtinEquipmentCategoryLabel } from "@/lib/equipment/categories";
 import type { EquipmentCategory } from "@/lib/equipment/types";
-
-const TONES: Record<string, { bg: string; fg: string }> = {
-  bois: { bg: "rgba(40,48,109,0.08)", fg: "#28306d" },
-  revetements: { bg: "rgba(241,134,31,0.16)", fg: "#d16a0a" },
-  raquettes: { bg: "rgba(26,33,71,0.10)", fg: "#1a2147" },
-  textile: { bg: "rgba(74,90,138,0.12)", fg: "#4a5a8a" },
-  accessoires: { bg: "rgba(82,88,113,0.10)", fg: "#525871" },
-  services: { bg: "rgba(209,106,10,0.12)", fg: "#d16a0a" },
-};
+import { EquipmentShopWallImage } from "./EquipmentShopWallImage";
 
 const ICONS: Record<string, ReactNode> = {
   bois: <CropLandscape />,
@@ -29,20 +20,35 @@ const ICONS: Record<string, ReactNode> = {
   services: <HandymanOutlined />,
 };
 
-export type EquipmentProductVisualSize = "card" | "detail" | "thumb";
+export const SHOP_WALL_TILE_BG = "#e4e7f2";
+export const SHOP_WALL_TILE_BG_HOVER = "#d9ddea";
+export const SHOP_WALL_TILE_BORDER = "rgba(40,48,109,0.10)";
+
+export type EquipmentProductVisualSize = "tile" | "card" | "detail" | "thumb";
 
 const SIZE_SX: Record<
   EquipmentProductVisualSize,
-  { height: number | Record<string, number>; icon: number; showLabel: boolean }
+  {
+    height?: number | Record<string, number>;
+    aspectRatio?: string;
+    icon: number;
+    pad: number | string | Record<string, string>;
+    radius: number | string;
+  }
 > = {
-  card: { height: { xs: 140, sm: 176, md: 196 }, icon: 36, showLabel: true },
-  detail: { height: { xs: 240, sm: 300, md: 360 }, icon: 56, showLabel: true },
-  thumb: { height: 72, icon: 28, showLabel: false },
+  tile: {
+    aspectRatio: "1 / 1",
+    icon: 56,
+    pad: 0,
+    radius: "12px",
+  },
+  card: { height: { xs: 148, sm: 196, md: 220 }, icon: 40, pad: 1.5, radius: 0 },
+  detail: { height: { xs: 240, sm: 300, md: 360 }, icon: 56, pad: 1.5, radius: 0 },
+  thumb: { height: 72, icon: 28, pad: 0.5, radius: 0 },
 };
 
 export function EquipmentProductVisual({
   category,
-  categoryLabel,
   imageUrl,
   name,
   size = "card",
@@ -56,27 +62,50 @@ export function EquipmentProductVisual({
   height?: number;
 }) {
   const spec = SIZE_SX[size];
+  const wall = size === "tile";
   const resolvedHeight = height ?? spec.height;
   const [failed, setFailed] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const imgRef = useRef<HTMLImageElement>(null);
+  const frameSx = {
+    position: "relative" as const,
+    width: "100%",
+    height: spec.aspectRatio ? "auto" : resolvedHeight,
+    aspectRatio: spec.aspectRatio,
+    borderRadius: spec.radius,
+    overflow: "hidden",
+    bgcolor: wall ? SHOP_WALL_TILE_BG : "#ffffff",
+  };
 
   useEffect(() => {
     setFailed(false);
     setLoaded(false);
   }, [imageUrl]);
 
+  useEffect(() => {
+    const img = imgRef.current;
+    if (img?.complete && img.naturalWidth > 0) setLoaded(true);
+  }, [imageUrl]);
+
   if (imageUrl && !failed) {
+    if (wall) {
+      return (
+        <Box sx={frameSx}>
+          <EquipmentShopWallImage
+            src={imageUrl}
+            alt={name}
+            onFail={() => setFailed(true)}
+          />
+        </Box>
+      );
+    }
     return (
       <Box
         sx={{
-          position: "relative",
-          width: "100%",
-          height: resolvedHeight,
+          ...frameSx,
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          bgcolor: "background.paper",
-          p: size === "thumb" ? 0.5 : 1.5,
         }}
       >
         {!loaded ? (
@@ -87,6 +116,7 @@ export function EquipmentProductVisual({
         ) : null}
         <Box
           component="img"
+          ref={imgRef}
           src={imageUrl}
           alt={name}
           loading={size === "detail" ? "eager" : "lazy"}
@@ -97,43 +127,29 @@ export function EquipmentProductVisual({
             height: "100%",
             objectFit: "contain",
             display: "block",
+            p: spec.pad,
+            boxSizing: "border-box",
             opacity: loaded ? 1 : 0,
-            transition: "opacity 160ms ease",
+            transition: "opacity 160ms ease, transform 240ms ease",
           }}
         />
       </Box>
     );
   }
 
-  const tone = TONES[category] ?? {
-    bg: "rgba(82,88,113,0.10)",
-    fg: "#525871",
-  };
   return (
     <Box
       sx={{
-        height: resolvedHeight,
+        ...frameSx,
         display: "flex",
-        flexDirection: "column",
         alignItems: "center",
         justifyContent: "center",
-        gap: 1,
-        px: 1.5,
-        bgcolor: tone.bg,
-        color: tone.fg,
+        color: wall ? "rgba(40,48,109,0.28)" : "rgba(40,48,109,0.32)",
       }}
     >
       <Box sx={{ "& svg": { fontSize: spec.icon } }} aria-hidden>
         {ICONS[category] ?? ICONS.accessoires}
       </Box>
-      {spec.showLabel ? (
-        <Typography
-          variant="caption"
-          sx={{ fontWeight: 700, letterSpacing: 0.3, textAlign: "center" }}
-        >
-          {categoryLabel ?? builtinEquipmentCategoryLabel(category)}
-        </Typography>
-      ) : null}
     </Box>
   );
 }

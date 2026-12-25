@@ -22,7 +22,23 @@ describe("equipment card checkout", () => {
     expect(
       isStaffOrderForMember({ role: "player", registrationId: "reg_child" })
     ).toBe(false);
+    expect(
+      isStaffOrderForMember({
+        role: "coach",
+        registrationId: "reg_coach",
+        actorUid: "coach_1",
+        beneficiaryUid: "coach_1",
+      })
+    ).toBe(false);
     expect(staffPlacedOrderForMember(memberOrder)).toBe(true);
+    expect(
+      staffPlacedOrderForMember({
+        beneficiaryRegistrationId: "reg_coach",
+        beneficiaryUid: "coach_1",
+        placedByUid: "coach_1",
+        placedByRole: "coach",
+      })
+    ).toBe(false);
   });
 
   it("lets the member, the self-orderer and the parent start card checkout", () => {
@@ -42,6 +58,18 @@ describe("equipment card checkout", () => {
           beneficiaryUid: "admin_1",
           placedByUid: "admin_1",
           placedByRole: "admin",
+        },
+      })
+    ).toBe(true);
+    expect(
+      canStartEquipmentCardCheckout({
+        role: "coach",
+        uid: "coach_1",
+        order: {
+          beneficiaryRegistrationId: "reg_coach",
+          beneficiaryUid: "coach_1",
+          placedByUid: "coach_1",
+          placedByRole: "coach",
         },
       })
     ).toBe(true);

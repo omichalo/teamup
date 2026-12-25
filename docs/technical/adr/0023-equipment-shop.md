@@ -18,16 +18,24 @@ ADR-0012 interdit d’étendre `clubRegistrations.payment` pour le matériel.
 1. **Domaine isolé `equipment`** : collections `equipmentProducts`,
    `equipmentCategories`, `equipmentStock`, `equipmentStockMovements`,
    `equipmentOrders`, `equipmentSupplierOrders`, `equipmentInvoiceCounters`,
-   `equipmentReceiptCounters`, `equipmentCreditNoteCounters`. API
-   `/api/club/equipment/*`. UI boutique `/club/materiel` et back-office
-   `/club/materiel/gestion`.
-2. **Catalogue club** : vitrine = sélection SQY Ping au prix club. Un article peut
-   être sans partenaire (`partner: null`) ou lié à un partenaire du registre
-   (`rgsport` aujourd’hui). Le lien porte la fiche partenaire, la référence
-   commerciale et l’URL. RG Sport n’est qu’un fournisseur ; le back-office peut
-   consulter une fiche publique pour aider à créer un article, sans importer le
-   catalogue public. Un nouveau partenaire s’ajoute au registre sans changer le
-   modèle d’article.
+   `equipmentReceiptCounters`, `equipmentCreditNoteCounters`. Lecture boutique
+   publique `/api/shop/equipment/*` ; écriture, commandes et gestion
+   `/api/club/equipment/*`. UI boutique `/club/materiel` (vitrine, fiche,
+   panier) ; finalisation `/club/materiel/commande` ; suivi
+   `/club/materiel/commandes` ; back-office `/club/materiel/gestion`.
+   Firestore et Storage restent Admin SDK only.
+2. **Catalogue club** : vitrine = sélection SQY Ping au prix club, consultable
+   sans compte. Un article peut être sans partenaire (`partner: null`) ou lié
+   à un partenaire du registre (`rgsport` aujourd’hui). Le lien staff porte la
+   fiche partenaire, la référence commerciale et l’URL. La vitrine publique
+   masque l’URL, la référence fournisseur et les chemins Storage. RG Sport
+   n’est qu’un fournisseur ; le back-office peut consulter une fiche publique
+   pour aider à créer un article, sans importer le catalogue public. Un
+   nouveau partenaire s’ajoute au registre sans changer le modèle d’article.
+   Le prix public (`publicPriceCents`) s’alimente depuis la fiche RG Sport ou
+   se saisit à la main ; la boutique le barre seulement s’il est strictement
+   supérieur au tarif club, et affiche alors l’économie. Le panier est unique
+   dans le navigateur, indépendant du destinataire.
 3. **Stock** : SKU = produit + variante. Une commande réserve le stock disponible ;
    le reliquat part en « à commander ». Le prélèvement du stock réservé sort
    les quantités réservées et avance le statut tout seul. **À retirer** et
@@ -43,8 +51,9 @@ ADR-0012 interdit d’étendre `clubRegistrations.payment` pour le matériel.
    hors commande : une entrée ajoute une quantité avec un motif, un inventaire
    remplace la quantité comptée. Une entrée positive sert d’abord les
    commandes en attente. Chaque fiche porte `tracksStock` : un article suivi
-   affiche En stock / À commander ; une prestation club n’a ni chip de stock,
-   ni réservation, ni rattachement fournisseur.
+   affiche En stock / À commander, sans quantité exacte sur la vitrine ;
+   une prestation club n’a ni chip de stock, ni réservation, ni rattachement
+   fournisseur.
    Les rayons sont administrés dans `equipmentCategories` (les six rayons
    historiques sont amorcés). Un article garde l’identifiant du rayon. Le
    profil de déclinaisons et le suivi de stock par défaut viennent du rayon,
@@ -77,11 +86,16 @@ ADR-0012 interdit d’étendre `clubRegistrations.payment` pour le matériel.
    ouvrent la fiche voient cette liste.
    Dans Impayés, trésorier, admin et secrétaire peuvent relancer l’adhérent
    par e-mail, avec la facture si elle est déjà émise.
-6. **Rôles** : hors staff, un dossier lié unique est le destinataire ; à partir
-   de deux dossiers, l’acheteur choisit parmi les dossiers liés. Sans dossier
-   lié, la commande est au nom du compte. Coach, admin et secrétaire commandent
-   pour soi ou pour un adhérent, et gèrent catalogue / stock / préparation.
-   Trésorier, admin et secrétaire encaissent chèque / espèces.
+6. **Rôles** : tout le monde parcourt le catalogue et remplit un panier. La
+   connexion n’est demandée qu’à la finalisation. Seul un adhérent de la
+   saison active, dossier `paid` ou `approved`, peut recevoir la commande.
+   Hors staff, un dossier lié unique est le destinataire ; à partir de deux
+   dossiers éligibles, l’acheteur choisit à la finalisation. Un compte sans
+   adhésion éligible consulte et prépare un panier, sans commander. Coach,
+   admin et secrétaire commandent pour soi s’ils sont adhérents, sinon pour
+   un adhérent, et gèrent catalogue / stock / préparation. Un staff qui
+   commande pour un autre adhérent n’ouvre pas Stripe. Trésorier, admin et
+   secrétaire encaissent chèque / espèces.
 7. **Site de retrait** : la commande porte un lieu physique issu de la config
    d’adhésion (commune + gymnase). Ce n’est pas un multi-stock : le stock club
    reste unique, le staff dispatche vers le site choisi.
@@ -96,6 +110,7 @@ ADR-0012 interdit d’étendre `clubRegistrations.payment` pour le matériel.
 - Remplace l’Excel par un parcours adhérent et un suivi staff
 - Stock des achats groupés traçable
 - Montant Stripe imposé par TeamUp
+- Catalogue et tarif club visibles sans compte ; commande réservée aux adhérents
 
 ### Négatives
 - Lookup RG Sport fragile si le HTML change
@@ -119,4 +134,7 @@ ADR-0012 interdit d’étendre `clubRegistrations.payment` pour le matériel.
 
 - [ADR-0012](./0012-member-profile-and-ledger.md)
 - [RPI equipment-shop](../../rpi/equipment-shop/REQUEST.md)
+- [RPI equipment-shop-public](../../rpi/equipment-shop-public/REQUEST.md)
 - Idée : https://teamup.sqyping.fr/club/idees?id=HYryYsXiPiNeFc0M2yyv
+- Idée prix barrés : https://teamup.sqyping.fr/club/idees?id=dpQViWyH5sqIwW6Ne8s9
+- Idée boutique publique : https://teamup.sqyping.fr/club/idees?id=cBvcqNjM9QTdc15IBgIp

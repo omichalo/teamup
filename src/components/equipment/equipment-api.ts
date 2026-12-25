@@ -23,9 +23,12 @@ async function parseJson<T>(response: Response): Promise<T> {
 }
 
 export async function fetchEquipmentCategories(scope?: "manage") {
-  const query = scope ? "?scope=manage" : "";
+  const url =
+    scope === "manage"
+      ? "/api/club/equipment/categories?scope=manage"
+      : "/api/shop/equipment/categories";
   const data = await parseJson<{ categories: EquipmentCategoryRecord[] }>(
-    await clientFetch(`/api/club/equipment/categories${query}`)
+    await clientFetch(url)
   );
   return data.categories;
 }
@@ -44,16 +47,19 @@ export async function saveEquipmentCategory(body: unknown, id?: string) {
 }
 
 export async function fetchEquipmentProducts(scope?: "manage") {
-  const query = scope ? "?scope=manage" : "";
+  const url =
+    scope === "manage"
+      ? "/api/club/equipment/products?scope=manage"
+      : "/api/shop/equipment/products";
   const data = await parseJson<{ products: EquipmentPublicProduct[] }>(
-    await clientFetch(`/api/club/equipment/products${query}`)
+    await clientFetch(url)
   );
   return data.products;
 }
 
 export async function fetchEquipmentProduct(id: string) {
   const data = await parseJson<{ product: EquipmentPublicProduct }>(
-    await clientFetch(`/api/club/equipment/products/${id}`)
+    await clientFetch(`/api/shop/equipment/products/${id}`)
   );
   return data.product;
 }

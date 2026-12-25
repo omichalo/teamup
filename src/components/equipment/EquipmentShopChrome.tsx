@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
   Badge,
@@ -23,17 +23,142 @@ import { canAccessEquipmentBackoffice } from "@/lib/equipment/access";
 import { EquipmentCartDrawer } from "./EquipmentCartDrawer";
 import { EquipmentLinkedPicker } from "./EquipmentLinkedPicker";
 import { EquipmentMemberPicker } from "./EquipmentMemberPicker";
-import { beneficiaryCartKey, useEquipmentCart } from "./use-equipment-cart";
+import { useEquipmentCart } from "./use-equipment-cart";
 import { useEquipmentActing } from "./use-equipment-acting";
 
 const HEADER_BTN_SX = { minHeight: 44, px: 1.5 };
+
+function ShopHeaderActions({
+  labeledCart,
+  onOpenCart,
+  authLoading,
+  roleReady,
+  showMemberOrders,
+  backoffice,
+}: {
+  labeledCart: boolean;
+  onOpenCart: () => void;
+  authLoading: boolean;
+  roleReady: boolean;
+  showMemberOrders: boolean;
+  backoffice: boolean;
+}) {
+  const { count, ready } = useEquipmentCart();
+  const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
+  const previousCount = useRef<number | null>(null);
+  const [pulse, setPulse] = useState(false);
+  const cartLabel =
+    count > 0 ? `Panier, ${count} article${count > 1 ? "s" : ""}` : "Panier";
+  const cartBadge = (
+    <Badge
+      badgeContent={count}
+      color="secondary"
+      sx={
+        pulse
+          ? {
+              "@keyframes shopCartPulse": {
+                "0%": { transform: "scale(1)" },
+                "40%": { transform: "scale(1.18)" },
+                "100%": { transform: "scale(1)" },
+              },
+              "& .MuiBadge-badge": {
+                animation: "shopCartPulse 420ms ease",
+              },
+            }
+          : {}
+      }
+    >
+      <ShoppingCartOutlined />
+    </Badge>
+  );
+
+  useEffect(() => {
+    if (!ready) return;
+    if (previousCount.current == null) {
+      previousCount.current = count;
+      return;
+    }
+    if (count > previousCount.current && !reduceMotion) {
+      setPulse(true);
+      previousCount.current = count;
+      const timer = window.setTimeout(() => setPulse(false), 420);
+      return () => window.clearTimeout(timer);
+    }
+    previousCount.current = count;
+    return undefined;
+  }, [count, ready, reduceMotion]);
+
+  return (
+    <Stack
+      direction="row"
+      spacing={1}
+      alignItems="center"
+      justifyContent={{ xs: "flex-start", sm: "flex-end" }}
+      useFlexGap
+      flexWrap="wrap"
+    >
+      {showMemberOrders ? (
+        <Button
+          component={Link}
+          href="/club/materiel/commandes"
+          variant="outlined"
+          startIcon={<ListAltOutlined />}
+          sx={HEADER_BTN_SX}
+        >
+          Mes commandes
+        </Button>
+      ) : null}
+      {authLoading || (showMemberOrders && !roleReady) ? (
+        <Skeleton variant="rounded" width={108} height={44} />
+      ) : backoffice ? (
+        <Button
+          component={Link}
+          href="/club/materiel/gestion"
+          variant="outlined"
+          startIcon={<Inventory2Outlined />}
+          sx={HEADER_BTN_SX}
+        >
+          Gestion
+        </Button>
+      ) : null}
+      {labeledCart ? (
+        <Button
+          aria-label={cartLabel}
+          color="primary"
+          variant="contained"
+          startIcon={cartBadge}
+          onClick={onOpenCart}
+          sx={HEADER_BTN_SX}
+        >
+          Panier
+        </Button>
+      ) : (
+        <IconButton
+          component={Link}
+          href="/club/materiel/panier"
+          aria-label={cartLabel}
+          color="primary"
+          sx={{
+            width: 44,
+            height: 44,
+            border: 1,
+            borderColor: "primary.main",
+          }}
+        >
+          {cartBadge}
+        </IconButton>
+      )}
+    </Stack>
+  );
+}
 
 export function EquipmentShopChrome({
   title,
   subtitle,
   backHref,
   backLabel = "Retour",
-  showBeneficiaryPicker = true,
+  showBeneficiaryPicker = false,
+  storefront = false,
   children,
 }: {
   title: string;
@@ -41,11 +166,13 @@ export function EquipmentShopChrome({
   backHref?: string;
   backLabel?: string;
   showBeneficiaryPicker?: boolean;
+  storefront?: boolean;
   children: ReactNode;
 }) {
   const theme = useTheme();
   const labeledCart = useMediaQuery(theme.breakpoints.up("sm"));
-  const { user } = useAuth();
+  const compactHeader = useMediaQuery(theme.breakpoints.down("sm"));
+  const { user, loading: authLoading } = useAuth();
   const backoffice = user?.role
     ? canAccessEquipmentBackoffice(user.role)
     : false;
@@ -56,14 +183,23 @@ export function EquipmentShopChrome({
     roleReady,
     linkedReady,
     showLinkedPicker,
+    selfEligible,
     applyActing,
   } = useEquipmentActing();
+  const headerActions = (
+    <ShopHeaderActions
+      labeledCart={labeledCart}
+      onOpenCart={() => setCartOpen(true)}
+      authLoading={authLoading}
+      roleReady={roleReady}
+      showMemberOrders={Boolean(user)}
+      backoffice={backoffice}
+    />
+  );
   const [cartOpen, setCartOpen] = useState(false);
-  const cartKey = beneficiaryCartKey(acting);
-  const { count } = useEquipmentCart(cartKey);
 
   return (
-    <Container maxWidth="lg" sx={{ py: { xs: 2, md: 3 } }}>
+    <Container maxWidth="lg" sx={{ py: { xs: 1.5, md: 3 } }}>
       {backHref ? (
         <Button
           component={Link}
@@ -74,86 +210,31 @@ export function EquipmentShopChrome({
           {backLabel}
         </Button>
       ) : null}
-      <PageHeader
-        eyebrow="Boutique SQY Ping"
-        title={title}
-        subtitle={subtitle}
-        marginBottom={2}
-        actions={
-          <Stack
-            direction="row"
-            spacing={1}
-            alignItems="center"
-            justifyContent={{ xs: "flex-start", sm: "flex-end" }}
-            useFlexGap
-            flexWrap="wrap"
-          >
-            <Button
-              component={Link}
-              href="/club/materiel/commandes"
-              variant="outlined"
-              startIcon={<ListAltOutlined />}
-              sx={HEADER_BTN_SX}
-            >
-              Mes commandes
-            </Button>
-            {!roleReady ? (
-              <Skeleton variant="rounded" width={108} height={44} />
-            ) : backoffice ? (
-              <Button
-                component={Link}
-                href="/club/materiel/gestion"
-                variant="outlined"
-                startIcon={<Inventory2Outlined />}
-                sx={HEADER_BTN_SX}
-              >
-                Gestion
-              </Button>
-            ) : null}
-            {labeledCart ? (
-              <Button
-                aria-label="Panier"
-                color="primary"
-                variant="contained"
-                startIcon={
-                  <Badge badgeContent={count} color="secondary">
-                    <ShoppingCartOutlined />
-                  </Badge>
-                }
-                onClick={() => setCartOpen(true)}
-                sx={HEADER_BTN_SX}
-              >
-                Panier{count > 0 ? ` · ${count}` : ""}
-              </Button>
-            ) : (
-              <IconButton
-                component={Link}
-                href="/club/materiel/panier"
-                aria-label="Panier"
-                color="primary"
-                sx={{
-                  width: 44,
-                  height: 44,
-                  border: 1,
-                  borderColor: "primary.main",
-                }}
-              >
-                <Badge badgeContent={count} color="secondary">
-                  <ShoppingCartOutlined />
-                </Badge>
-              </IconButton>
-            )}
-          </Stack>
-        }
-      />
-      {showBeneficiaryPicker && !linkedReady ? (
+      {storefront ? (
+        <Box sx={{ mb: 1.5, display: "flex", justifyContent: "flex-end" }}>
+          {headerActions}
+        </Box>
+      ) : (
+        <PageHeader
+          eyebrow="Boutique SQY Ping"
+          title={title}
+          subtitle={compactHeader ? undefined : subtitle}
+          marginBottom={compactHeader ? 1.5 : 2}
+          actions={headerActions}
+        />
+      )}
+      {showBeneficiaryPicker && user && !linkedReady ? (
         <Box sx={{ mb: 2 }}>
           <Skeleton variant="rounded" height={88} />
         </Box>
       ) : showBeneficiaryPicker && linkedReady && staff ? (
         <Box sx={{ mb: 2 }}>
           <FilterCard marginBottom={0} cardContentSx={{ py: 1.75 }}>
-            <EquipmentMemberPicker acting={acting} onChange={applyActing} />
+            <EquipmentMemberPicker
+              acting={acting}
+              onChange={applyActing}
+              allowSelf={selfEligible}
+            />
           </FilterCard>
         </Box>
       ) : showBeneficiaryPicker && showLinkedPicker ? (
@@ -170,7 +251,6 @@ export function EquipmentShopChrome({
       {children}
       <EquipmentCartDrawer
         open={cartOpen}
-        cartKey={cartKey}
         onClose={() => setCartOpen(false)}
       />
     </Container>

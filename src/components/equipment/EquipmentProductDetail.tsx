@@ -13,29 +13,28 @@ import {
 import PaymentsOutlined from "@mui/icons-material/PaymentsOutlined";
 import StorefrontOutlined from "@mui/icons-material/StorefrontOutlined";
 import { SectionCard } from "@/components/ui";
-import { formatCentsAsEuros } from "@/lib/pricing/format";
+import { useAuth } from "@/hooks/useAuth";
 import type { EquipmentPublicProduct } from "@/lib/equipment/types";
 import { formatVariantLabel } from "@/lib/equipment/variants";
 import { requestErrorMessage } from "@/lib/http/user-facing-error";
 import { fetchEquipmentProduct } from "./equipment-api";
 import { EquipmentProductDetailBodySkeleton } from "./EquipmentRouteSkeletons";
 import { EquipmentProductGallery } from "./EquipmentProductGallery";
+import { EquipmentShopPrice } from "./EquipmentShopPrice";
 import { EquipmentQtyStepper } from "./EquipmentQtyStepper";
 import { EquipmentShopChrome } from "./EquipmentShopChrome";
-import { EQUIPMENT_LINKED_CHOICE_COPY } from "@/lib/equipment/linked-acting";
-import { beneficiaryCartKey, useEquipmentCart } from "./use-equipment-cart";
-import { useEquipmentActing } from "./use-equipment-acting";
+import { useEquipmentCart } from "./use-equipment-cart";
 
 export function EquipmentProductDetail({ productId }: { productId: string }) {
   const router = useRouter();
-  const { acting, linkedReady, needsLinkedChoice } = useEquipmentActing();
+  const { loading: authLoading } = useAuth();
+  const canAddToCart = !authLoading;
   const [product, setProduct] = useState<EquipmentPublicProduct | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [variantId, setVariantId] = useState<string>("");
   const [qty, setQty] = useState(1);
-  const cartKey = beneficiaryCartKey(acting);
-  const { addItem } = useEquipmentCart(cartKey);
+  const { addItem } = useEquipmentCart();
 
   useEffect(() => {
     let cancelled = false;
@@ -118,11 +117,11 @@ export function EquipmentProductDetail({ productId }: { productId: string }) {
                 >
                   Tarif club
                 </Typography>
-                <Typography variant="h4" fontWeight={800} color="primary">
-                  {product.priceCents != null
-                    ? formatCentsAsEuros(product.priceCents)
-                    : "Prix à confirmer"}
-                </Typography>
+                <EquipmentShopPrice
+                  priceCents={product.priceCents}
+                  publicPriceCents={product.publicPriceCents}
+                  size="detail"
+                />
                 {product.partner?.sku ? (
                   <Typography variant="caption" color="text.secondary">
                     Réf. {product.partner.sku}
@@ -153,7 +152,7 @@ export function EquipmentProductDetail({ productId }: { productId: string }) {
                   size="small"
                   color={sellable > 0 ? "success" : "default"}
                   variant={sellable > 0 ? "filled" : "outlined"}
-                  label={sellable > 0 ? `${sellable} en stock` : "À commander"}
+                  label={sellable > 0 ? "En stock" : "À commander"}
                   sx={{ alignSelf: "flex-start" }}
                 />
               ) : (
@@ -190,11 +189,6 @@ export function EquipmentProductDetail({ productId }: { productId: string }) {
                   pt: 1,
                 }}
               >
-                {needsLinkedChoice ? (
-                  <Alert severity="info" sx={{ mb: 1.5 }}>
-                    {EQUIPMENT_LINKED_CHOICE_COPY}
-                  </Alert>
-                ) : null}
                 <Stack
                   direction={{ xs: "column", sm: "row" }}
                   spacing={1.5}
@@ -205,13 +199,10 @@ export function EquipmentProductDetail({ productId }: { productId: string }) {
                     variant="contained"
                     size="large"
                     disabled={
-                      !variant ||
-                      product.priceCents == null ||
-                      !linkedReady ||
-                      needsLinkedChoice
+                      !variant || product.priceCents == null || !canAddToCart
                     }
                     onClick={() => {
-                      if (!variant || needsLinkedChoice) return;
+                      if (!variant || !canAddToCart) return;
                       addItem({
                         productId: product.id,
                         variantId: variant.id,

@@ -5,7 +5,7 @@ import { EquipmentOrderDetailPageSkeleton } from "@/components/equipment/Equipme
 import { EQUIPMENT_SHOP_ROLES } from "@/lib/equipment/access";
 import { pageMetadata } from "@/lib/seo/page-metadata";
 
-export const metadata = pageMetadata("Commande matériel");
+export const metadata = pageMetadata("Suivi commande matériel");
 
 export default async function MaterielOrderPage({
   params,

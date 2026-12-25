@@ -27,7 +27,7 @@ URL staging : `https://teamup-staging--sqyping-teamup-dev.us-east4.hosted.app`
    - Interact with the primary control(s)
    - Confirm the expected visual/state outcome via snapshot and/or screenshot
    - If the change adds or edits a parcours: navigate between its pages and confirm the target skeleton (or Stripe handoff) appears instead of the current page
-   - If login blocks you: ask the user to connect in that browser tab, then continue — do **not** mark UI OK without a real pass
+   - Si la connexion bloque : se connecter soi-même (voir **Connexion de recette**), puis continuer — ne **pas** marquer l’UI OK sans parcours réel
    - Pure docs/kit with no runtime surface: UI may be `skip` with an explicit reason
 
 ## Après staging (obligatoire dès que le code est en ligne sur staging)
@@ -40,12 +40,20 @@ URL staging : `https://teamup-staging--sqyping-teamup-dev.us-east4.hosted.app`
    - UI, workflow, e-mail, rôle, ou donnée : rejouer le geste métier
    - Vérifier aussi l’effet hors écran si c’est le sujet (ex. destinataire d’un mail)
    - Nettoyer les données de test créées pendant le smoke
-4. Si la connexion bloque :
-   - comptes de recette staging : alias `olivier.michalowicz+…@gmail.com` (secrétaire, admin, trésorier, coach, joueur selon le rôle)
-   - utiliser **Mot de passe oublié** sur staging, lire le mail de reset, se connecter
-   - ne **pas** réinitialiser les comptes **prod** du club
-   - ne **pas** marquer le smoke OK sans parcours réel
+4. Si la connexion bloque : se connecter soi-même (voir **Connexion de recette**), puis continuer — ne **pas** marquer le smoke OK sans parcours réel
 5. Un changement API/lib sans nouvel écran n’autorise **pas** `skip` si le comportement métier se vérifie sur staging
+
+## Connexion de recette
+
+Localhost et staging partagent le projet Firebase `sqyping-teamup-dev`. Si le smoke exige une session :
+
+1. Choisir le compte de recette selon le rôle : alias `olivier.michalowicz+…@gmail.com` (secrétaire, admin, trésorier, coach, joueur)
+2. Ouvrir **Mot de passe oublié** (`/reset`) sur l’URL en cours de smoke (localhost ou staging)
+3. Lire le mail `Réinitialisation de votre mot de passe` dans Gmail (MCP `plugin-gmail-gmail` : chercher, puis `get_message`)
+4. Ouvrir le lien du mail, définir un mot de passe temporaire de recette, se connecter, reprendre le parcours
+5. Ne **pas** réinitialiser les comptes **prod** du club (`sqyping-teamup` / `teamup.sqyping.fr`)
+6. Ne **pas** recopier le code de reset ni le mot de passe dans le chat ou le rapport
+7. Si Gmail est indisponible : demander à l’utilisateur de se connecter dans l’onglet, puis continuer
 
 ## Report
 
@@ -64,6 +72,8 @@ URL staging : `https://teamup-staging--sqyping-teamup-dev.us-east4.hosted.app`
 
 - Do not claim green on failed lint/type/file-size
 - Do not claim UI OK if you only ran checks or skipped the browser without a non-runtime reason
+- Login bloquant n’est plus un motif pour s’arrêter : appliquer **Connexion de recette**
+- Ne jamais réinitialiser un compte prod du club pour un smoke
 - Hooks may restart the dev server after `check`/`push` — wait before health / browser
 - Prefer this skill over generic `verify-change` inside TeamUp
 - Staging smoke is part of ship/release, not optional « if I have time »

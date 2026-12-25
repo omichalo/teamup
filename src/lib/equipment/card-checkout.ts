@@ -11,17 +11,31 @@ type CardCheckoutOrder = Pick<
 export function isStaffOrderForMember(params: {
   role: UserRole | string;
   registrationId?: string | null;
+  actorUid?: string | null;
+  beneficiaryUid?: string | null;
 }): boolean {
-  return (
-    canOrderEquipmentForMember(params.role as UserRole) &&
-    Boolean(params.registrationId)
-  );
+  if (
+    !canOrderEquipmentForMember(params.role as UserRole) ||
+    !params.registrationId
+  ) {
+    return false;
+  }
+  if (
+    params.actorUid &&
+    params.beneficiaryUid &&
+    params.actorUid === params.beneficiaryUid
+  ) {
+    return false;
+  }
+  return true;
 }
 
 export function staffPlacedOrderForMember(order: CardCheckoutOrder): boolean {
   return isStaffOrderForMember({
     role: order.placedByRole,
     registrationId: order.beneficiaryRegistrationId,
+    actorUid: order.placedByUid,
+    beneficiaryUid: order.beneficiaryUid,
   });
 }
 
@@ -35,6 +49,12 @@ export function canStartEquipmentCardCheckout(params: {
   order: CardCheckoutOrder;
 }): boolean {
   if (params.order.beneficiaryUid && params.order.beneficiaryUid === params.uid) {
+    return true;
+  }
+  if (
+    params.order.placedByUid === params.uid &&
+    params.order.beneficiaryUid === params.uid
+  ) {
     return true;
   }
   if (

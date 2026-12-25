@@ -7,6 +7,7 @@ const product: EquipmentProduct = {
   category: "revetements",
   description: "",
   priceCents: 3036,
+  publicPriceCents: null,
   variants: [
     {
       id: "1-8__noir",

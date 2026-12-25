@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Box } from "@mui/material";
 import {
   EquipmentCartPageSkeleton,
+  EquipmentCheckoutPageSkeleton,
   EquipmentGestionPageSkeleton,
   EquipmentOrderDetailPageSkeleton,
   EquipmentOrdersPageSkeleton,
@@ -28,6 +29,9 @@ export function skeletonForMaterielPath(pathname: string) {
   }
   if (pathname === "/club/materiel/panier") {
     return <EquipmentCartPageSkeleton />;
+  }
+  if (pathname === "/club/materiel/commande") {
+    return <EquipmentCheckoutPageSkeleton />;
   }
   if (pathname === "/club/materiel/gestion") {
     return <EquipmentGestionPageSkeleton />;

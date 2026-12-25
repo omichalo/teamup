@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { Alert, Button, Stack, Typography } from "@mui/material";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Alert, Box, Button, Stack, Typography } from "@mui/material";
 import type {
   EquipmentCategory,
   EquipmentCategoryRecord,
@@ -13,13 +13,14 @@ import {
   fetchEquipmentProducts,
 } from "./equipment-api";
 import { EquipmentProductGrid } from "./EquipmentProductGrid";
-import { EquipmentProductGridSkeleton } from "./EquipmentRouteSkeletons";
+import { EquipmentStorefrontCatalogSkeleton } from "./EquipmentStorefrontSkeleton";
 import {
   EquipmentShopFilters,
   type EquipmentAvailabilityFilter,
 } from "./EquipmentShopFilters";
+import { EquipmentShopCategoryTiles } from "./EquipmentShopCategoryTiles";
 import { EquipmentShopChrome } from "./EquipmentShopChrome";
-import { EquipmentShopTrust } from "./EquipmentShopTrust";
+import { EquipmentShopHero } from "./EquipmentShopHero";
 
 export function EquipmentStorefront() {
   const [products, setProducts] = useState<EquipmentPublicProduct[]>([]);
@@ -30,6 +31,7 @@ export function EquipmentStorefront() {
   const [category, setCategory] = useState<EquipmentCategory | "all">("all");
   const [availability, setAvailability] =
     useState<EquipmentAvailabilityFilter>("all");
+  const pendingSelectionScroll = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -57,7 +59,10 @@ export function EquipmentStorefront() {
     return products
       .filter((product) => {
         if (category !== "all" && product.category !== category) return false;
-        if (availability === "inStock" && !(product.tracksStock && product.inStock)) {
+        if (
+          availability === "inStock" &&
+          !(product.tracksStock && product.inStock)
+        ) {
           return false;
         }
         if (
@@ -74,6 +79,7 @@ export function EquipmentStorefront() {
       })
       .slice()
       .sort((left, right) => {
+        if (left.featured !== right.featured) return left.featured ? -1 : 1;
         const leftRank = left.tracksStock ? (left.inStock ? 0 : 2) : 1;
         const rightRank = right.tracksStock ? (right.inStock ? 0 : 2) : 1;
         if (leftRank !== rightRank) return leftRank - rightRank;
@@ -83,63 +89,162 @@ export function EquipmentStorefront() {
 
   const hasFilters =
     query.trim().length > 0 || category !== "all" || availability !== "all";
+  const featured = useMemo(
+    () =>
+      products
+        .filter((product) => product.featured)
+        .slice()
+        .sort((left, right) => {
+          if (Boolean(left.imageUrl) !== Boolean(right.imageUrl)) {
+            return left.imageUrl ? -1 : 1;
+          }
+          return left.name.localeCompare(right.name, "fr");
+        }),
+    [products]
+  );
+  const showSelection = !hasFilters && featured.length > 0;
+  const catalogProducts = showSelection
+    ? filtered.filter((product) => !product.featured)
+    : filtered;
+
+  function scrollToSelection() {
+    document.getElementById("selection")?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+  }
+
+  function seeSelection() {
+    if (hasFilters) {
+      pendingSelectionScroll.current = true;
+      clearFilters();
+      return;
+    }
+    scrollToSelection();
+  }
+
+  useEffect(() => {
+    if (!pendingSelectionScroll.current || !showSelection) return;
+    pendingSelectionScroll.current = false;
+    scrollToSelection();
+  }, [showSelection]);
+
+  function clearFilters() {
+    setQuery("");
+    setCategory("all");
+    setAvailability("all");
+  }
 
   return (
     <EquipmentShopChrome
       title="Boutique matériel"
-      subtitle="Le matériel du club, au tarif adhérent. Vous le retirez au gymnase dès qu’il est prêt."
+      subtitle="Tarif adhérent, retrait au gymnase dès que c’est prêt."
+      storefront
     >
-      {error ? <Alert severity="error">{error}</Alert> : null}
-      {!error && !loading && products.length === 0 ? (
-        <Alert severity="info">
-          Le catalogue sera bientôt en ligne. Revenez un peu plus tard.
-        </Alert>
-      ) : null}
-      <Stack spacing={2}>
-        <EquipmentShopTrust />
-        <EquipmentShopFilters
-          query={query}
-          category={category}
-          availability={availability}
-          categories={categories}
-          onQuery={setQuery}
-          onCategory={setCategory}
-          onAvailability={setAvailability}
+      <Stack spacing={{ xs: 2, sm: 2.5 }}>
+        <EquipmentShopHero
+          onSeeSelection={featured.length > 0 ? seeSelection : undefined}
         />
-        {loading ? <EquipmentProductGridSkeleton /> : null}
-        {!loading && !error && products.length > 0 ? (
-          <Stack
-            direction={{ xs: "column", sm: "row" }}
-            spacing={1}
-            alignItems={{ sm: "center" }}
-            justifyContent="space-between"
-          >
-            <Typography color="text.secondary" fontWeight={600}>
-              {filtered.length} article{filtered.length > 1 ? "s" : ""}
-            </Typography>
-            {hasFilters ? (
-              <Button
-                size="small"
-                onClick={() => {
-                  setQuery("");
-                  setCategory("all");
-                  setAvailability("all");
-                }}
-                sx={{ minHeight: 40, alignSelf: { xs: "flex-start", sm: "auto" } }}
-              >
-                Effacer les filtres
-              </Button>
-            ) : null}
-          </Stack>
-        ) : null}
-        {!loading && !error && products.length > 0 && filtered.length === 0 ? (
+        {error ? <Alert severity="error">{error}</Alert> : null}
+        {!error && !loading && products.length === 0 ? (
           <Alert severity="info">
-            Aucun article ne correspond à votre recherche. Essayez un autre nom ou
-            un autre rayon.
+            Le catalogue sera bientôt en ligne. Revenez un peu plus tard.
           </Alert>
         ) : null}
-        {!loading && filtered.length > 0 ? (
-          <EquipmentProductGrid products={filtered} />
+        {loading ? <EquipmentStorefrontCatalogSkeleton /> : null}
+        {!loading && !error && products.length > 0 ? (
+          <Stack spacing={{ xs: 1.25, sm: 1.5 }}>
+            <EquipmentShopCategoryTiles
+              categories={categories}
+              products={products}
+              category={category}
+              onCategory={setCategory}
+            />
+            <EquipmentShopFilters
+              query={query}
+              availability={availability}
+              onQuery={setQuery}
+              onAvailability={setAvailability}
+            />
+            {showSelection ? (
+              <Box
+                id="selection"
+                sx={{ scrollMarginTop: 88 }}
+              >
+                <Typography
+                  component="h2"
+                  sx={{
+                    mb: { xs: 1.25, md: 1.25 },
+                    fontSize: { xs: 22, md: 28 },
+                    fontWeight: 800,
+                    letterSpacing: "-0.01em",
+                    lineHeight: 1.2,
+                  }}
+                >
+                  La sélection
+                </Typography>
+                <Box sx={{ mx: { xs: -0.5, md: 0 } }}>
+                  <EquipmentProductGrid products={featured} layout="selection" />
+                </Box>
+              </Box>
+            ) : null}
+            {showSelection && catalogProducts.length === 0 ? null : (
+              <Stack spacing={0.5}>
+                <Stack
+                  direction="row"
+                  spacing={1}
+                  alignItems="baseline"
+                  justifyContent="space-between"
+                >
+                  <Typography
+                    component="h2"
+                    id="catalogue"
+                    sx={{
+                      fontSize: { xs: 22, md: 28 },
+                      fontWeight: 800,
+                      letterSpacing: "-0.01em",
+                      lineHeight: 1.2,
+                    }}
+                  >
+                    {hasFilters ? "Résultats" : "Le catalogue"}
+                  </Typography>
+                  <Stack direction="row" spacing={1} alignItems="center">
+                    <Typography
+                      sx={{
+                        fontSize: 14,
+                        fontWeight: 500,
+                        color: "text.secondary",
+                      }}
+                    >
+                      {catalogProducts.length} article
+                      {catalogProducts.length > 1 ? "s" : ""}
+                    </Typography>
+                    {hasFilters ? (
+                      <Button
+                        size="small"
+                        onClick={clearFilters}
+                        sx={{ minHeight: 40 }}
+                      >
+                        Effacer les filtres
+                      </Button>
+                    ) : null}
+                  </Stack>
+                </Stack>
+                <Typography sx={{ fontSize: 13, color: "text.secondary" }}>
+                  Prix adhérent · prix public barré s’il est plus élevé
+                </Typography>
+              </Stack>
+            )}
+            {!error && products.length > 0 && filtered.length === 0 ? (
+              <Alert severity="info">
+                Aucun article ne correspond à votre recherche. Essayez un autre
+                nom ou un autre rayon.
+              </Alert>
+            ) : null}
+            {catalogProducts.length > 0 ? (
+              <EquipmentProductGrid products={catalogProducts} />
+            ) : null}
+          </Stack>
         ) : null}
       </Stack>
     </EquipmentShopChrome>

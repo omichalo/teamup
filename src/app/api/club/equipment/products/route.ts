@@ -60,17 +60,22 @@ export async function POST(req: Request) {
       auth.session.db,
       parsed.data.category
     );
+    const partner = resolveProductPartnerWrite(parsed.data);
     const product = await upsertEquipmentProduct(auth.session.db, {
       id,
       name: parsed.data.name,
       category: category.id,
       description: parsed.data.description,
       priceCents: parsed.data.priceCents,
+      publicPriceCents:
+        parsed.data.publicPriceCents !== undefined
+          ? parsed.data.publicPriceCents
+          : (partner?.publicPriceCents ?? null),
       variants:
         parsed.data.variants ?? defaultVariantsForProfile(category.variantProfile),
       imagePath: null,
       imagePaths: [],
-      partner: resolveProductPartnerWrite(parsed.data),
+      partner,
       tracksStock:
         parsed.data.tracksStock ??
         tracksStockDefaultForCategory(category.id, [category]),

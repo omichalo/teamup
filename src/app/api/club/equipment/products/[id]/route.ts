@@ -79,6 +79,10 @@ export async function PATCH(req: Request, context: RouteContext) {
     category: parsed.data.category,
     description: parsed.data.description,
     priceCents: parsed.data.priceCents,
+    publicPriceCents:
+      parsed.data.publicPriceCents !== undefined
+        ? parsed.data.publicPriceCents
+        : existing.publicPriceCents,
     variants: nextVariants,
     partner: resolveProductPartnerWrite(parsed.data, existing.partner),
     tracksStock: parsed.data.tracksStock ?? existing.tracksStock,

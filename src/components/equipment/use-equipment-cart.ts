@@ -1,92 +1,71 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  EQUIPMENT_CART_EVENT,
+  type EquipmentCartItem,
+  mergeEquipmentCartItems,
+  readShopCart,
+  writeShopCart,
+} from "@/lib/equipment/cart-storage";
 import type { EquipmentActingBeneficiary } from "@/lib/equipment/acting-beneficiary";
 
-export type EquipmentCartItem = {
-  productId: string;
-  variantId: string;
-  quantity: number;
-};
+export type { EquipmentCartItem };
 
-const EVENT = "teamup-equipment-cart";
-
-function storageKey(beneficiaryKey: string): string {
-  return `teamup-equipment-cart:${beneficiaryKey}`;
-}
-
-function readCart(beneficiaryKey: string): EquipmentCartItem[] {
+function readCart(): EquipmentCartItem[] {
   if (typeof window === "undefined") return [];
-  try {
-    const raw = window.localStorage.getItem(storageKey(beneficiaryKey));
-    if (!raw) return [];
-    const parsed = JSON.parse(raw) as EquipmentCartItem[];
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
+  return readShopCart(window.localStorage);
 }
 
-function writeCart(beneficiaryKey: string, items: EquipmentCartItem[]) {
-  window.localStorage.setItem(storageKey(beneficiaryKey), JSON.stringify(items));
-  window.dispatchEvent(new Event(EVENT));
+function persistCart(items: EquipmentCartItem[]) {
+  writeShopCart(window.localStorage, items);
+  window.dispatchEvent(new Event(EQUIPMENT_CART_EVENT));
 }
 
-export function useEquipmentCart(beneficiaryKey: string) {
+export function useEquipmentCart() {
   const [items, setItems] = useState<EquipmentCartItem[]>([]);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    const sync = () => setItems(readCart(beneficiaryKey));
+    const sync = () => {
+      setItems(readCart());
+      setReady(true);
+    };
     sync();
-    window.addEventListener(EVENT, sync);
+    window.addEventListener(EQUIPMENT_CART_EVENT, sync);
     window.addEventListener("storage", sync);
     return () => {
-      window.removeEventListener(EVENT, sync);
+      window.removeEventListener(EQUIPMENT_CART_EVENT, sync);
       window.removeEventListener("storage", sync);
     };
-  }, [beneficiaryKey]);
+  }, []);
 
   const count = useMemo(
     () => items.reduce((sum, item) => sum + item.quantity, 0),
     [items]
   );
 
-  const addItem = useCallback(
-    (item: EquipmentCartItem) => {
-      const current = readCart(beneficiaryKey);
-      const existing = current.find(
-        (entry) =>
-          entry.productId === item.productId && entry.variantId === item.variantId
-      );
-      const next = existing
-        ? current.map((entry) =>
-            entry === existing
-              ? { ...entry, quantity: entry.quantity + item.quantity }
-              : entry
-          )
-        : [...current, item];
-      writeCart(beneficiaryKey, next);
-    },
-    [beneficiaryKey]
-  );
+  const addItem = useCallback((item: EquipmentCartItem) => {
+    persistCart(mergeEquipmentCartItems(readCart(), [item]));
+  }, []);
 
   const setQuantity = useCallback(
     (productId: string, variantId: string, quantity: number) => {
-      const next = readCart(beneficiaryKey)
+      const next = readCart()
         .map((entry) =>
           entry.productId === productId && entry.variantId === variantId
             ? { ...entry, quantity }
             : entry
         )
         .filter((entry) => entry.quantity > 0);
-      writeCart(beneficiaryKey, next);
+      persistCart(next);
     },
-    [beneficiaryKey]
+    []
   );
 
-  const clear = useCallback(() => writeCart(beneficiaryKey, []), [beneficiaryKey]);
+  const clear = useCallback(() => persistCart([]), []);
 
-  return { items, count, addItem, setQuantity, clear };
+  return { items, count, ready, addItem, setQuantity, clear };
 }
 
 export type { EquipmentActingBeneficiary };
@@ -95,9 +74,3 @@ export {
   readActingBeneficiary,
   writeActingBeneficiary,
 } from "@/lib/equipment/acting-beneficiary";
-
-export function beneficiaryCartKey(
-  acting: EquipmentActingBeneficiary | null
-): string {
-  return acting?.registrationId ? `member:${acting.registrationId}` : "self";
-}

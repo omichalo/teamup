@@ -15,6 +15,7 @@ import {
 import Close from "@mui/icons-material/Close";
 import ShoppingBagOutlined from "@mui/icons-material/ShoppingBagOutlined";
 import { formatCentsAsEuros } from "@/lib/pricing/format";
+import { clubSavingsCents } from "@/lib/equipment/public-price";
 import type { EquipmentPublicProduct } from "@/lib/equipment/types";
 import { formatVariantLabel } from "@/lib/equipment/variants";
 import { fetchEquipmentProducts } from "./equipment-api";
@@ -23,14 +24,12 @@ import { useEquipmentCart } from "./use-equipment-cart";
 
 export function EquipmentCartDrawer({
   open,
-  cartKey,
   onClose,
 }: {
   open: boolean;
-  cartKey: string;
   onClose: () => void;
 }) {
-  const { items, setQuantity, count } = useEquipmentCart(cartKey);
+  const { items, setQuantity, count } = useEquipmentCart();
   const [products, setProducts] = useState<EquipmentPublicProduct[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -62,6 +61,13 @@ export function EquipmentCartDrawer({
     (sum, line) => sum + line.unitPriceCents * line.quantity,
     0
   );
+  const savings = lines.reduce((sum, line) => {
+    const unit = clubSavingsCents(
+      line.unitPriceCents,
+      line.product?.publicPriceCents ?? null
+    );
+    return sum + (unit ?? 0) * line.quantity;
+  }, 0);
 
   return (
     <Drawer
@@ -159,6 +165,11 @@ export function EquipmentCartDrawer({
                   {formatCentsAsEuros(total)}
                 </Typography>
               </Stack>
+              {savings > 0 ? (
+                <Typography variant="body2" color="secondary.dark" fontWeight={700}>
+                  Vous économisez {formatCentsAsEuros(savings)}
+                </Typography>
+              ) : null}
               <Button
                 component={Link}
                 href="/club/materiel/panier"

@@ -15,8 +15,8 @@ import {
 } from "@mui/material";
 import { ResponsiveDialog } from "@/components/ui";
 import { requestErrorMessage } from "@/lib/http/user-facing-error";
-import { formatCentsAsEuros } from "@/lib/pricing/format";
 import { equipmentPartnerLabel } from "@/lib/equipment/partners";
+import { centsFromEuros, eurosFromCents } from "@/lib/equipment/price-input";
 import { variantProfileForCategory } from "@/lib/equipment/categories";
 import type {
   EquipmentCategory,
@@ -32,19 +32,6 @@ import {
   uploadEquipmentProductImage,
 } from "./equipment-api";
 import { EquipmentCatalogVariantEditor } from "./EquipmentCatalogVariantEditor";
-
-function eurosFromCents(priceCents: number | null): string {
-  if (priceCents == null) return "";
-  return (priceCents / 100).toFixed(2).replace(".", ",");
-}
-
-function centsFromEuros(value: string): number | null {
-  const trimmed = value.trim();
-  if (!trimmed) return null;
-  const euros = Number(trimmed.replace(",", "."));
-  if (!Number.isFinite(euros) || euros < 0) return null;
-  return Math.round(euros * 100);
-}
 
 export function EquipmentCatalogEditDialog({
   product,
@@ -64,6 +51,7 @@ export function EquipmentCatalogEditDialog({
   const [name, setName] = useState("");
   const [category, setCategory] = useState<EquipmentCategory>("revetements");
   const [price, setPrice] = useState("");
+  const [publicPrice, setPublicPrice] = useState("");
   const [description, setDescription] = useState("");
   const [active, setActive] = useState(false);
   const [tracksStock, setTracksStock] = useState(true);
@@ -78,6 +66,7 @@ export function EquipmentCatalogEditDialog({
     setName(product.name);
     setCategory(product.category);
     setPrice(eurosFromCents(product.priceCents));
+    setPublicPrice(eurosFromCents(product.publicPriceCents));
     setDescription(product.description);
     setActive(product.active);
     setTracksStock(product.tracksStock);
@@ -89,7 +78,13 @@ export function EquipmentCatalogEditDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [product?.id]);
 
-  const publicPrice = partner?.publicPriceCents ?? null;
+  useEffect(() => {
+    if (!product) return;
+    setPartner(product.partner);
+    setPublicPrice((current) =>
+      current.trim() ? current : eurosFromCents(product.publicPriceCents)
+    );
+  }, [product]);
 
   return (
     <ResponsiveDialog
@@ -104,11 +99,6 @@ export function EquipmentCatalogEditDialog({
           <Typography variant="body2" color="text.secondary">
             Un article actif n’apparaît en boutique que s’il a un prix club.
           </Typography>
-          {publicPrice != null ? (
-            <Typography variant="body2">
-              Prix public RG Sport : {formatCentsAsEuros(publicPrice)}
-            </Typography>
-          ) : null}
           <TextField
             label="Nom"
             value={name}
@@ -146,6 +136,12 @@ export function EquipmentCatalogEditDialog({
             value={price}
             onChange={(event) => setPrice(event.target.value)}
             helperText="Exemple : 27,86"
+          />
+          <TextField
+            label="Prix public (€)"
+            value={publicPrice}
+            onChange={(event) => setPublicPrice(event.target.value)}
+            helperText="Barré en boutique s’il est supérieur au prix club."
           />
           <TextField
             label="Description"
@@ -296,8 +292,13 @@ export function EquipmentCatalogEditDialog({
           onClick={async () => {
             if (!product) return;
             const priceCents = centsFromEuros(price);
+            const publicPriceCents = centsFromEuros(publicPrice);
             if (price.trim() && priceCents == null) {
               setError("Indiquez un prix club valide.");
+              return;
+            }
+            if (publicPrice.trim() && publicPriceCents == null) {
+              setError("Indiquez un prix public valide.");
               return;
             }
             setBusy(true);
@@ -309,6 +310,7 @@ export function EquipmentCatalogEditDialog({
                   category,
                   description,
                   priceCents,
+                  publicPriceCents,
                   variants,
                   active,
                   featured: product.featured,

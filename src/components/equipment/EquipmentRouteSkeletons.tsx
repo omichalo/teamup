@@ -4,65 +4,11 @@ import { Box, Container, Skeleton, Stack } from "@mui/material";
 import { PageHeader } from "@/components/ui";
 import { EquipmentShopPageSkeleton } from "./EquipmentShopPageSkeleton";
 
-export function EquipmentProductGridSkeleton() {
-  return (
-    <Box
-      sx={{
-        display: "grid",
-        gap: { xs: 1.5, sm: 2 },
-        gridTemplateColumns: {
-          xs: "repeat(2, minmax(0, 1fr))",
-          sm: "repeat(3, minmax(0, 1fr))",
-          lg: "repeat(4, minmax(0, 1fr))",
-        },
-      }}
-    >
-      {Array.from({ length: 8 }, (_, index) => (
-        <Box
-          key={index}
-          sx={{
-            border: 1,
-            borderColor: "divider",
-            borderRadius: 2,
-            overflow: "hidden",
-            bgcolor: "background.paper",
-          }}
-        >
-          <Skeleton
-            variant="rectangular"
-            sx={{ height: { xs: 140, sm: 176, md: 196 } }}
-          />
-          <Stack spacing={1} sx={{ p: 1.5 }}>
-            <Skeleton width="40%" />
-            <Skeleton width="80%" />
-            <Skeleton width="35%" />
-          </Stack>
-        </Box>
-      ))}
-    </Box>
-  );
-}
-
-export function EquipmentStorefrontBodySkeleton() {
-  return (
-    <Stack spacing={2} aria-busy="true">
-      <Skeleton variant="rounded" height={96} />
-      <Skeleton variant="rounded" height={148} />
-      <EquipmentProductGridSkeleton />
-    </Stack>
-  );
-}
-
-export function EquipmentStorefrontPageSkeleton() {
-  return (
-    <EquipmentShopPageSkeleton
-      title="Boutique matériel"
-      subtitle="Le matériel du club, au tarif adhérent. Vous le retirez au gymnase dès qu’il est prêt."
-    >
-      <EquipmentStorefrontBodySkeleton />
-    </EquipmentShopPageSkeleton>
-  );
-}
+export {
+  EquipmentProductGridSkeleton,
+  EquipmentStorefrontBodySkeleton,
+  EquipmentStorefrontPageSkeleton,
+} from "./EquipmentStorefrontSkeleton";
 
 export function EquipmentProductDetailBodySkeleton() {
   return (
@@ -131,7 +77,11 @@ export function EquipmentProductDetailPageSkeleton() {
   );
 }
 
-export function EquipmentCartBodySkeleton() {
+export function EquipmentCartBodySkeleton({
+  checkout = false,
+}: {
+  checkout?: boolean;
+}) {
   return (
     <Box
       aria-busy="true"
@@ -181,9 +131,19 @@ export function EquipmentCartBodySkeleton() {
         <Skeleton width="50%" />
         <Skeleton width="100%" />
         <Skeleton width="70%" />
-        <Skeleton variant="rounded" height={56} />
-        <Skeleton variant="rounded" height={48} />
-        <Skeleton variant="rounded" height={48} />
+        {checkout ? (
+          <>
+            <Skeleton variant="rounded" height={56} />
+            <Skeleton width="90%" />
+            <Skeleton variant="rounded" height={48} />
+            <Skeleton variant="rounded" height={48} />
+          </>
+        ) : (
+          <>
+            <Skeleton variant="rounded" height={48} />
+            <Skeleton variant="rounded" height={56} />
+          </>
+        )}
       </Stack>
     </Box>
   );
@@ -193,10 +153,24 @@ export function EquipmentCartPageSkeleton() {
   return (
     <EquipmentShopPageSkeleton
       title="Panier"
-      subtitle="Vérifiez vos articles, choisissez le gymnase, puis validez."
+      subtitle="Vérifiez vos articles, puis passez commande."
       backLabel="Boutique"
+      showBeneficiary={false}
     >
       <EquipmentCartBodySkeleton />
+    </EquipmentShopPageSkeleton>
+  );
+}
+
+export function EquipmentCheckoutPageSkeleton() {
+  return (
+    <EquipmentShopPageSkeleton
+      title="Commande"
+      subtitle="Choisissez le destinataire et le gymnase, puis validez."
+      backLabel="Panier"
+      showBeneficiary
+    >
+      <EquipmentCartBodySkeleton checkout />
     </EquipmentShopPageSkeleton>
   );
 }

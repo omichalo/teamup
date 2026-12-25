@@ -259,7 +259,7 @@ export function EquipmentCatalogPanel() {
         onAttached={async () => {
           await reload();
           setMessage(
-            "Fiche RG Sport rattachée. Photos, description et référence mises à jour."
+            "Fiche RG Sport rattachée. Photos, description, référence et prix public mis à jour."
           );
         }}
       />
