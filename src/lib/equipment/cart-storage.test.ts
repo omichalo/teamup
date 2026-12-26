@@ -1,6 +1,7 @@
 import {
   EQUIPMENT_CART_STORAGE_PREFIX,
   equipmentCartStorageKey,
+  createShopCartPersistence,
   mergeEquipmentCartItems,
   migrateLegacyEquipmentCarts,
   parseEquipmentCartItems,
@@ -68,5 +69,71 @@ describe("equipment cart storage", () => {
         window.localStorage.getItem(equipmentCartStorageKey())
       )
     ).toHaveLength(2);
+  });
+});
+
+describe("equipment cart persistence fallback", () => {
+  const item = { productId: "buzzer", variantId: "default", quantity: 1 };
+
+  beforeEach(() => window.localStorage.clear());
+  afterEach(() => jest.restoreAllMocks());
+
+  it("utilise la mémoire lorsque l'accès au stockage est refusé", () => {
+    const getStorage = jest.fn(() => {
+      throw new DOMException("Storage disabled", "SecurityError");
+    });
+    const cart = createShopCartPersistence(getStorage);
+
+    expect(cart.read()).toEqual([]);
+    cart.write([item]);
+    expect(cart.read()).toEqual([item]);
+    expect(getStorage).toHaveBeenCalledTimes(1);
+    cart.write([]);
+    expect(cart.read()).toEqual([]);
+  });
+
+  it("conserve le dernier panier en cas d'erreur de lecture ultérieure", () => {
+    const cart = createShopCartPersistence(() => window.localStorage);
+    cart.write([item]);
+    const read = jest.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new DOMException("Storage disabled", "SecurityError");
+    });
+
+    expect(cart.read()).toEqual([item]);
+    cart.write([{ ...item, quantity: 2 }]);
+    read.mockRestore();
+    // La version persistée est obsolète et ne doit pas écraser la mémoire.
+    expect(cart.read()).toEqual([{ ...item, quantity: 2 }]);
+  });
+
+  it("garde les anciens paniers intacts si la migration ne peut pas écrire", () => {
+    const storage = window.localStorage;
+    const legacyKey = `${EQUIPMENT_CART_STORAGE_PREFIX}self`;
+    storage.setItem(equipmentCartStorageKey(), JSON.stringify([item]));
+    storage.setItem(legacyKey, JSON.stringify([{ ...item, quantity: 2 }]));
+    const write = jest.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("Full storage", "QuotaExceededError");
+    });
+    const cart = createShopCartPersistence(() => storage);
+
+    expect(cart.read()).toEqual([{ ...item, quantity: 3 }]);
+    expect(storage.getItem(legacyKey)).not.toBeNull();
+    expect(storage.getItem(equipmentCartStorageKey())).toBe(JSON.stringify([item]));
+    cart.write([{ ...item, quantity: 4 }]);
+    write.mockRestore();
+    expect(cart.read()).toEqual([{ ...item, quantity: 4 }]);
+    expect(createShopCartPersistence(() => storage).read()).toEqual([
+      { ...item, quantity: 3 },
+    ]);
+    expect(storage.getItem(legacyKey)).toBeNull();
+  });
+
+  it("continue de relire le stockage partagé lorsqu'il fonctionne", () => {
+    const cart = createShopCartPersistence(() => window.localStorage);
+    expect(cart.read()).toEqual([]);
+    cart.write([item]);
+    expect(createShopCartPersistence(() => window.localStorage).read()).toEqual([item]);
+    window.localStorage.setItem(equipmentCartStorageKey(), JSON.stringify([]));
+    expect(cart.read()).toEqual([]);
   });
 });

@@ -77,27 +77,35 @@ function listLegacyCartKeys(storage: Storage): string[] {
   return keys;
 }
 
-/** Fusionne les anciens paniers par destinataire dans le panier boutique unique. */
-export function migrateLegacyEquipmentCarts(
-  storage: Storage
-): EquipmentCartItem[] {
-  const shopKey = equipmentCartStorageKey();
-  let items = parseEquipmentCartItems(storage.getItem(shopKey));
+function readShopCartSnapshot(storage: Storage) {
+  let items = parseEquipmentCartItems(storage.getItem(equipmentCartStorageKey()));
   const legacyKeys = listLegacyCartKeys(storage);
-  if (legacyKeys.length === 0) return items;
   for (const key of legacyKeys) {
     items = mergeEquipmentCartItems(
       items,
       parseEquipmentCartItems(storage.getItem(key))
     );
-    storage.removeItem(key);
   }
-  storage.setItem(shopKey, JSON.stringify(items));
-  return items;
+  return { items, legacyKeys };
 }
 
-export function readShopCart(storage: Storage): EquipmentCartItem[] {
-  return migrateLegacyEquipmentCarts(storage);
+function persistLegacyMigration(
+  storage: Storage,
+  { items, legacyKeys }: ReturnType<typeof readShopCartSnapshot>
+) {
+  if (legacyKeys.length === 0) return;
+  // Ne supprime pas les anciens paniers si l'écriture échoue (quota, etc.).
+  writeShopCart(storage, items);
+  for (const key of legacyKeys) storage.removeItem(key);
+}
+
+/** Fusionne les anciens paniers par destinataire dans le panier boutique unique. */
+export function migrateLegacyEquipmentCarts(
+  storage: Storage
+): EquipmentCartItem[] {
+  const snapshot = readShopCartSnapshot(storage);
+  persistLegacyMigration(storage, snapshot);
+  return snapshot.items;
 }
 
 export function writeShopCart(
@@ -105,4 +113,39 @@ export function writeShopCart(
   items: EquipmentCartItem[]
 ): void {
   storage.setItem(equipmentCartStorageKey(), JSON.stringify(items));
+}
+
+/**
+ * Un état partagé par onglet, avec repli en mémoire si le stockage est refusé.
+ * Une fois en repli, ne pas relire un panier persistant potentiellement obsolète.
+ */
+export function createShopCartPersistence(getStorage: () => Storage) {
+  let items: EquipmentCartItem[] = [];
+  let memoryOnly = false;
+
+  return {
+    read(): EquipmentCartItem[] {
+      if (!memoryOnly) {
+        try {
+          const storage = getStorage();
+          const snapshot = readShopCartSnapshot(storage);
+          items = snapshot.items;
+          persistLegacyMigration(storage, snapshot);
+        } catch {
+          memoryOnly = true;
+        }
+      }
+      return items;
+    },
+    write(next: EquipmentCartItem[]): void {
+      items = next;
+      if (!memoryOnly) {
+        try {
+          writeShopCart(getStorage(), next);
+        } catch {
+          memoryOnly = true;
+        }
+      }
+    },
+  };
 }
