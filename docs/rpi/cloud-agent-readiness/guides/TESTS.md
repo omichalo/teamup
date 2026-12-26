@@ -1,0 +1,12 @@
+# Stratégie de tests
+
+| Niveau | Quand | Quoi |
+|--------|-------|------|
+| Unitaire Jest | chaque PR | `npm test -- --ci` |
+| Qualité | chaque PR | lint, types, file-sizes, page titles, build |
+| Smoke P0 | Cloud Agent | health + `/` + `/login` |
+| Staging hébergé | après merge | recette humaine du parcours |
+| Playwright / émulateurs / rules | P1 | login, rôles, panier, autorisations négatives |
+
+Un build vert n’est pas une validation fonctionnelle.
+P0 n’inclut pas Playwright. Les tests ne doivent pas dépendre de Gmail perso ni de données adhérents réelles.
