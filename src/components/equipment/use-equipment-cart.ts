@@ -5,20 +5,22 @@ import {
   EQUIPMENT_CART_EVENT,
   type EquipmentCartItem,
   mergeEquipmentCartItems,
-  readShopCart,
-  writeShopCart,
+  createShopCartPersistence,
 } from "@/lib/equipment/cart-storage";
 import type { EquipmentActingBeneficiary } from "@/lib/equipment/acting-beneficiary";
 
 export type { EquipmentCartItem };
 
+// Tous les composants (badge, catalogue, tiroir et paiement) partagent ce panier.
+const cartPersistence = createShopCartPersistence(() => window.localStorage);
+
 function readCart(): EquipmentCartItem[] {
   if (typeof window === "undefined") return [];
-  return readShopCart(window.localStorage);
+  return cartPersistence.read();
 }
 
 function persistCart(items: EquipmentCartItem[]) {
-  writeShopCart(window.localStorage, items);
+  cartPersistence.write(items);
   window.dispatchEvent(new Event(EQUIPMENT_CART_EVENT));
 }
 
