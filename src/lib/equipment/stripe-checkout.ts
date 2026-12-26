@@ -1,15 +1,10 @@
+import { requireStripeSecretKey } from "@/lib/stripe/secret-key";
 import type { EquipmentOrder } from "./types";
 
 export type EquipmentCheckoutSession = {
   id: string;
   url: string | null;
 };
-
-function requireStripeKey(): string {
-  const value = process.env.STRIPE_SECRET_KEY;
-  if (!value) throw new Error("Missing environment variable: STRIPE_SECRET_KEY");
-  return value;
-}
 
 export async function createEquipmentCheckoutSession(params: {
   order: EquipmentOrder;
@@ -52,7 +47,7 @@ export async function createEquipmentCheckoutSession(params: {
   const response = await fetch("https://api.stripe.com/v1/checkout/sessions", {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${requireStripeKey()}`,
+      Authorization: `Bearer ${requireStripeSecretKey()}`,
       "Content-Type": "application/x-www-form-urlencoded",
     },
     body,
