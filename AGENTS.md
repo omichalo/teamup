@@ -26,12 +26,21 @@ Comment travailler efficacement avec Cursor sur ce repo.
 | `teamup-idea-box-sync` | Boîte à idées : créer / suivre / fermer (`released` après prod) |
 | `teamup-orchestrate-feature` | Gros chantier multi-couches |
 | `teamup-rpi` | Research → Plan → Implement documenté |
+| `teamup-cloud-agent` | Run Cloud Agent : partir de `staging`, preuves, PR, interdits prod |
 
 Skills Stripe : `.agents/skills/` (paiements / Connect).
 
+## Cloud Agents
+
+Les Cloud Agents managés lisent `AGENTS.md`, `.cursor/rules/`, `.cursor/skills/` et `.cursor/environment.json`.
+Ils **ne** lisent **pas** `~/.cursor/mcp.json`, `~/.cursor/hooks.json`, ni le hook `sessionStart`.
+Le serveur Next doit partir du terminal d’environnement (`npm run dev`), pas du Mac.
+Branche de travail : `staging`. Default GitHub : `main`. Détail : [`docs/rpi/cloud-agent-readiness/guides/ENVIRONMENTS.md`](docs/rpi/cloud-agent-readiness/guides/ENVIRONMENTS.md).
+Aucun agent de développement ne déploie la prod, n’utilise `sk_live`, ni ne merge sans autorisation humaine.
+
 ## Firebase MCP
 
-Ops Firebase à distance (Firestore, App Hosting, Auth, rules, deploy status) : préférer le MCP **`user-firebase`** quand il est `ready`. CLI / ADC (`firebase`, `gcloud`, `scripts/* --use-adc`) uniquement en fallback si le MCP est indisponible. Config locale : `~/.cursor/mcp.json` (binaire `firebase` en chemin absolu recommandé).
+Ops Firebase à distance (Firestore, App Hosting, Auth, rules, deploy status) : préférer le MCP **`user-firebase`** quand il est `ready` **en local**. Ce MCP n’est pas automatiquement disponible dans le cloud. CLI / ADC (`firebase`, `gcloud`, `scripts/* --use-adc`) uniquement en fallback si le MCP est indisponible. Config locale : `~/.cursor/mcp.json` (binaire `firebase` en chemin absolu recommandé).
 
 ## Skills user (tous projets)
 
@@ -40,7 +49,8 @@ Dans `~/.cursor/skills/` : `session-hygiene`, `ship-pr`, `verify-change`, `agent
 ## Hooks
 
 - Projet : relance dev-server + filet post-edit fail-open (`.cursor/hooks.json`)
-- User : hooks globaux optionnels (`~/.cursor/hooks.json`)
+- User : hooks globaux optionnels (`~/.cursor/hooks.json`) — absents du cloud
+- Cloud : `sessionStart` / `sessionEnd` ne s’exécutent pas ; ne pas en dépendre pour démarrer Next
 
 ## Gros chantiers
 

@@ -1,0 +1,10 @@
+# Checklist d’intégration d’un Cloud Agent
+
+- [ ] Plan Grok avec Cloud Agents + GitHub App sur `omichalo/teamup`
+- [ ] Environnement `teamup-staging` lit `.cursor/environment.json`
+- [ ] Base branch = `staging` ; default GitHub reste `main`
+- [ ] Update stale builds activé
+- [ ] Secrets : projet `sqyping-teamup-dev`, `sk_test`, CSRF de dev ; aucun secret prod
+- [ ] MCP Firebase cloud absent ou staging-only
+- [ ] Premier run : install, `node -v`, `check`, smoke P0, PR vers `staging`
+- [ ] Aucun merge automatique

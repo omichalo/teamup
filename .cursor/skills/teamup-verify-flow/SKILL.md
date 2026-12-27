@@ -55,6 +55,12 @@ Localhost et staging partagent le projet Firebase `sqyping-teamup-dev`. Si le sm
 6. Ne **pas** recopier le code de reset ni le mot de passe dans le chat ou le rapport
 7. Si Gmail est indisponible : demander à l’utilisateur de se connecter dans l’onglet, puis continuer
 
+## Cloud Agent (P0)
+
+`sessionStart` ne démarre pas Next. Utiliser le terminal d’environnement ou `npm run dev`, puis `bash scripts/cloud-agent-smoke.sh`.
+P0 cloud : `check` + `/api/health` + pages publiques (`/`, `/login`). Pas de login staging live, pas de Gmail perso.
+Un `npm run check` vert ne vaut pas smoke UI. Si le parcours métier n’a pas été joué : `UI: skip` avec la raison P0, jamais `OK`.
+
 ## Report
 
 ```
@@ -77,3 +83,4 @@ Localhost et staging partagent le projet Firebase `sqyping-teamup-dev`. Si le sm
 - Hooks may restart the dev server after `check`/`push` — wait before health / browser
 - Prefer this skill over generic `verify-change` inside TeamUp
 - Staging smoke is part of ship/release, not optional « if I have time »
+- Cloud P0 : ne pas utiliser la connexion de recette Gmail ; les comptes dashboard arrivent en P1
