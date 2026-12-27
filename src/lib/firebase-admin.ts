@@ -4,35 +4,7 @@ import { getAuth } from "firebase-admin/auth";
 import { getStorage } from "firebase-admin/storage";
 import * as fs from "fs";
 import * as path from "path";
-
-/** Projet Firebase côté serveur : aligné sur le projet hébergé (App Hosting / Cloud Run). */
-function resolveFirebaseAdminProjectId(): string {
-  if (process.env.FIREBASE_WEBAPP_CONFIG) {
-    try {
-      const parsed = JSON.parse(process.env.FIREBASE_WEBAPP_CONFIG) as {
-        projectId?: string;
-      };
-      if (parsed.projectId?.trim()) {
-        return parsed.projectId.trim();
-      }
-    } catch {
-      // ignore invalid JSON
-    }
-  }
-
-  const cloudProject =
-    process.env.GCLOUD_PROJECT?.trim() ||
-    process.env.GOOGLE_CLOUD_PROJECT?.trim();
-  if (cloudProject) {
-    return cloudProject;
-  }
-
-  return (
-    process.env.FB_PROJECT_ID?.trim() ||
-    process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID?.trim() ||
-    "sqyping-teamup"
-  );
-}
+import { resolveFirebaseAdminProjectId } from "@/lib/firebase-admin-project";
 
 function resolveFirebaseAdminStorageBucket(projectId: string): string {
   if (process.env.FIREBASE_WEBAPP_CONFIG) {

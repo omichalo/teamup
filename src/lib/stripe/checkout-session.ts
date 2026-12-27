@@ -1,3 +1,5 @@
+import { requireStripeSecretKey } from "@/lib/stripe/secret-key";
+
 export const STRIPE_PAID_CHECKOUT_STATUSES = new Set([
   "paid",
   "no_payment_required",
@@ -13,14 +15,6 @@ export type RetrievedCheckoutSession = {
   invoice: string | null;
   metadata: Record<string, string>;
 };
-
-function requireStripeKey(): string {
-  const value = process.env.STRIPE_SECRET_KEY;
-  if (!value) {
-    throw new Error("Missing environment variable: STRIPE_SECRET_KEY");
-  }
-  return value;
-}
 
 function asNullableString(value: unknown): string | null {
   return typeof value === "string" && value.trim() ? value : null;
@@ -83,7 +77,7 @@ export async function retrieveCheckoutSession(
   const response = await fetch(
     `https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(sessionId)}`,
     {
-      headers: { Authorization: `Bearer ${requireStripeKey()}` },
+      headers: { Authorization: `Bearer ${requireStripeSecretKey()}` },
       cache: "no-store",
     }
   );
@@ -116,7 +110,7 @@ export async function expireCheckoutSession(sessionId: string): Promise<Retrieve
   if (before.status !== "open" || isCheckoutSessionPaid(before)) return before;
   const response = await fetch(
     `https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(sessionId)}/expire`,
-    { method: "POST", headers: { Authorization: `Bearer ${requireStripeKey()}` }, cache: "no-store" }
+    { method: "POST", headers: { Authorization: `Bearer ${requireStripeSecretKey()}` }, cache: "no-store" }
   );
   const current = await retrieveCheckoutSession(sessionId);
   if (!response.ok && current.status === "open" && !isCheckoutSessionPaid(current)) {

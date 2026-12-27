@@ -4,20 +4,13 @@ import type {
   StripeInvoiceCustomField,
 } from "@/lib/pricing/stripe-checkout-lines";
 import type { PaymentMethodId } from "@/lib/club-registration/payment-constants";
+import { requireStripeSecretKey } from "@/lib/stripe/secret-key";
 
 export interface StripeCheckoutSession {
   id: string;
   url: string | null;
   payment_status?: string;
   metadata?: Record<string, string>;
-}
-
-function requireEnv(name: string): string {
-  const value = process.env[name];
-  if (!value) {
-    throw new Error(`Missing environment variable: ${name}`);
-  }
-  return value;
 }
 
 /** URL publique de l'app (Stripe success/cancel, etc.) — même logique que les mails Auth. */
@@ -142,7 +135,7 @@ export async function createMembershipCheckoutSession(params: {
   const response = await fetch("https://api.stripe.com/v1/checkout/sessions", {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${requireEnv("STRIPE_SECRET_KEY")}`,
+      Authorization: `Bearer ${requireStripeSecretKey()}`,
       "Content-Type": "application/x-www-form-urlencoded",
     },
     body,
@@ -211,7 +204,7 @@ type StripeInvoice = {
 
 function stripeAuthHeaders(): HeadersInit {
   return {
-    Authorization: `Bearer ${requireEnv("STRIPE_SECRET_KEY")}`,
+    Authorization: `Bearer ${requireStripeSecretKey()}`,
   };
 }
 
@@ -299,7 +292,7 @@ export async function retrieveStripeInvoiceLinks(
     `https://api.stripe.com/v1/invoices/${encodeURIComponent(invoiceId)}`,
     {
       headers: {
-        Authorization: `Bearer ${requireEnv("STRIPE_SECRET_KEY")}`,
+        Authorization: `Bearer ${requireStripeSecretKey()}`,
       },
       cache: "no-store",
     }
