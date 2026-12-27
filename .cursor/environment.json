@@ -1,0 +1,22 @@
+{
+  "name": "teamup-staging",
+  "baseInstall": "bash scripts/cloud-agent-base-install.sh",
+  "install": "bash scripts/cloud-agent-install.sh",
+  "start": "bash scripts/cloud-agent-start.sh",
+  "terminals": [
+    {
+      "name": "TeamUp dev",
+      "command": "npm run dev",
+      "description": "Serveur Next.js TeamUp sur le port 3000"
+    }
+  ],
+  "ports": [
+    {
+      "name": "web",
+      "port": 3000
+    }
+  ],
+  "clone": {
+    "singleBranch": false
+  }
+}
