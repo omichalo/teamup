@@ -83,6 +83,20 @@ describe("firebase-emulator-config", () => {
     expect(env.FIREBASE_STORAGE_EMULATOR_HOST).toBe("127.0.0.1:9199");
   });
 
+  it("lit le flag public runtime sans objet env injecté", () => {
+    const previous = process.env.NEXT_PUBLIC_USE_FIREBASE_EMULATORS;
+    process.env.NEXT_PUBLIC_USE_FIREBASE_EMULATORS = "true";
+    try {
+      expect(isFirebaseEmulatorModeEnabled()).toBe(true);
+    } finally {
+      if (previous === undefined) {
+        delete process.env.NEXT_PUBLIC_USE_FIREBASE_EMULATORS;
+      } else {
+        process.env.NEXT_PUBLIC_USE_FIREBASE_EMULATORS = previous;
+      }
+    }
+  });
+
   it("parse un hôte:port valide et rejette une valeur incomplete", () => {
     expect(parseEmulatorHostPort("127.0.0.1:8080")).toEqual({
       host: "127.0.0.1",

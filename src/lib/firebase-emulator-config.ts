@@ -24,40 +24,80 @@ function isTruthyFlag(value: string | undefined): boolean {
   return normalized === "1" || normalized === "true" || normalized === "yes";
 }
 
-export function isFirebaseEmulatorModeEnabled(
-  env: EnvLike = process.env
-): boolean {
-  return isTruthyFlag(env.NEXT_PUBLIC_USE_FIREBASE_EMULATORS);
+function readEnvValue(
+  env: EnvLike | undefined,
+  key: string,
+  runtimeValue: string | undefined
+): string | undefined {
+  return env ? env[key] : runtimeValue;
 }
 
-export function hasFirebaseEmulatorHostConfigured(
-  env: EnvLike = process.env
-): boolean {
+// Accès STATIQUE obligatoire côté navigateur : Next.js n'inline les NEXT_PUBLIC_*
+// que pour process.env.NEXT_PUBLIC_FOO, pas via un alias `env = process.env`.
+function readPublicEmulatorFlag(env?: EnvLike): string | undefined {
+  return readEnvValue(
+    env,
+    "NEXT_PUBLIC_USE_FIREBASE_EMULATORS",
+    process.env.NEXT_PUBLIC_USE_FIREBASE_EMULATORS
+  );
+}
+
+function readPublicAuthEmulatorHost(env?: EnvLike): string | undefined {
+  return readEnvValue(
+    env,
+    "NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST",
+    process.env.NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST
+  );
+}
+
+function readPublicFirestoreEmulatorHost(env?: EnvLike): string | undefined {
+  return readEnvValue(
+    env,
+    "NEXT_PUBLIC_FIREBASE_FIRESTORE_EMULATOR_HOST",
+    process.env.NEXT_PUBLIC_FIREBASE_FIRESTORE_EMULATOR_HOST
+  );
+}
+
+function readPublicStorageEmulatorHost(env?: EnvLike): string | undefined {
+  return readEnvValue(
+    env,
+    "NEXT_PUBLIC_FIREBASE_STORAGE_EMULATOR_HOST",
+    process.env.NEXT_PUBLIC_FIREBASE_STORAGE_EMULATOR_HOST
+  );
+}
+
+export function isFirebaseEmulatorModeEnabled(env?: EnvLike): boolean {
+  return isTruthyFlag(readPublicEmulatorFlag(env));
+}
+
+export function hasFirebaseEmulatorHostConfigured(env?: EnvLike): boolean {
+  const source = env ?? process.env;
   return Boolean(
-    readTrimmed(env.FIRESTORE_EMULATOR_HOST) ||
-      readTrimmed(env.FIREBASE_AUTH_EMULATOR_HOST) ||
-      readTrimmed(env.FIREBASE_STORAGE_EMULATOR_HOST) ||
-      readTrimmed(env.NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST) ||
-      readTrimmed(env.NEXT_PUBLIC_FIREBASE_FIRESTORE_EMULATOR_HOST) ||
-      readTrimmed(env.NEXT_PUBLIC_FIREBASE_STORAGE_EMULATOR_HOST)
+    readTrimmed(source.FIRESTORE_EMULATOR_HOST) ||
+      readTrimmed(source.FIREBASE_AUTH_EMULATOR_HOST) ||
+      readTrimmed(source.FIREBASE_STORAGE_EMULATOR_HOST) ||
+      readTrimmed(readPublicAuthEmulatorHost(env)) ||
+      readTrimmed(readPublicFirestoreEmulatorHost(env)) ||
+      readTrimmed(readPublicStorageEmulatorHost(env))
   );
 }
 
 export function resolveFirebaseEmulatorHosts(
-  env: EnvLike = process.env
+  env?: EnvLike
 ): FirebaseEmulatorHosts {
+  const source = env ?? process.env;
   return {
     auth:
-      readTrimmed(env.NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST) ||
-      readTrimmed(env.FIREBASE_AUTH_EMULATOR_HOST) ||
+      readTrimmed(readPublicAuthEmulatorHost(env)) ||
+      readTrimmed(source.FIREBASE_AUTH_EMULATOR_HOST) ||
       DEFAULT_FIREBASE_EMULATOR_HOSTS.auth,
     firestore:
-      readTrimmed(env.NEXT_PUBLIC_FIREBASE_FIRESTORE_EMULATOR_HOST) ||
-      readTrimmed(env.FIRESTORE_EMULATOR_HOST) ||
+      readTrimmed(readPublicFirestoreEmulatorHost(env)) ||
+      readTrimmed(source.FIRESTORE_EMULATOR_HOST) ||
       DEFAULT_FIREBASE_EMULATOR_HOSTS.firestore,
     storage:
-      readTrimmed(env.NEXT_PUBLIC_FIREBASE_STORAGE_EMULATOR_HOST) ||
-      readTrimmed(env.FIREBASE_STORAGE_EMULATOR_HOST) ||
+      readTrimmed(readPublicStorageEmulatorHost(env)) ||
+      readTrimmed(source.FIREBASE_STORAGE_EMULATOR_HOST) ||
       DEFAULT_FIREBASE_EMULATOR_HOSTS.storage,
   };
 }
@@ -81,8 +121,9 @@ export function parseEmulatorHostPort(hostPort: string): {
 
 export function assertFirebaseEmulatorsAllowed(
   projectId: string | undefined,
-  env: EnvLike = process.env
+  env?: EnvLike
 ): void {
+  const source = env ?? process.env;
   const emulatorRequested =
     isFirebaseEmulatorModeEnabled(env) ||
     hasFirebaseEmulatorHostConfigured(env);
@@ -96,7 +137,7 @@ export function assertFirebaseEmulatorsAllowed(
     );
   }
 
-  if (readTrimmed(env.FIREBASE_WEBAPP_CONFIG)) {
+  if (readTrimmed(source.FIREBASE_WEBAPP_CONFIG)) {
     throw new Error(
       "Les émulateurs Firebase sont interdits sur App Hosting."
     );
@@ -106,21 +147,22 @@ export function assertFirebaseEmulatorsAllowed(
 /** Pose les variables Admin SDK si le mode émulateur est activé. */
 export function applyFirebaseAdminEmulatorEnv(
   projectId: string | undefined,
-  env: EnvLike = process.env
+  env?: EnvLike
 ): void {
+  const source = env ?? process.env;
   assertFirebaseEmulatorsAllowed(projectId, env);
   if (!isFirebaseEmulatorModeEnabled(env)) {
     return;
   }
 
   const hosts = resolveFirebaseEmulatorHosts(env);
-  if (!readTrimmed(env.FIREBASE_AUTH_EMULATOR_HOST)) {
-    env.FIREBASE_AUTH_EMULATOR_HOST = hosts.auth;
+  if (!readTrimmed(source.FIREBASE_AUTH_EMULATOR_HOST)) {
+    source.FIREBASE_AUTH_EMULATOR_HOST = hosts.auth;
   }
-  if (!readTrimmed(env.FIRESTORE_EMULATOR_HOST)) {
-    env.FIRESTORE_EMULATOR_HOST = hosts.firestore;
+  if (!readTrimmed(source.FIRESTORE_EMULATOR_HOST)) {
+    source.FIRESTORE_EMULATOR_HOST = hosts.firestore;
   }
-  if (!readTrimmed(env.FIREBASE_STORAGE_EMULATOR_HOST)) {
-    env.FIREBASE_STORAGE_EMULATOR_HOST = hosts.storage;
+  if (!readTrimmed(source.FIREBASE_STORAGE_EMULATOR_HOST)) {
+    source.FIREBASE_STORAGE_EMULATOR_HOST = hosts.storage;
   }
 }
