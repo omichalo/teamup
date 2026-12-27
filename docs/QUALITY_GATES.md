@@ -75,7 +75,7 @@ La CI GitHub Actions exécute automatiquement:
 1. **Lint**: Vérifie le code avec ESLint (`eslint` en ligne de commande)
 2. **File sizes**: `npm run check:file-sizes` (plafonds universels `src/`, manifeste legacy)
 3. **Page titles**: `npm run check:page-titles`
-4. **Staging env**: sur `staging`, `scripts/assert-ci-staging-env.mjs` refuse un repli vers la config Firebase / URL de production
+4. **Staging env**: sur `staging`, la CI n’injecte que les vars `*_DEV` / `*_STAGING` (aucun repli prod) ; `scripts/assert-ci-staging-env.mjs` refuse une config Firebase / URL hors projet `sqyping-teamup-dev`
 5. **Type-check**: Vérifie les types TypeScript
 6. **Tests**: `npm test -- --ci` (Jest, sans collecte de coverage — rapidité ; seuils coverage pour `npm run test:coverage` en local ou job dédié si besoin)
 7. **Build**: Compile l'application Next.js (**inclut ESLint** comme ci-dessus, doublon acceptable pour une détection précoce dans les logs de job)

@@ -4,7 +4,7 @@ import { getAuth } from "firebase-admin/auth";
 import { getStorage } from "firebase-admin/storage";
 import * as fs from "fs";
 import * as path from "path";
-import { resolveFirebaseAdminProjectId } from "@/lib/firebase-admin-project";
+import { resolveEffectiveFirebaseAdminProjectId } from "@/lib/firebase-admin-project";
 
 function resolveFirebaseAdminStorageBucket(projectId: string): string {
   if (process.env.FIREBASE_WEBAPP_CONFIG) {
@@ -40,7 +40,7 @@ const app = (() => {
     return getApps()[0];
   }
 
-  const projectId = resolveFirebaseAdminProjectId();
+  const projectId = resolveEffectiveFirebaseAdminProjectId();
 
   // Vérifier si un fichier de service account est spécifié via GOOGLE_APPLICATION_CREDENTIALS
   const rawServiceAccountPath = process.env.GOOGLE_APPLICATION_CREDENTIALS;
@@ -83,13 +83,27 @@ const app = (() => {
       }
 
       const serviceAccount = JSON.parse(fs.readFileSync(resolvedPath, "utf8"));
-      const serviceAccountProjectId = serviceAccount.project_id || projectId;
-      
+      const serviceAccountProjectId =
+        typeof serviceAccount.project_id === "string"
+          ? serviceAccount.project_id.trim()
+          : "";
+      if (serviceAccountProjectId && serviceAccountProjectId !== projectId) {
+        throw new Error(
+          "Firebase service account project does not match the configured project"
+        );
+      }
+
       return initializeApp({
         credential: cert(serviceAccount),
-        ...buildFirebaseAdminAppOptions(serviceAccountProjectId),
+        ...buildFirebaseAdminAppOptions(projectId),
       });
     } catch (error) {
+      if (
+        error instanceof Error &&
+        error.message.includes("does not match the configured project")
+      ) {
+        throw error;
+      }
       console.error("❌ Erreur lors de l'initialisation avec GOOGLE_APPLICATION_CREDENTIALS:", error);
       // Continue avec les autres méthodes
     }
