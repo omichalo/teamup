@@ -43,7 +43,7 @@ Ne jamais présenter un contrôle non exécuté comme réussi.
 ## Pull request
 
 Suivre `teamup-ship-staging` : PR vers **`staging`**, jamais de push direct sur `staging` ou `main`.
-Ne **pas** merger. Attendre CI + 1 review humaine.
+Ne **pas** merger. Attendre CI verte. Le merge reste un geste humain du mainteneur, après relecture.
 
 ## Interdit
 

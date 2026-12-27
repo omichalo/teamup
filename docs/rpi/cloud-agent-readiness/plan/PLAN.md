@@ -94,7 +94,7 @@ Acceptance P1 : parcours login + 1 parcours métier + 1 test d’autorisation n�
 
 - Smoke P0 : health + pages publiques uniquement, pas de login staging live.
 - `teamup-idea-box-sync` inchangé : écritures boîte à idées prod restent autorisées.
-- `staging` exige 1 review humaine.
+- `staging` : PR + CI obligatoires. Pas d’approbation GitHub : un seul mainteneur, GitHub refuse l’auto-review. Le merge reste humain ; un agent ne merge pas.
 - Default branch GitHub : `main`. Base branch Cloud Agents : `staging`.
 - P0 autorisé : CI, environnement, gardes, skill/docs. Pas de prod.
 

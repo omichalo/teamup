@@ -177,7 +177,7 @@ Légende priorité : P0 mise en capacité, P1 industrialisation, P2 optimisation
 Faits postérieurs à l’audit, sans réécrire l’état initial :
 
 - PR CI : https://github.com/omichalo/teamup/pull/635
-- Variables GitHub staging présentes ; `staging` exige 1 review.
+- Variables GitHub staging présentes ; `staging` exige une PR et la CI, sans approbation GitHub (seul mainteneur).
 - Environnement versionné et gardes Firebase/Stripe : PRs 636 et 637.
 - Premier run Cloud Agent réel : pas encore exécuté (consoles Grok).
 

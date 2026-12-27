@@ -1,6 +1,6 @@
 # RPI — Cloud Agent Readiness
 
-P0 en cours. Pas de mise en production. Les PRs ciblent `staging` et attendent CI + 1 review.
+P0 en cours. Pas de mise en production. Les PRs ciblent `staging` et attendent la CI. Le merge reste humain.
 
 | Doc | Contenu |
 |-----|---------|

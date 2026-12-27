@@ -5,7 +5,7 @@ Ces étapes ne peuvent pas être faites depuis le dépôt seul.
 ## Déjà fait pendant P0
 
 - GitHub Variables `NEXT_PUBLIC_FIREBASE_*_DEV`, `NEXT_PUBLIC_APP_URL_STAGING`, `APP_URL_STAGING` créées (valeurs non documentées ici).
-- Protection `staging` : `required_approving_review_count = 1`.
+- Protection `staging` : PR obligatoire, `required_approving_review_count = 0` (décision solo mainteneur, 2026-12-27).
 
 ## Encore à faire (humain)
 
@@ -25,7 +25,7 @@ Ces étapes ne peuvent pas être faites depuis le dépôt seul.
 
 1. Settings → Variables : `*_DEV` / `*_STAGING` — **fait**.
 2. Vérifier Environments : aucun aujourd’hui ; optionnel `production` plus tard.
-3. 1 review obligatoire sur `staging` — **fait**. `main` inchangé dans ce lot.
+3. `staging` : PR + CI obligatoires, 0 approbation GitHub — **fait**. `main` inchangé dans ce lot.
 4. Décider plus tard : rendre `Security Scan` requis.
 5. Ne pas coller de clé prod dans les variables de PR staging.
 

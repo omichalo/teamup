@@ -17,7 +17,7 @@
 ## Console déjà faite
 
 - Variables GitHub `*_DEV` / `*_STAGING` présentes (noms uniquement vérifiés).
-- Protection `staging` : 1 review obligatoire, check `Lint, Type-check and Build`.
+- Protection `staging` : PR obligatoire, 0 approbation GitHub (seul mainteneur), check `Lint, Type-check and Build`.
 
 ## Deviations from plan
 
