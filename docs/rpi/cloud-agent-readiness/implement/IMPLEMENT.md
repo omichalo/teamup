@@ -12,7 +12,8 @@
 | P0.6 skill / docs | merged staging | https://github.com/omichalo/teamup/pull/638 |
 | P0 follow-up Codex P2 | merged staging | https://github.com/omichalo/teamup/pull/639 |
 | P0.3 / P0.4 / P0.8 console + premier run cloud | done | environnement `teamup-staging`, smoke P0 cloud OK |
-| P1.1 emulators | in progress | branche `feature/cloud-agent-p1-emulators` |
+| P1.1 emulators | merged staging | https://github.com/omichalo/teamup/pull/640 |
+| P1.1 follow-up | in progress | accès statique `NEXT_PUBLIC_*` pour le bundle client |
 | P1.2–P1.8 | not started | seed, recette, Playwright, rules, CI, skills, sink |
 | P2 | not started | |
 
