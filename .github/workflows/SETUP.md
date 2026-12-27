@@ -13,7 +13,7 @@ Ce guide couvre la configuration des workflows GitHub Actions du projet TeamUp (
 
 **Actions** : lint, file-sizes, type-check, tests, build, détection TODO.
 
-**Variables** : pour les builds ciblant `staging`, définir des variables de dépôt `*_DEV` et `*_STAGING` (voir ci-dessous). Si absentes, repli sur les variables prod.
+**Variables** : pour les builds ciblant `staging`, les variables de dépôt `*_DEV` et `*_STAGING` sont **obligatoires**. Si elles manquent, la CI échoue (`scripts/assert-ci-staging-env.mjs`) — plus de repli silencieux vers la config production.
 
 ### 2. Deploy Firestore (`deploy-firestore.yml`)
 
@@ -82,7 +82,7 @@ Configuration : [docs/APP_HOSTING_STAGING_SETUP.md](../../docs/APP_HOSTING_STAGI
 
 - `NEXT_PUBLIC_FIREBASE_*`, `NEXT_PUBLIC_APP_URL`, `APP_URL` — projet `sqyping-teamup`
 
-### Staging / CI (à ajouter)
+### Staging / CI (obligatoires)
 
 Copier les valeurs du projet **sqyping-teamup-dev** (console Firebase ou `.env.local`) :
 

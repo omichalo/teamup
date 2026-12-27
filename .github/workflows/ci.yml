@@ -27,6 +27,8 @@ jobs:
       NEXT_PUBLIC_FIREBASE_APP_ID: ${{ ((github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'staging') || (github.event_name == 'push' && github.ref_name == 'staging')) && vars.NEXT_PUBLIC_FIREBASE_APP_ID_DEV || vars.NEXT_PUBLIC_FIREBASE_APP_ID }}
       NEXT_PUBLIC_APP_URL: ${{ ((github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'staging') || (github.event_name == 'push' && github.ref_name == 'staging')) && vars.NEXT_PUBLIC_APP_URL_STAGING || vars.NEXT_PUBLIC_APP_URL }}
       APP_URL: ${{ ((github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'staging') || (github.event_name == 'push' && github.ref_name == 'staging')) && vars.APP_URL_STAGING || vars.APP_URL }}
+      # Staging : les vars *_DEV / *_STAGING sont obligatoires. L'étape
+      # assert-ci-staging-env échoue si elles manquent ou si un repli prod a eu lieu.
 
     steps:
       - name: Checkout code
@@ -47,6 +49,13 @@ jobs:
 
       - name: Check file size policy (src/)
         run: npm run check:file-sizes
+
+      - name: Check page titles
+        run: npm run check:page-titles
+
+      - name: Assert staging Firebase config (no prod fallback)
+        if: ${{ (github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'staging') || (github.event_name == 'push' && github.ref_name == 'staging') }}
+        run: node scripts/assert-ci-staging-env.mjs
 
       - name: Run type-check
         run: npm run type-check
