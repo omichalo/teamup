@@ -8,7 +8,7 @@ Le schéma officiel reste [environment.schema.json](https://www.cursor.com/schem
 
 | Phase | Script | Rôle |
 |-------|--------|------|
-| Build `baseInstall` | `scripts/cloud-agent-base-install.sh` | Node ≥ 22.12, Java 17, `jq`, `lsof`, Firebase CLI |
+| Build `baseInstall` | `scripts/cloud-agent-base-install.sh` | Node ≥ 22.12, Java ≥ 21, `jq`, `lsof`, Firebase CLI |
 | Build `install` | `scripts/cloud-agent-install.sh` | Réinstalle l’outillage si besoin, puis `npm ci` racine + `functions` |
 | Start | `scripts/cloud-agent-start.sh` | Contrôle outils ; exige un projet Firebase non prod |
 | Terminal | `npm run dev` | Serveur Next sur le port 3000 |

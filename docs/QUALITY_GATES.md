@@ -55,7 +55,7 @@ npm run smoke:web
 npm run emulators:smoke
 ```
 - Build les Firebase Functions
-- Démarre les emulators Firebase
+- Démarre les emulators Auth, Firestore, Storage et Functions
 - Vérifie que les emulators répondent
 - Arrête les emulators
 - **Utilisation**: Avant de déployer des Functions

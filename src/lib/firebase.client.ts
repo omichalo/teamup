@@ -1,5 +1,6 @@
 import { initializeApp, getApps } from "firebase/app";
 import { getAuth } from "firebase/auth";
+import { connectFirebaseAuthEmulator } from "@/lib/firebase-emulators";
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY!,
@@ -10,4 +11,5 @@ const firebaseConfig = {
 
 export const clientApp = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
 export const clientAuth = getAuth(clientApp);
+connectFirebaseAuthEmulator(clientAuth);
 

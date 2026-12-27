@@ -18,6 +18,10 @@ need_tools() {
       return 0
     fi
   done
+  java_major="$(java -version 2>&1 | awk -F[\".] '/version/ {print $2; exit}')"
+  if [[ -z "$java_major" || "$java_major" -lt 21 ]]; then
+    return 0
+  fi
   return 1
 }
 

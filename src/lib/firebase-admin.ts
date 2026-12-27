@@ -5,6 +5,7 @@ import { getStorage } from "firebase-admin/storage";
 import * as fs from "fs";
 import * as path from "path";
 import { resolveEffectiveFirebaseAdminProjectId } from "@/lib/firebase-admin-project";
+import { applyFirebaseAdminEmulatorEnv } from "@/lib/firebase-emulator-config";
 
 function resolveFirebaseAdminStorageBucket(projectId: string): string {
   if (process.env.FIREBASE_WEBAPP_CONFIG) {
@@ -41,6 +42,7 @@ const app = (() => {
   }
 
   const projectId = resolveEffectiveFirebaseAdminProjectId();
+  applyFirebaseAdminEmulatorEnv(projectId);
 
   // Vérifier si un fichier de service account est spécifié via GOOGLE_APPLICATION_CREDENTIALS
   const rawServiceAccountPath = process.env.GOOGLE_APPLICATION_CREDENTIALS;
