@@ -8,8 +8,14 @@ echo "🔨 Building Firebase functions..."
 cd functions && npm run build && cd ..
 
 echo "🚀 Starting Firebase emulators..."
-firebase emulators:start --only functions,firestore &
+firebase emulators:start --only auth,firestore,storage,functions &
 EMULATORS_PID=$!
+sleep 2
+if ! kill -0 "$EMULATORS_PID" 2>/dev/null; then
+  echo "❌ Emulators exited immediately (Java >= 21 requis par firebase-tools)"
+  wait "$EMULATORS_PID" 2>/dev/null || true
+  exit 1
+fi
 
 # Attendre que les emulators démarrent (max 30 secondes)
 echo "⏳ Waiting for emulators to start..."

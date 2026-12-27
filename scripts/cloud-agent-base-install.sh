@@ -21,7 +21,7 @@ sudo apt-get install -y --no-install-recommends \
   git \
   jq \
   lsof \
-  openjdk-17-jre-headless \
+  openjdk-21-jre-headless \
   unzip
 
 if need_node_22_12; then
@@ -39,6 +39,12 @@ node -e '
 
 if ! command -v firebase >/dev/null 2>&1; then
   sudo npm install -g firebase-tools
+fi
+
+java_major="$(java -version 2>&1 | awk -F[\".] '/version/ {print $2; exit}')"
+if [[ -z "$java_major" || "$java_major" -lt 21 ]]; then
+  echo "cloud-agent-base-install: Java >= 21 requis pour les émulateurs Firebase, trouvé ${java_major:-absent}" >&2
+  exit 1
 fi
 
 echo "cloud-agent-base-install: node $(node -v) npm $(npm -v) java $(java -version 2>&1 | head -n1)"

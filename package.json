@@ -39,6 +39,7 @@
     "release:inventory": "node scripts/release-inventory.mjs",
     "release:dependabot": "node scripts/release-dependabot.mjs",
     "smoke:web": "bash scripts/smoke-web.sh",
+    "emulators": "firebase emulators:start --only auth,firestore,storage,functions",
     "emulators:smoke": "bash scripts/emulators-smoke.sh",
     "prepare": "husky"
   },
