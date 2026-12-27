@@ -1,3 +1,6 @@
+import * as fs from "fs";
+import * as path from "path";
+
 const PRODUCTION_FIREBASE_PROJECT_ID = "sqyping-teamup";
 
 function readFirebaseWebAppProjectId(): string | undefined {
@@ -9,6 +12,33 @@ function readFirebaseWebAppProjectId(): string | undefined {
       projectId?: string;
     };
     const projectId = parsed.projectId?.trim();
+    return projectId || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function readServiceAccountProjectId(): string | undefined {
+  const rawServiceAccountPath = process.env.GOOGLE_APPLICATION_CREDENTIALS;
+  const serviceAccountPath = rawServiceAccountPath
+    ?.trim()
+    .replace(/^["']|["']$/g, "");
+  if (!serviceAccountPath) {
+    return undefined;
+  }
+
+  const resolvedPath = path.isAbsolute(serviceAccountPath)
+    ? serviceAccountPath
+    : path.resolve(process.cwd(), serviceAccountPath);
+  if (!fs.existsSync(resolvedPath)) {
+    return undefined;
+  }
+
+  try {
+    const parsed = JSON.parse(fs.readFileSync(resolvedPath, "utf8")) as {
+      project_id?: string;
+    };
+    const projectId = parsed.project_id?.trim();
     return projectId || undefined;
   } catch {
     return undefined;
@@ -41,8 +71,26 @@ export function resolveFirebaseAdminProjectId(): string {
   );
 }
 
+/**
+ * Projet réellement utilisé par Firebase Admin.
+ * Refuse un service account dont le project_id diverge de l'environnement.
+ */
+export function resolveEffectiveFirebaseAdminProjectId(): string {
+  const envProjectId = resolveFirebaseAdminProjectId();
+  const serviceAccountProjectId = readServiceAccountProjectId();
+  if (
+    serviceAccountProjectId &&
+    serviceAccountProjectId !== envProjectId
+  ) {
+    throw new Error(
+      `Firebase project mismatch: environment=${envProjectId}, serviceAccount=${serviceAccountProjectId}`
+    );
+  }
+  return serviceAccountProjectId || envProjectId;
+}
+
 export function isProductionFirebaseProject(
-  projectId = resolveFirebaseAdminProjectId()
+  projectId = resolveEffectiveFirebaseAdminProjectId()
 ): boolean {
   return projectId === PRODUCTION_FIREBASE_PROJECT_ID;
 }

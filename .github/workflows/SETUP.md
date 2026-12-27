@@ -13,7 +13,7 @@ Ce guide couvre la configuration des workflows GitHub Actions du projet TeamUp (
 
 **Actions** : lint, file-sizes, type-check, tests, build, détection TODO.
 
-**Variables** : pour les builds ciblant `staging`, les variables de dépôt `*_DEV` et `*_STAGING` sont **obligatoires**. Si elles manquent, la CI échoue (`scripts/assert-ci-staging-env.mjs`) — plus de repli silencieux vers la config production.
+**Variables** : pour les builds ciblant `staging`, les variables de dépôt `*_DEV` et `*_STAGING` sont **obligatoires**. La CI n’utilise pas les variables prod en repli. Si une variable staging manque, `scripts/assert-ci-staging-env.mjs` fait échouer le job.
 
 ### 2. Deploy Firestore (`deploy-firestore.yml`)
 

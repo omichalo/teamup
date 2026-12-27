@@ -1,3 +1,6 @@
+import * as fs from "fs";
+import * as os from "os";
+import * as path from "path";
 import { requireStripeSecretKey } from "@/lib/stripe/secret-key";
 
 const ENV_KEYS = [
@@ -7,11 +10,13 @@ const ENV_KEYS = [
   "GOOGLE_CLOUD_PROJECT",
   "FB_PROJECT_ID",
   "NEXT_PUBLIC_FIREBASE_PROJECT_ID",
+  "GOOGLE_APPLICATION_CREDENTIALS",
 ] as const;
 
 describe("requireStripeSecretKey", () => {
   const original: Partial<Record<(typeof ENV_KEYS)[number], string | undefined>> =
     {};
+  let serviceAccountPath: string | undefined;
 
   beforeEach(() => {
     for (const key of ENV_KEYS) {
@@ -24,7 +29,23 @@ describe("requireStripeSecretKey", () => {
     for (const key of ENV_KEYS) {
       restore(key, original[key]);
     }
+    if (serviceAccountPath && fs.existsSync(serviceAccountPath)) {
+      fs.unlinkSync(serviceAccountPath);
+      serviceAccountPath = undefined;
+    }
   });
+
+  function writeServiceAccount(projectId: string): string {
+    serviceAccountPath = path.join(
+      os.tmpdir(),
+      `teamup-stripe-sa-${projectId}-${Date.now()}.json`
+    );
+    fs.writeFileSync(
+      serviceAccountPath,
+      JSON.stringify({ project_id: projectId })
+    );
+    return serviceAccountPath;
+  }
 
   it("returns a test secret outside production", () => {
     process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID = "sqyping-teamup-dev";
@@ -48,6 +69,24 @@ describe("requireStripeSecretKey", () => {
     process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID = "sqyping-teamup";
     process.env.STRIPE_SECRET_KEY = "sk_live_ok";
     expect(requireStripeSecretKey()).toBe("sk_live_ok");
+  });
+
+  it("rejects a live secret when env is production but the service account is development", () => {
+    process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID = "sqyping-teamup";
+    process.env.GOOGLE_APPLICATION_CREDENTIALS = writeServiceAccount(
+      "sqyping-teamup-dev"
+    );
+    process.env.STRIPE_SECRET_KEY = "sk_live_forbidden";
+    expect(() => requireStripeSecretKey()).toThrow(/Firebase project mismatch/);
+  });
+
+  it("rejects a live secret when env is development but the service account is production", () => {
+    process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID = "sqyping-teamup-dev";
+    process.env.GOOGLE_APPLICATION_CREDENTIALS = writeServiceAccount(
+      "sqyping-teamup"
+    );
+    process.env.STRIPE_SECRET_KEY = "sk_live_forbidden";
+    expect(() => requireStripeSecretKey()).toThrow(/Firebase project mismatch/);
   });
 
   it("throws when the secret is missing", () => {

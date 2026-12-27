@@ -1,5 +1,9 @@
+import * as fs from "fs";
+import * as os from "os";
+import * as path from "path";
 import {
   isProductionFirebaseProject,
+  resolveEffectiveFirebaseAdminProjectId,
   resolveFirebaseAdminProjectId,
 } from "@/lib/firebase-admin-project";
 
@@ -9,11 +13,13 @@ const ENV_KEYS = [
   "GOOGLE_CLOUD_PROJECT",
   "FB_PROJECT_ID",
   "NEXT_PUBLIC_FIREBASE_PROJECT_ID",
+  "GOOGLE_APPLICATION_CREDENTIALS",
 ] as const;
 
 describe("resolveFirebaseAdminProjectId", () => {
   const original: Partial<Record<(typeof ENV_KEYS)[number], string | undefined>> =
     {};
+  let serviceAccountPath: string | undefined;
 
   beforeEach(() => {
     for (const key of ENV_KEYS) {
@@ -31,7 +37,23 @@ describe("resolveFirebaseAdminProjectId", () => {
         process.env[key] = value;
       }
     }
+    if (serviceAccountPath && fs.existsSync(serviceAccountPath)) {
+      fs.unlinkSync(serviceAccountPath);
+      serviceAccountPath = undefined;
+    }
   });
+
+  function writeServiceAccount(projectId: string): string {
+    serviceAccountPath = path.join(
+      os.tmpdir(),
+      `teamup-sa-${projectId}-${Date.now()}.json`
+    );
+    fs.writeFileSync(
+      serviceAccountPath,
+      JSON.stringify({ project_id: projectId })
+    );
+    return serviceAccountPath;
+  }
 
   it("reads projectId from FIREBASE_WEBAPP_CONFIG first", () => {
     process.env.FIREBASE_WEBAPP_CONFIG = JSON.stringify({
@@ -57,5 +79,26 @@ describe("resolveFirebaseAdminProjectId", () => {
     expect(isProductionFirebaseProject()).toBe(true);
     process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID = "sqyping-teamup-dev";
     expect(isProductionFirebaseProject()).toBe(false);
+  });
+
+  it("uses the service account project when it matches the environment", () => {
+    process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID = "sqyping-teamup-dev";
+    process.env.GOOGLE_APPLICATION_CREDENTIALS = writeServiceAccount(
+      "sqyping-teamup-dev"
+    );
+    expect(resolveEffectiveFirebaseAdminProjectId()).toBe("sqyping-teamup-dev");
+  });
+
+  it("rejects a service account whose project differs from the environment", () => {
+    process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID = "sqyping-teamup";
+    process.env.GOOGLE_APPLICATION_CREDENTIALS = writeServiceAccount(
+      "sqyping-teamup-dev"
+    );
+    expect(() => resolveEffectiveFirebaseAdminProjectId()).toThrow(
+      /Firebase project mismatch/
+    );
+    expect(() => isProductionFirebaseProject()).toThrow(
+      /Firebase project mismatch/
+    );
   });
 });
