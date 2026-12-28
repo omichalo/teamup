@@ -107,6 +107,17 @@ describe("applyStripeCheckoutPaid", () => {
     expect(result.markRegistrationPaid).toBe(false);
   });
 
+  it("refuse un trop-perçu Stripe supérieur au reste dû", () => {
+    const result = applyStripeCheckoutPaid({
+      payment: basePayment(),
+      sessionId: "cs_test_over",
+      amountTotal: 30_001,
+    });
+    expect(result.ignored).toBe("amount exceeds remaining");
+    expect(result.payment?.receivedPayments).toHaveLength(0);
+    expect(result.markRegistrationPaid).toBe(false);
+  });
+
   it("ne marque pas paid sans ledger paiement", () => {
     const result = applyStripeCheckoutPaid({
       payment: null,

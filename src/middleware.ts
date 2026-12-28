@@ -1,12 +1,30 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { adminAuth } from "@/lib/firebase-admin";
-import { USER_ROLES, resolveRole, hasAnyRole, hasPlayerLikeAccess } from "@/lib/auth/roles";
+import {
+  USER_ROLES,
+  resolveRole,
+  hasAnyRole,
+  hasPlayerLikeAccess,
+  type UserRole,
+} from "@/lib/auth/roles";
 import { validateInternalRedirect } from "@/lib/auth/redirect-utils";
 import { applyNoStoreHeaders } from "@/lib/http/cache-headers";
 import { canAccessEquipmentBackoffice } from "@/lib/equipment/access";
 import { isPublicEquipmentShopPath } from "@/lib/equipment/public-shop-path";
 import { isStripeCheckoutReturn } from "@/lib/stripe/checkout-return";
+import {
+  CLUB_REGISTRATION_MANAGER_ROLES,
+  CLUB_REGISTRATION_SPREADSHEET_ROLES,
+} from "@/lib/club-registration/registration-access";
+import { LICENSE_VALIDATION_ROLES } from "@/lib/license-validation/access";
+import {
+  ATTENDANCE_LEAD_MANAGER_ROLES,
+  ATTENDANCE_OPERATOR_ROLES,
+} from "@/lib/attendance/access";
+import { EXPENSE_MANAGER_ROLES } from "@/lib/expenses/access";
+import { CAMP_VIEWER_ROLES } from "@/lib/camps/access";
+import { UNREGISTERED_PLAY_FOLLOW_UP_ROLES } from "@/lib/championship/access";
 
 const PROTECTED_PREFIXES = [
   "/dashboard",
@@ -47,7 +65,10 @@ function redirect(req: NextRequest, pathname: string, login = false) {
   url.pathname = pathname;
   url.search = "";
   if (login) {
-    url.searchParams.set("next", validateInternalRedirect(req.nextUrl.pathname + req.nextUrl.search));
+    url.searchParams.set(
+      "next",
+      validateInternalRedirect(req.nextUrl.pathname + req.nextUrl.search),
+    );
   }
   return applyNoStoreHeaders(NextResponse.redirect(url));
 }
@@ -66,7 +87,8 @@ export async function middleware(req: NextRequest) {
 
   // Protéger la racine et les autres préfixes protégés
   const isProtected =
-    pathname === "/" || PROTECTED_PREFIXES.some((p) => matchesRoute(pathname, p));
+    pathname === "/" ||
+    PROTECTED_PREFIXES.some((p) => matchesRoute(pathname, p));
 
   if (!isProtected) {
     return NextResponse.next();
@@ -76,7 +98,9 @@ export async function middleware(req: NextRequest) {
   if (!cookie) {
     // Retour Stripe : SameSite=Strict n’envoie pas le cookie sur ce GET.
     // La page reste derrière AuthGuard ; les fetch same-site suivants ont le cookie.
-    if (isStripeCheckoutReturn(pathname, req.nextUrl.searchParams.get("payment"))) {
+    if (
+      isStripeCheckoutReturn(pathname, req.nextUrl.searchParams.get("payment"))
+    ) {
       return applyNoStoreHeaders(NextResponse.next());
     }
     return redirect(req, "/login", true);
@@ -89,7 +113,10 @@ export async function middleware(req: NextRequest) {
     const role = resolveRole(decoded.role as string | undefined);
 
     // Vérification de rôle pour la route /admin (admin uniquement)
-    if (matchesRoute(pathname, "/admin") || matchesRoute(pathname, "/swagger")) {
+    if (
+      matchesRoute(pathname, "/admin") ||
+      matchesRoute(pathname, "/swagger")
+    ) {
       if (!hasAnyRole(role, [USER_ROLES.ADMIN])) {
         // Rediriger vers la page d'accueil si l'utilisateur n'est pas admin
         return redirect(req, "/");
@@ -97,7 +124,13 @@ export async function middleware(req: NextRequest) {
     }
 
     // Vérification de rôle pour les pages admin/coach (compositions, disponibilites, joueurs, equipes)
-    const adminCoachPages = ["/compositions", "/disponibilites", "/joueurs", "/joueurs-firestore", "/equipes"];
+    const adminCoachPages = [
+      "/compositions",
+      "/disponibilites",
+      "/joueurs",
+      "/joueurs-firestore",
+      "/equipes",
+    ];
     if (adminCoachPages.some((page) => matchesRoute(pathname, page))) {
       if (!hasAnyRole(role, [USER_ROLES.ADMIN, USER_ROLES.COACH])) {
         // Rediriger vers la page joueur si l'utilisateur est un joueur, sinon vers la page d'accueil
@@ -105,8 +138,62 @@ export async function middleware(req: NextRequest) {
       }
     }
 
-    if (matchesRoute(pathname, "/club/materiel/gestion") && !canAccessEquipmentBackoffice(role)) {
+    if (
+      matchesRoute(pathname, "/club/materiel/gestion") &&
+      !canAccessEquipmentBackoffice(role)
+    ) {
       return redirect(req, "/");
+    }
+
+    const clubRoleGates: Array<{ prefix: string; roles: readonly UserRole[] }> =
+      [
+        {
+          prefix: "/club/demandes-adhesion",
+          roles: CLUB_REGISTRATION_MANAGER_ROLES,
+        },
+        {
+          prefix: "/club/parametrage-inscription",
+          roles: CLUB_REGISTRATION_MANAGER_ROLES,
+        },
+        {
+          prefix: "/club/export-comptable",
+          roles: CLUB_REGISTRATION_MANAGER_ROLES,
+        },
+        {
+          prefix: "/club/adhesions-tableau",
+          roles: CLUB_REGISTRATION_SPREADSHEET_ROLES,
+        },
+        {
+          prefix: "/club/statistiques-adherents",
+          roles: CLUB_REGISTRATION_SPREADSHEET_ROLES,
+        },
+        {
+          prefix: "/club/validations-licence",
+          roles: LICENSE_VALIDATION_ROLES,
+        },
+        {
+          prefix: "/club/presences/essais",
+          roles: ATTENDANCE_LEAD_MANAGER_ROLES,
+        },
+        { prefix: "/club/presences", roles: ATTENDANCE_OPERATOR_ROLES },
+        { prefix: "/club/creneaux", roles: ATTENDANCE_OPERATOR_ROLES },
+        {
+          prefix: "/club/notes-de-frais/gestion",
+          roles: EXPENSE_MANAGER_ROLES,
+        },
+        { prefix: "/club/stages", roles: CAMP_VIEWER_ROLES },
+        {
+          prefix: "/club/matchs-hors-inscription",
+          roles: UNREGISTERED_PLAY_FOLLOW_UP_ROLES,
+        },
+      ];
+    for (const gate of clubRoleGates) {
+      if (
+        matchesRoute(pathname, gate.prefix) &&
+        !hasAnyRole(role, gate.roles)
+      ) {
+        return redirect(req, hasPlayerLikeAccess(role) ? "/joueur" : "/");
+      }
     }
 
     return applyNoStoreHeaders(NextResponse.next());
@@ -129,4 +216,3 @@ export const config = {
     "/((?!api|_next/static|_next/image|favicon.ico|icon.png|icon.svg|apple-icon.png|apple-icon.svg|club-registration/).*)",
   ],
 };
-

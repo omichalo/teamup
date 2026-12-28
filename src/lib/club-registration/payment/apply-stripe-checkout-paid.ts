@@ -1,4 +1,5 @@
 import { addManualReceivedPayment } from "@/lib/club-registration/payment/payment-mutations";
+import { wouldCreateOverpayment } from "@/lib/club-registration/payment/overpayment";
 import { shouldMarkRegistrationPaid } from "@/lib/club-registration/payment/registration-supplement";
 import type { RegistrationPayment } from "@/lib/club-registration/payment/types";
 
@@ -10,14 +11,14 @@ export function stripeCheckoutReceiptNote(sessionId: string): string {
 
 export function hasStripeCheckoutReceipt(
   payment: RegistrationPayment,
-  sessionId: string | undefined
+  sessionId: string | undefined,
 ): boolean {
   if (!sessionId) {
     return false;
   }
   const needle = stripeCheckoutReceiptNote(sessionId);
   return payment.receivedPayments.some(
-    (line) => line.recordedBy === "stripe" && line.note === needle
+    (line) => line.recordedBy === "stripe" && line.note === needle,
   );
 }
 
@@ -40,9 +41,12 @@ export type ApplyStripeCheckoutPaidResult = {
  * N'écrase pas `paymentMethod`. N'invente pas de complément de solde.
  */
 export function applyStripeCheckoutPaid(
-  input: ApplyStripeCheckoutPaidInput
+  input: ApplyStripeCheckoutPaidInput,
 ): ApplyStripeCheckoutPaidResult {
-  if (input.payment && hasStripeCheckoutReceipt(input.payment, input.sessionId)) {
+  if (
+    input.payment &&
+    hasStripeCheckoutReceipt(input.payment, input.sessionId)
+  ) {
     return {
       duplicate: true,
       payment: input.payment,
@@ -54,11 +58,17 @@ export function applyStripeCheckoutPaid(
     input.existingStatus === "paid" &&
     (!input.payment || input.payment.remainingAmountCents === 0)
   ) {
-    return { duplicate: true, payment: input.payment, markRegistrationPaid: true };
+    return {
+      duplicate: true,
+      payment: input.payment,
+      markRegistrationPaid: true,
+    };
   }
 
   const amountCents =
-    typeof input.amountTotal === "number" && input.amountTotal > 0 ? input.amountTotal : 0;
+    typeof input.amountTotal === "number" && input.amountTotal > 0
+      ? input.amountTotal
+      : 0;
 
   if (amountCents <= 0) {
     return {
@@ -79,13 +89,24 @@ export function applyStripeCheckoutPaid(
     };
   }
 
+  if (wouldCreateOverpayment(input.payment.remainingAmountCents, amountCents)) {
+    return {
+      duplicate: false,
+      ignored: "amount exceeds remaining",
+      payment: input.payment,
+      markRegistrationPaid: false,
+    };
+  }
+
   const payment = addManualReceivedPayment(input.payment, {
     method: "card",
     label: "Paiement Stripe",
     amountCents,
     receivedAt: new Date().toISOString(),
     recordedBy: "stripe",
-    ...(input.sessionId ? { note: stripeCheckoutReceiptNote(input.sessionId) } : {}),
+    ...(input.sessionId
+      ? { note: stripeCheckoutReceiptNote(input.sessionId) }
+      : {}),
   });
 
   return {

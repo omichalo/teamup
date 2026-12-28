@@ -8,7 +8,6 @@
     "src/app/disponibilites/page.tsx": 1016,
     "src/app/equipes/page.tsx": 791,
     "src/app/joueurs/page.tsx": 1104,
-    "src/app/joueurs-firestore/page.tsx": 265,
     "src/app/page.tsx": 270,
     "src/components/Layout.tsx": 460,
     "src/components/auth/AuthForm.tsx": 578,

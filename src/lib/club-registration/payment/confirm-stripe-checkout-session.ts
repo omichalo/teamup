@@ -7,7 +7,10 @@ import {
   retrieveCheckoutSession,
   type RetrievedCheckoutSession,
 } from "@/lib/stripe/checkout-session";
-import { applyStripeCheckoutPaid, hasStripeCheckoutReceipt } from "./apply-stripe-checkout-paid";
+import {
+  applyStripeCheckoutPaid,
+  hasStripeCheckoutReceipt,
+} from "./apply-stripe-checkout-paid";
 import { normalizeRegistrationPayment } from "./normalize-payment";
 import { paymentWriteWithSettlement } from "./settlement-firestore";
 import { assignMissingActiveReceiptNumbersInTransaction } from "@/lib/club-registration/payment-documents/assign-receipt-numbers-in-transaction";
@@ -27,15 +30,23 @@ export async function confirmRegistrationCheckoutPaid(params: {
   };
   actorUid: string;
   eventId?: string;
-}): Promise<
-  | { ok: true; duplicate: boolean }
-  | { ok: false; ignored: string }
-> {
-  if (
-    params.session.payment_status &&
-    !isCheckoutSessionPaid(params.session)
-  ) {
+}): Promise<{ ok: true; duplicate: boolean } | { ok: false; ignored: string }> {
+  if (params.session.payment_status && !isCheckoutSessionPaid(params.session)) {
     return { ok: false, ignored: "checkout completed but payment not settled" };
+  }
+
+  if (!params.session.id) {
+    return { ok: false, ignored: "missing checkout session id" };
+  }
+
+  const expectedRaw = params.session.metadata?.expectedAmountCents;
+  if (
+    expectedRaw &&
+    /^\d+$/.test(expectedRaw) &&
+    typeof params.session.amount_total === "number" &&
+    params.session.amount_total !== Number(expectedRaw)
+  ) {
+    return { ok: false, ignored: "amount mismatch" };
   }
 
   const docRef = params.db.collection(COLLECTION).doc(params.registrationId);
@@ -46,7 +57,11 @@ export async function confirmRegistrationCheckoutPaid(params: {
       typeof existing.stripeCheckoutSessionId === "string"
         ? existing.stripeCheckoutSessionId
         : null;
-    if (storedSessionId && params.session.id && storedSessionId !== params.session.id) {
+    if (
+      storedSessionId &&
+      params.session.id &&
+      storedSessionId !== params.session.id
+    ) {
       return {
         duplicate: false,
         ignored: "stale checkout session",
@@ -100,7 +115,7 @@ export async function confirmRegistrationCheckoutPaid(params: {
         stripePaymentUrl: null,
         updatedAt: FieldValue.serverTimestamp(),
       },
-      { merge: true }
+      { merge: true },
     );
 
     return {
@@ -121,26 +136,30 @@ export async function confirmRegistrationCheckoutPaid(params: {
   try {
     await syncPaymentDocumentNumbersForRegistration(
       params.db,
-      params.registrationId
+      params.registrationId,
     );
   } catch (numberError) {
     console.error("[stripe] document numbers", numberError);
   }
 
-  logAuditAction(AUDIT_ACTIONS.CLUB_REGISTRATION_PAYMENT_CONFIRMED, params.actorUid, {
-    resource: "clubRegistration",
-    resourceId: params.registrationId,
-    details: {
-      eventId: params.eventId ?? null,
-      checkoutSessionId: params.session.id,
-      amountCents: applied.amountCents,
-      settled: applied.markRegistrationPaid,
-      checkoutKind: params.session.metadata?.checkoutKind ?? "full",
-      donationCents: params.session.metadata?.donationCents,
-      donationDiscountCents: params.session.metadata?.donationDiscountCents,
+  logAuditAction(
+    AUDIT_ACTIONS.CLUB_REGISTRATION_PAYMENT_CONFIRMED,
+    params.actorUid,
+    {
+      resource: "clubRegistration",
+      resourceId: params.registrationId,
+      details: {
+        eventId: params.eventId ?? null,
+        checkoutSessionId: params.session.id,
+        amountCents: applied.amountCents,
+        settled: applied.markRegistrationPaid,
+        checkoutKind: params.session.metadata?.checkoutKind ?? "full",
+        donationCents: params.session.metadata?.donationCents,
+        donationDiscountCents: params.session.metadata?.donationDiscountCents,
+      },
+      success: true,
     },
-    success: true,
-  });
+  );
 
   await syncRosterAfterRegistrationChange(params.db, params.registrationId);
 
@@ -215,7 +234,9 @@ export async function registrationHasRecordedCheckout(params: {
     .get();
   if (!snap.exists) return false;
   const payment = normalizeRegistrationPayment(snap.data() ?? {});
-  return Boolean(payment && hasStripeCheckoutReceipt(payment, params.sessionId));
+  return Boolean(
+    payment && hasStripeCheckoutReceipt(payment, params.sessionId),
+  );
 }
 
 /**
@@ -248,7 +269,7 @@ export async function reconcileRegistrationsStripePayments(params: {
 
 function sessionBelongsToRegistration(
   session: RetrievedCheckoutSession,
-  registrationId: string
+  registrationId: string,
 ): boolean {
   return (
     session.metadata.registrationId === registrationId ||

@@ -1,5 +1,9 @@
-import { FieldValue } from "firebase-admin/firestore";
 import { jsonNoStore } from "@/lib/http/cache-headers";
+import {
+  addDiscordMention,
+  moveDiscordMention,
+  removeDiscordMention,
+} from "@/lib/players/discord-mentions";
 import { getFirestoreAdmin, initializeFirebaseAdmin } from "@/lib/firebase-admin";
 import { PLAYERS_COLLECTION } from "@/lib/players/collections";
 import {
@@ -126,10 +130,7 @@ export async function handleLinkLicenseCommand(data: DiscordInteraction) {
       });
     }
 
-    await resolvedPlayer.ref.update({
-      discordMentions: [...existingDiscordMentions, userId],
-      updatedAt: FieldValue.serverTimestamp(),
-    });
+    await addDiscordMention(db, resolvedPlayer.ref, userId);
 
     const playerName = `${playerData?.prenom || ""} ${
       playerData?.nom || ""
@@ -221,20 +222,13 @@ export async function handleUpdateLicenseCommand(data: DiscordInteraction) {
       });
     }
 
-    const oldDiscordMentions = oldPlayerData?.discordMentions || [];
-    await existingPlayer.ref.update({
-      discordMentions: oldDiscordMentions.filter((id: string) => id !== userId),
-      updatedAt: FieldValue.serverTimestamp(),
-    });
-
     const newPlayerData = newPlayer.snap.data();
-    const newDiscordMentions = newPlayerData?.discordMentions || [];
-    if (!newDiscordMentions.includes(userId)) {
-      await newPlayer.ref.update({
-        discordMentions: [...newDiscordMentions, userId],
-        updatedAt: FieldValue.serverTimestamp(),
-      });
-    }
+    await moveDiscordMention({
+      db,
+      fromRef: existingPlayer.ref,
+      toRef: newPlayer.ref,
+      userId,
+    });
 
     const oldPlayerName = `${oldPlayerData?.prenom || ""} ${
       oldPlayerData?.nom || ""
@@ -300,12 +294,8 @@ export async function handleUnlinkLicenseCommand(data: DiscordInteraction) {
 
     const license = existingPlayer.snap.id;
     const playerData = existingPlayer.snap.data();
-    const discordMentions = playerData?.discordMentions || [];
 
-    await existingPlayer.ref.update({
-      discordMentions: discordMentions.filter((id: string) => id !== userId),
-      updatedAt: FieldValue.serverTimestamp(),
-    });
+    await removeDiscordMention(db, existingPlayer.ref, userId);
 
     const playerName = `${playerData?.prenom || ""} ${
       playerData?.nom || ""

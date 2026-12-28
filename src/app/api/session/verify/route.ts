@@ -1,16 +1,13 @@
 import { jsonNoStore } from "@/lib/http/cache-headers";
 import { cookies } from "next/headers";
 import { adminAuth, getFirestoreAdmin } from "@/lib/firebase-admin";
-import { USER_ROLES } from "@/lib/auth/roles";
+import { resolveRole, USER_ROLES } from "@/lib/auth/roles";
 
 export const runtime = "nodejs";
 
 // Cache simple en mémoire pour éviter les appels Firestore répétés
 // Cache valide pendant 5 secondes
-const cache = new Map<
-  string,
-  { data: unknown; timestamp: number }
->();
+const cache = new Map<string, { data: unknown; timestamp: number }>();
 const CACHE_TTL = 5000; // 5 secondes
 
 function getCachedUser(uid: string): unknown | null {
@@ -61,9 +58,13 @@ export async function GET() {
     } catch (firestoreError: unknown) {
       // Gérer spécifiquement l'erreur de quota
       const error = firestoreError as { code?: number; message?: string };
-      if (error.code === 8 || error.message?.includes("RESOURCE_EXHAUSTED") || error.message?.includes("Quota exceeded")) {
+      if (
+        error.code === 8 ||
+        error.message?.includes("RESOURCE_EXHAUSTED") ||
+        error.message?.includes("Quota exceeded")
+      ) {
         console.warn(
-          `[session/verify] Firestore quota exceeded for user ${decoded.uid}, using token data as fallback`
+          `[session/verify] Firestore quota exceeded for user ${decoded.uid}, using token data as fallback`,
         );
         // Continuer avec les données du token
       } else {
@@ -75,9 +76,17 @@ export async function GET() {
     // Construire la réponse utilisateur
     let coachRequestUpdatedAt: string | null = null;
     if (userData?.coachRequestUpdatedAt) {
-      if (userData.coachRequestUpdatedAt && typeof userData.coachRequestUpdatedAt === "object" && "toDate" in userData.coachRequestUpdatedAt) {
+      if (
+        userData.coachRequestUpdatedAt &&
+        typeof userData.coachRequestUpdatedAt === "object" &&
+        "toDate" in userData.coachRequestUpdatedAt
+      ) {
         // Timestamp Firestore
-        coachRequestUpdatedAt = (userData.coachRequestUpdatedAt as { toDate: () => Date }).toDate().toISOString();
+        coachRequestUpdatedAt = (
+          userData.coachRequestUpdatedAt as { toDate: () => Date }
+        )
+          .toDate()
+          .toISOString();
       } else if (userData.coachRequestUpdatedAt instanceof Date) {
         // Déjà une Date
         coachRequestUpdatedAt = userData.coachRequestUpdatedAt.toISOString();
@@ -92,18 +101,22 @@ export async function GET() {
       uid: decoded.uid,
       email: decoded.email || (userData?.email as string | undefined),
       displayName:
-        (typeof userData?.displayName === "string" && userData.displayName.trim()) ||
+        (typeof userData?.displayName === "string" &&
+          userData.displayName.trim()) ||
         (typeof decoded.name === "string" && decoded.name.trim()) ||
         (typeof decoded.email === "string" && decoded.email.includes("@")
           ? decoded.email.split("@")[0]
           : "") ||
         "",
-      role: (userData?.role as string | undefined) || decoded.role || USER_ROLES.PLAYER,
+      role: resolveRole(
+        (decoded.role as string | undefined) || USER_ROLES.PLAYER,
+      ),
       coachRequestStatus:
         (userData?.coachRequestStatus as string | undefined) ||
         decoded.coachRequestStatus ||
         "none",
-      coachRequestMessage: (userData?.coachRequestMessage as string | undefined) || null,
+      coachRequestMessage:
+        (userData?.coachRequestMessage as string | undefined) || null,
       coachRequestUpdatedAt,
     };
 

@@ -33,5 +33,9 @@ export async function verifyBearerIdToken(authorization: string | undefined) {
   if (!authorization || !authorization.startsWith("Bearer ")) {
     return null;
   }
-  return adminAuth().verifyIdToken(authorization.split(" ")[1], true);
+  const decoded = await adminAuth().verifyIdToken(authorization.split(" ")[1], true);
+  if (!decoded.email_verified) {
+    return null;
+  }
+  return decoded;
 }
