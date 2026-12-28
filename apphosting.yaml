@@ -11,7 +11,7 @@ runConfig:
 
 # Environment variables and secrets.
 env:
-  # Equipment catalogue release gate; Firestore featureFlags/equipmentShop may override.
+  # Equipment catalogue release gate; production is capped at preparation in server code.
   - variable: EQUIPMENT_SHOP_DEFAULT_MODE
     value: "preparation"
     availability:
