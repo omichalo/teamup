@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
-  Alert,
   Badge,
   Box,
   Button,
@@ -24,6 +23,7 @@ import { canAccessEquipmentBackoffice } from "@/lib/equipment/access";
 import { EquipmentCartDrawer } from "./EquipmentCartDrawer";
 import { EquipmentLinkedPicker } from "./EquipmentLinkedPicker";
 import { EquipmentMemberPicker } from "./EquipmentMemberPicker";
+import { EquipmentReleaseNotice } from "./EquipmentReleaseNotice";
 import { useEquipmentReleaseMode } from "./EquipmentReleaseModeProvider";
 import { useEquipmentCart } from "./use-equipment-cart";
 import { useEquipmentActing } from "./use-equipment-acting";
@@ -254,7 +254,7 @@ export function EquipmentShopChrome({
           </FilterCard>
         </Box>
       ) : null}
-      {!salesOpen ? <Alert severity="info" sx={{ mb: 2 }}>Aperçu de la boutique — commandes et paiements désactivés.</Alert> : null}
+      <EquipmentReleaseNotice />
       {children}
       {salesOpen ? <EquipmentCartDrawer
         open={cartOpen}
