@@ -33,6 +33,9 @@ export async function POST(req: Request) {
 
   try {
     const decoded = await adminAuth.verifySessionCookie(sessionCookie, true);
+    if (!decoded.email_verified) {
+      return jsonNoStore({ success: false, error: "Email non vérifié" }, { status: 403 });
+    }
     const requesterRole = resolveRole(decoded.role as string | undefined);
 
     if (!hasAnyRole(requesterRole, [USER_ROLES.ADMIN])) {

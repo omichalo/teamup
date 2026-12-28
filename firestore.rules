@@ -45,7 +45,7 @@ service cloud.firestore {
       // Mise à jour : uniquement son propre profil, empêche la modification des champs sensibles
       allow update: if isAuthenticated() && request.auth.uid == userId
                     && !request.resource.data.diff(resource.data).affectedKeys()
-                        .hasAny(['role', 'playerId', 'coachRequestHandledBy', 'coachRequestHandledAt', 'appMaintainer'])
+                        .hasAny(['role', 'playerId', 'coachRequestHandledBy', 'coachRequestHandledAt', 'appMaintainer', 'email'])
                     && (
                       // Soit le statut de demande coach ne change pas
                       !request.resource.data.diff(resource.data).affectedKeys().hasAny(['coachRequestStatus'])
@@ -96,16 +96,15 @@ service cloud.firestore {
     // ============================================
     // Collection: teams
     // ============================================
-    // Lecture pour tous les utilisateurs authentifiés
+    // Lecture coach/admin : le calendrier et les canaux Discord passent par l'API.
     // Écriture uniquement pour les admins/coaches
     match /teams/{teamId} {
-      allow read: if isAuthenticated();
+      allow read: if isCoach();
       allow write: if isCoach();
       
       // Sous-collection: teams/{teamId}/matches
-      // Même règles que la collection parente
       match /matches/{matchId} {
-        allow read: if isAuthenticated();
+        allow read: if isCoach();
         allow write: if isCoach();
       }
     }
@@ -113,10 +112,8 @@ service cloud.firestore {
     // ============================================
     // Collection: matches (collection principale, peut être obsolète)
     // ============================================
-    // Lecture pour tous les utilisateurs authentifiés
-    // Écriture uniquement pour les admins/coaches
     match /matches/{matchId} {
-      allow read: if isAuthenticated();
+      allow read: if isCoach();
       allow write: if isCoach();
     }
     
@@ -163,26 +160,25 @@ service cloud.firestore {
     // ============================================
     // Collection: clubSettings (ou club_settings)
     // ============================================
-    // Lecture pour tous les utilisateurs authentifiés
-    // Écriture uniquement pour les admins
+    // Lecture coach/admin. Écriture uniquement pour les admins.
     match /clubSettings/{settingsId} {
-      allow read: if isAuthenticated();
+      allow read: if isCoach();
       allow write: if isAdmin();
     }
     
     // Alias pour club_settings (si utilisé)
     match /club_settings/{settingsId} {
-      allow read: if isAuthenticated();
+      allow read: if isCoach();
       allow write: if isAdmin();
     }
     
     // ============================================
     // Collection: locations
     // ============================================
-    // Lecture pour tous les utilisateurs authentifiés
+    // Lecture coach/admin (l'API /api/locations applique le même filtre).
     // Écriture uniquement pour les admins
     match /locations/{locationId} {
-      allow read: if isAuthenticated();
+      allow read: if isCoach();
       allow write: if isAdmin();
     }
     

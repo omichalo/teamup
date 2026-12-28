@@ -14,29 +14,51 @@ function request(path: string, session?: string) {
   });
 }
 function session(role: string, verified = true) {
-  verify.mockResolvedValue({ role, email_verified: verified } as Awaited<ReturnType<typeof verify>>);
+  verify.mockResolvedValue({ role, email_verified: verified } as Awaited<
+    ReturnType<typeof verify>
+  >);
 }
 
 describe("page middleware — session et rôles", () => {
   beforeEach(() => verify.mockReset());
 
-  test.each(["/", "/dashboard", "/admin", "/swagger", "/compositions", "/disponibilites",
-    "/equipes", "/joueurs", "/joueurs-firestore", "/joueur", "/settings",
-    "/club/materiel/gestion", "/club/materiel/commandes", "/club/materiel/commande/123"])(
-    "%s redirige côté serveur avant le rendu sans session", async (path) => {
-      const result = await middleware(request(path));
-      expect(result.status).toBe(307);
-      const location = new URL(result.headers.get("location")!);
-      expect(location.pathname).toBe("/login");
-      expect(location.searchParams.get("next")).toBe(path);
-      expect(result.headers.get("cache-control")).toContain("no-store");
-      expect(verify).not.toHaveBeenCalled();
-    },
-  );
+  test.each([
+    "/",
+    "/dashboard",
+    "/admin",
+    "/swagger",
+    "/compositions",
+    "/disponibilites",
+    "/equipes",
+    "/joueurs",
+    "/joueurs-firestore",
+    "/joueur",
+    "/settings",
+    "/club/materiel/gestion",
+    "/club/materiel/commandes",
+    "/club/materiel/commande/123",
+  ])("%s redirige côté serveur avant le rendu sans session", async (path) => {
+    const result = await middleware(request(path));
+    expect(result.status).toBe(307);
+    const location = new URL(result.headers.get("location")!);
+    expect(location.pathname).toBe("/login");
+    expect(location.searchParams.get("next")).toBe(path);
+    expect(result.headers.get("cache-control")).toContain("no-store");
+    expect(verify).not.toHaveBeenCalled();
+  });
 
-  test.each(["/login", "/signup", "/reset-password", "/club", "/club/inscription",
-    "/club/materiel", "/club/materiel/panier", "/club/materiel/produit-test"])(
-    "%s reste public (la boutique garde sa propre barrière de mode)", async (path) => {
+  test.each([
+    "/login",
+    "/signup",
+    "/reset-password",
+    "/club",
+    "/club/inscription",
+    "/club/materiel",
+    "/club/materiel/panier",
+    "/club/materiel/produit-test",
+  ])(
+    "%s reste public (la boutique garde sa propre barrière de mode)",
+    async (path) => {
       const result = await middleware(request(path));
       expect(result.headers.get("x-middleware-next")).toBe("1");
       expect(verify).not.toHaveBeenCalled();
@@ -80,11 +102,22 @@ describe("page middleware — session et rôles", () => {
   });
 
   test.each([
-    ["admin", "/admin", null], ["coach", "/admin", "/"],
-    ["player", "/compositions", "/joueur"], ["coach", "/joueurs-firestore", null],
-    ["player", "/joueur", null], ["secretary", "/club/materiel/gestion", null],
-    ["treasurer", "/club/materiel/gestion", null], ["coach", "/club/materiel/gestion", null],
-    ["player", "/club/materiel/gestion", "/"], ["unknown", "/admin", "/"],
+    ["admin", "/admin", null],
+    ["coach", "/admin", "/"],
+    ["player", "/compositions", "/joueur"],
+    ["coach", "/joueurs-firestore", null],
+    ["player", "/joueur", null],
+    ["secretary", "/club/materiel/gestion", null],
+    ["treasurer", "/club/materiel/gestion", null],
+    ["coach", "/club/materiel/gestion", null],
+    ["player", "/club/materiel/gestion", "/"],
+    ["unknown", "/admin", "/"],
+    ["player", "/club/demandes-adhesion", "/joueur"],
+    ["secretary", "/club/demandes-adhesion", null],
+    ["player", "/club/presences", "/joueur"],
+    ["coach", "/club/presences", null],
+    ["player", "/club/notes-de-frais/gestion", "/joueur"],
+    ["treasurer", "/club/notes-de-frais/gestion", null],
   ])("%s sur %s", async (role, path, denied) => {
     session(role);
     const result = await middleware(request(path, "fixture"));

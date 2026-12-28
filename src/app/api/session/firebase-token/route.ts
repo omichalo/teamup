@@ -13,10 +13,7 @@ export const runtime = "nodejs";
 export async function POST(req: NextRequest) {
   // Valider l'origine de la requête pour prévenir les attaques CSRF
   if (!validateOrigin(req)) {
-    return jsonNoStore(
-      { error: "Invalid origin" },
-      { status: 403 }
-    );
+    return jsonNoStore({ error: "Invalid origin" }, { status: 403 });
   }
 
   const cookieStore = await cookies();
@@ -28,11 +25,14 @@ export async function POST(req: NextRequest) {
 
   try {
     const decoded = await adminAuth.verifySessionCookie(cookie, true);
+    if (!decoded.email_verified) {
+      return jsonNoStore({ error: "Email non vérifié" }, { status: 403 });
+    }
 
     const limited = enforceRateLimit(
       `session:firebase-token:${decoded.uid}`,
       RATE_LIMIT_FIREBASE_CUSTOM_TOKEN_PER_UID.max,
-      RATE_LIMIT_FIREBASE_CUSTOM_TOKEN_PER_UID.windowMs
+      RATE_LIMIT_FIREBASE_CUSTOM_TOKEN_PER_UID.windowMs,
     );
     if (limited) return limited;
 

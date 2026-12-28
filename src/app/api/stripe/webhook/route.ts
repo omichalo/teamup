@@ -27,12 +27,21 @@ type StripeWebhookEvent = {
 export async function POST(req: Request) {
   try {
     const payload = await req.text();
-    if (!verifyStripeWebhookSignature(payload, req.headers.get("stripe-signature"))) {
-      return jsonNoStore({ error: "Signature Stripe invalide" }, { status: 400 });
+    if (
+      !verifyStripeWebhookSignature(
+        payload,
+        req.headers.get("stripe-signature"),
+      )
+    ) {
+      return jsonNoStore(
+        { error: "Signature Stripe invalide" },
+        { status: 400 },
+      );
     }
 
     const event = JSON.parse(payload) as StripeWebhookEvent;
-    const equipmentAsyncPaid = event.type === "checkout.session.async_payment_succeeded" &&
+    const equipmentAsyncPaid =
+      event.type === "checkout.session.async_payment_succeeded" &&
       isEquipmentStripeSession(event.data?.object?.metadata);
     if (event.type !== "checkout.session.completed" && !equipmentAsyncPaid) {
       return jsonNoStore({ received: true }, { status: 200 });
@@ -45,8 +54,11 @@ export async function POST(req: Request) {
       !STRIPE_PAID_CHECKOUT_STATUSES.has(stripePaymentStatus)
     ) {
       return jsonNoStore(
-        { received: true, ignored: "checkout completed but payment not settled" },
-        { status: 200 }
+        {
+          received: true,
+          ignored: "checkout completed but payment not settled",
+        },
+        { status: 200 },
       );
     }
     const db = getFirestoreAdmin();
@@ -66,19 +78,22 @@ export async function POST(req: Request) {
       if (!confirmed.ok) {
         return jsonNoStore(
           { received: true, ignored: confirmed.ignored },
-          { status: 200 }
+          { status: 200 },
         );
       }
       return jsonNoStore(
         { received: true, duplicate: confirmed.duplicate },
-        { status: 200 }
+        { status: 200 },
       );
     }
 
     const registrationId =
       session?.metadata?.registrationId || session?.client_reference_id || null;
     if (!registrationId) {
-      return jsonNoStore({ received: true, ignored: "missing registration id" }, { status: 200 });
+      return jsonNoStore(
+        { received: true, ignored: "missing registration id" },
+        { status: 200 },
+      );
     }
 
     const confirmed = await confirmRegistrationCheckoutPaid({
@@ -95,7 +110,16 @@ export async function POST(req: Request) {
       eventId: event.id,
     });
     if (!confirmed.ok) {
-      return jsonNoStore({ received: true, ignored: confirmed.ignored }, { status: 200 });
+      if (confirmed.ignored === "missing payment ledger") {
+        return jsonNoStore(
+          { error: "Dossier paiement incomplet" },
+          { status: 500 },
+        );
+      }
+      return jsonNoStore(
+        { received: true, ignored: confirmed.ignored },
+        { status: 200 },
+      );
     }
     if (confirmed.duplicate) {
       return jsonNoStore({ received: true, duplicate: true }, { status: 200 });
@@ -103,6 +127,9 @@ export async function POST(req: Request) {
     return jsonNoStore({ received: true }, { status: 200 });
   } catch (error) {
     console.error("[api/stripe/webhook]", error);
-    return jsonNoStore({ error: "Webhook Stripe impossible à traiter" }, { status: 500 });
+    return jsonNoStore(
+      { error: "Webhook Stripe impossible à traiter" },
+      { status: 500 },
+    );
   }
 }

@@ -21,11 +21,11 @@ export async function GET() {
     // Vérifier l'authentification
     const cookieStore = await cookies();
     const sessionCookie = cookieStore.get("__session")?.value;
-    
+
     if (!sessionCookie) {
       return jsonNoStore(
         { success: false, error: "Non authentifié" },
-        { status: 401 }
+        { status: 401 },
       );
     }
 
@@ -33,7 +33,7 @@ export async function GET() {
     if (!decoded.email_verified) {
       return jsonNoStore(
         { success: false, error: "Email non vérifié" },
-        { status: 403 }
+        { status: 403 },
       );
     }
 
@@ -42,14 +42,14 @@ export async function GET() {
     if (!hasAnyRole(role, [USER_ROLES.ADMIN, USER_ROLES.COACH])) {
       return jsonNoStore(
         { success: false, error: "Accès refusé" },
-        { status: 403 }
+        { status: 403 },
       );
     }
 
     if (!DISCORD_TOKEN || !DISCORD_SERVER_ID) {
       return jsonNoStore(
         { success: false, error: "Configuration Discord manquante" },
-        { status: 500 }
+        { status: 500 },
       );
     }
 
@@ -61,29 +61,26 @@ export async function GET() {
           Authorization: `Bot ${DISCORD_TOKEN}`,
           "Content-Type": "application/json",
         },
-      }
+      },
     );
 
     if (!response.ok) {
       const errorText = await response.text();
-      console.error("[Discord Roles] Erreur lors de la récupération des rôles:", errorText);
+      console.error(
+        "[Discord Roles] Erreur lors de la récupération des rôles:",
+        errorText,
+      );
       return jsonNoStore(
-        { success: false, error: `Erreur lors de la récupération des rôles Discord: ${errorText}` },
-        { status: response.status }
+        {
+          success: false,
+          error: `Erreur lors de la récupération des rôles Discord: ${errorText}`,
+        },
+        { status: response.status },
       );
     }
 
-    const roles = await response.json() as DiscordRole[];
-    
-    console.log("[Discord Roles] Total rôles récupérés:", roles.length);
-    console.log("[Discord Roles] Rôles avec mentionable=true:", roles.filter(r => r.mentionable).length);
-    console.log("[Discord Roles] Détail de tous les rôles:", roles.map(r => ({ 
-      name: r.name, 
-      id: r.id, 
-      mentionable: r.mentionable,
-      position: r.position 
-    })));
-    
+    const roles = (await response.json()) as DiscordRole[];
+
     // Le bot a la permission "Mention Everyone", donc il peut mentionner TOUS les rôles,
     // même ceux qui ne sont pas "mentionnables" (propriété mentionable=false)
     // On inclut donc tous les rôles sauf @everyone, indépendamment de la propriété mentionable
@@ -96,18 +93,15 @@ export async function GET() {
         color: role.color,
       }));
 
-    console.log("[Discord Roles] Rôles retournés:", allRoles.length, allRoles.map(r => r.name));
-
-    return jsonNoStore({ 
-      success: true, 
+    return jsonNoStore({
+      success: true,
       roles: allRoles,
     });
   } catch (error) {
     console.error("[Discord Roles] Erreur:", error);
     return jsonNoStore(
       { success: false, error: "Erreur lors de la récupération des rôles" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
-

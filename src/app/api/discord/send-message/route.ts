@@ -18,11 +18,43 @@ export async function POST(req: Request) {
     if (!validateOrigin(req)) {
       return jsonNoStore(
         { success: false, error: "Invalid origin" },
-        { status: 403 }
+        { status: 403 },
       );
     }
 
-    // Configuration du bot Discord (vérifier à l'intérieur de la fonction)
+    const cookieStore = await cookies();
+    const sessionCookie = cookieStore.get("__session")?.value;
+
+    if (!sessionCookie) {
+      return jsonNoStore(
+        { success: false, error: "Non authentifié" },
+        { status: 401 },
+      );
+    }
+
+    const decoded = await adminAuth.verifySessionCookie(sessionCookie, true);
+    if (!decoded.email_verified) {
+      return jsonNoStore(
+        { success: false, error: "Email non vérifié" },
+        { status: 403 },
+      );
+    }
+
+    const discordRl = enforceRateLimit(
+      `discord:send-message:${decoded.uid}`,
+      RATE_LIMIT_DISCORD_PROXY_PER_UID.max,
+      RATE_LIMIT_DISCORD_PROXY_PER_UID.windowMs,
+    );
+    if (discordRl) return discordRl;
+
+    const role = resolveRole(decoded.role as string | undefined);
+    if (!hasAnyRole(role, [USER_ROLES.ADMIN, USER_ROLES.COACH])) {
+      return jsonNoStore(
+        { success: false, error: "Accès refusé" },
+        { status: 403 },
+      );
+    }
+
     const DISCORD_TOKEN = process.env.DISCORD_TOKEN;
     const DISCORD_SERVER_ID = process.env.DISCORD_SERVER_ID;
 
@@ -37,52 +69,30 @@ export async function POST(req: Request) {
           error:
             "Configuration Discord manquante. DISCORD_TOKEN et DISCORD_SERVER_ID doivent être configurés.",
         },
-        { status: 500 }
+        { status: 500 },
       );
     }
 
-    // Vérifier l'authentification
-    const cookieStore = await cookies();
-    const sessionCookie = cookieStore.get("__session")?.value;
-
-    if (!sessionCookie) {
-      return jsonNoStore(
-        { success: false, error: "Non authentifié" },
-        { status: 401 }
-      );
-    }
-
-    const decoded = await adminAuth.verifySessionCookie(sessionCookie, true);
-
-    const discordRl = enforceRateLimit(
-      `discord:send-message:${decoded.uid}`,
-      RATE_LIMIT_DISCORD_PROXY_PER_UID.max,
-      RATE_LIMIT_DISCORD_PROXY_PER_UID.windowMs
-    );
-    if (discordRl) return discordRl;
-
-    const role = resolveRole(decoded.role as string | undefined);
-    if (!hasAnyRole(role, [USER_ROLES.ADMIN, USER_ROLES.COACH])) {
-      return jsonNoStore(
-        { success: false, error: "Accès refusé" },
-        { status: 403 }
-      );
-    }
-
-    const { content, teamId, journee, phase, customMessage, channelId } =
-      await req.json();
+    const {
+      content,
+      teamId,
+      journee,
+      phase,
+      customMessage,
+      channelId: requestedChannelId,
+    } = await req.json();
 
     if (!content || typeof content !== "string") {
       return jsonNoStore(
         { success: false, error: "Le contenu du message est requis" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
     if (!teamId || journee === undefined || !phase) {
       return jsonNoStore(
         { success: false, error: "teamId, journee et phase sont requis" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -96,21 +106,38 @@ export async function POST(req: Request) {
       finalContent = `${content}\n${customMessage.trim()}`;
     }
 
-    // Le channelId doit être fourni (configuré au niveau de l'équipe)
-    if (!channelId) {
+    const teamSnap = await db.collection("teams").doc(String(teamId)).get();
+    const configuredChannelId =
+      typeof teamSnap.data()?.discordChannelId === "string"
+        ? teamSnap.data()?.discordChannelId.trim()
+        : "";
+    if (!configuredChannelId) {
       return jsonNoStore(
         {
           success: false,
           error:
-            "channelId est requis pour envoyer le message. Configurez un canal Discord pour cette équipe dans la page des équipes.",
+            "Aucun canal Discord n'est configuré pour cette équipe. Configurez-le dans la page des équipes.",
         },
-        { status: 400 }
+        { status: 400 },
+      );
+    }
+    if (
+      typeof requestedChannelId === "string" &&
+      requestedChannelId.trim() !== "" &&
+      requestedChannelId.trim() !== configuredChannelId
+    ) {
+      return jsonNoStore(
+        {
+          success: false,
+          error: "Le canal Discord ne correspond pas à cette équipe.",
+        },
+        { status: 400 },
       );
     }
 
     // Envoyer le message via le bot Discord
     const response = await fetch(
-      `https://discord.com/api/v10/channels/${channelId}/messages`,
+      `https://discord.com/api/v10/channels/${configuredChannelId}/messages`,
       {
         method: "POST",
         headers: {
@@ -123,7 +150,7 @@ export async function POST(req: Request) {
             parse: ["users"], // Permet de mentionner les utilisateurs
           },
         }),
-      }
+      },
     );
 
     if (!response.ok) {
@@ -131,7 +158,7 @@ export async function POST(req: Request) {
       console.error("[Discord] Erreur lors de l'envoi:", errorText);
       return jsonNoStore(
         { success: false, error: "Erreur lors de l'envoi du message Discord" },
-        { status: 500 }
+        { status: 500 },
       );
     }
 
@@ -162,7 +189,7 @@ export async function POST(req: Request) {
     console.error("[Discord] Erreur:", error);
     return jsonNoStore(
       { success: false, error: "Erreur lors de l'envoi du message" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

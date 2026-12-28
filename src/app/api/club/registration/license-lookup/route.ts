@@ -11,7 +11,6 @@ import { findRegistrationLicenseConflicts } from "@/lib/club-registration/find-r
 import { canSeeLicenseLookupConflictDetails } from "@/lib/club-registration/license-lookup-access";
 import { serializeLicenseUsage } from "@/lib/club-registration/license-lookup";
 
-
 function stringOrUndefined(value: unknown): string | undefined {
   return typeof value === "string" && value.trim() !== ""
     ? value.trim()
@@ -36,7 +35,7 @@ export async function POST(req: Request) {
     const rateLimited = enforceRateLimit(
       `club-registration-license-lookup:${ip}`,
       20,
-      15 * 60 * 1000
+      15 * 60 * 1000,
     );
     if (rateLimited) return rateLimited;
 
@@ -52,9 +51,16 @@ export async function POST(req: Request) {
     if (!FFTT_LICENSE_RE.test(licence)) {
       return jsonNoStore(
         { error: "Numéro de licence invalide" },
-        { status: 400 }
+        { status: 400 },
       );
     }
+
+    const licenceLimited = enforceRateLimit(
+      `club-registration-license-lookup:licence:${licence}`,
+      8,
+      15 * 60 * 1000,
+    );
+    if (licenceLimited) return licenceLimited;
 
     const db = getFirestoreAdmin();
     const [licenseUsage, includeConflictDetails] = await Promise.all([
@@ -63,7 +69,7 @@ export async function POST(req: Request) {
     ]);
     const serializedUsage = serializeLicenseUsage(
       licenseUsage,
-      includeConflictDetails
+      includeConflictDetails,
     );
 
     const api = createFFTTAPI();
@@ -79,7 +85,9 @@ export async function POST(req: Request) {
             nom: stringOrUndefined(details.nom),
             prenom: stringOrUndefined(details.prenom),
             isHomme:
-              typeof details.isHomme === "boolean" ? details.isHomme : undefined,
+              typeof details.isHomme === "boolean"
+                ? details.isHomme
+                : undefined,
             numClub: stringOrUndefined(details.numClub),
             nomClub: stringOrUndefined(details.nomClub),
             categorie: stringOrUndefined(details.categorie),
@@ -89,7 +97,7 @@ export async function POST(req: Request) {
           },
           licenseUsage: serializedUsage,
         },
-        { status: 200 }
+        { status: 200 },
       );
     } catch {
       return jsonNoStore(
@@ -97,14 +105,14 @@ export async function POST(req: Request) {
           found: false,
           licenseUsage: serializedUsage,
         },
-        { status: 200 }
+        { status: 200 },
       );
     }
   } catch (error) {
     console.error("[api/club/registration/license-lookup POST]", error);
     return jsonNoStore(
       { error: "Impossible de rechercher cette licence pour le moment" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

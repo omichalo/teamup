@@ -29,14 +29,13 @@ export async function handleMessageComponentInteraction(data: DiscordInteraction
     custom_id?: string;
   };
 
-  console.log("[Discord Interactions] MESSAGE_COMPONENT received:", {
-    customId,
-    componentType,
-    hasValues: !!interactionData.values,
-    values: interactionData.values,
-    fullInteractionData: JSON.stringify(interactionData),
-    fullInteraction: JSON.stringify(interaction).substring(0, 500),
-  });
+  if (process.env.NODE_ENV === "development" && process.env.DEBUG === "true") {
+    console.log("[Discord Interactions] MESSAGE_COMPONENT received:", {
+      customId,
+      componentType,
+      hasValues: !!interactionData.values,
+    });
+  }
 
   if (!customId || !customId.startsWith("availability_")) {
     return jsonNoStore({
@@ -83,11 +82,13 @@ export async function handleMessageComponentInteraction(data: DiscordInteraction
       });
     }
 
-    console.log("[Discord Interactions] Select menu detected:", {
-      customId,
-      pollId,
-      selectType,
-    });
+    if (process.env.NODE_ENV === "development" && process.env.DEBUG === "true") {
+      console.log("[Discord Interactions] Select menu detected:", {
+        customId,
+        pollId,
+        selectType,
+      });
+    }
 
     try {
       const { handleParisSelect, handleMenSelect, handleWomenSelect } =
