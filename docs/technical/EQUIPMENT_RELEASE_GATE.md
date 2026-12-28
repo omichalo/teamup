@@ -4,11 +4,11 @@ Le code peut être livré sans ouvrir les ventes. Aucun changement de données o
 
 ## Modes
 
-| Mode | Visiteur / adhérent | Staff catalogue (admin, secrétaire, coach) | Trésorier | Commandes / nouveau paiement |
-| --- | --- | --- | --- | --- |
-| disabled | Aucun accès | Aucun accès | Aucun accès | Bloqués |
-| preparation | Aucun accès | Aperçu et gestion catalogue (articles, rayons, photos, partenaires) | Aperçu, sans droit de modifier le catalogue | Bloqués, y compris via API |
-| open | Vitrine publique, fonctionnalités selon les droits existants | Gestion habituelle | Gestion selon les droits existants | Selon les droits existants |
+| Mode | Visiteur / adhérent / coach / trésorier / autres rôles | Admin et secrétaire | Commandes / nouveau paiement |
+| --- | --- | --- | --- |
+| disabled | Aucun accès | Aucun accès | Bloqués |
+| preparation | Aucun accès | Aperçu et gestion catalogue (articles, rayons, photos, partenaires) | Bloqués, y compris via API |
+| open | Vitrine publique, fonctionnalités selon les droits existants | Gestion habituelle | Selon les droits existants |
 
 Les pages, les métadonnées des fiches, les API de catalogue et de commandes
 sont gardées côté serveur. Les menus, l'accueil, la fiche adhérent, le panier
@@ -45,8 +45,8 @@ désactiver les articles obsolètes dans le catalogue à la place.
 - Staging : vérifier les modes avec des comptes de test et sans transaction réelle.
   Pour chaque mode vérifier menu desktop/mobile, accueil, accès direct vitrine,
   article/photo, gestion, panier, commande, liste et détail des commandes.
-  En préparation, vérifier qu'un staff peut modifier un produit de test et
-  qu'un adhérent/visiteur ne voit ni ne lit le catalogue.
+  En préparation, vérifier qu'un admin ou une secrétaire peut modifier un produit de test et
+  qu'un coach, un trésorier, un adhérent ou un visiteur ne voit ni ne lit le catalogue.
 - Essayer avec une session staff une requête directe de création de commande,
   checkout Stripe, paiement et stock en préparation : refus avant toute mutation.
   Tester authentification absente, expirée, email non vérifié, rôle non autorisé.

@@ -31,6 +31,12 @@ export const EQUIPMENT_BACKOFFICE_ROLES = [
   USER_ROLES.TREASURER,
 ] as const;
 
+/** Catalogue et gestion visibles tant que les ventes sont fermées. */
+export const EQUIPMENT_CATALOG_PREVIEW_ROLES = [
+  USER_ROLES.ADMIN,
+  USER_ROLES.SECRETARY,
+] as const;
+
 export function isEquipmentStaff(role: UserRole): boolean {
   return hasAnyRole(role, EQUIPMENT_STAFF_ROLES);
 }
@@ -45,4 +51,8 @@ export function canRecordEquipmentPayment(role: UserRole): boolean {
 
 export function canAccessEquipmentBackoffice(role: UserRole): boolean {
   return hasAnyRole(role, EQUIPMENT_BACKOFFICE_ROLES);
+}
+
+export function canPreviewEquipmentCatalog(role: UserRole): boolean {
+  return hasAnyRole(role, EQUIPMENT_CATALOG_PREVIEW_ROLES);
 }
