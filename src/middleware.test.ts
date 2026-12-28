@@ -43,6 +43,23 @@ describe("page middleware — session et rôles", () => {
     },
   );
 
+  test.each([
+    "/club/mes-inscriptions?payment=success&registration=reg_1",
+    "/club/mes-inscriptions?payment=cancelled&registration=reg_1",
+    "/club/materiel/commandes/ord_1?payment=success",
+  ])("%s laisse passer le retour Stripe sans cookie", async (path) => {
+    const result = await middleware(request(path));
+    expect(result.headers.get("x-middleware-next")).toBe("1");
+    expect(result.headers.get("cache-control")).toContain("no-store");
+    expect(verify).not.toHaveBeenCalled();
+  });
+
+  test("mes-inscriptions sans retour paiement reste protégé", async () => {
+    const result = await middleware(request("/club/mes-inscriptions"));
+    expect(result.status).toBe(307);
+    expect(new URL(result.headers.get("location")!).pathname).toBe("/login");
+  });
+
   test("conserve le chemin et la query dans next sans dupliquer les paramètres", async () => {
     const result = await middleware(request("/admin?tab=users"));
     const location = new URL(result.headers.get("location")!);
