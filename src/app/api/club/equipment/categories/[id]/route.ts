@@ -19,7 +19,7 @@ type RouteContext = { params: Promise<{ id: string }> };
 
 export async function PATCH(req: Request, context: RouteContext) {
   if (!validateOrigin(req)) return invalidOriginResponse();
-  const auth = await requireEquipmentStaff();
+  const auth = await requireEquipmentStaff("catalog");
   if (!auth.ok) return auth.response;
   const { id } = await context.params;
   const existing = await getEquipmentCategory(auth.session.db, id);

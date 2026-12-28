@@ -1,3 +1,4 @@
+import { requireEquipmentPage } from "@/lib/equipment/api-auth";
 import { connection } from "next/server";
 import { AuthGuard } from "@/components/AuthGuard";
 import { EquipmentCheckoutClient } from "@/components/equipment/EquipmentCheckoutClient";
@@ -9,6 +10,7 @@ export const metadata = pageMetadata("Commande matériel");
 
 export default async function MaterielCheckoutPage() {
   await connection();
+  await requireEquipmentPage("sales");
   return (
     <AuthGuard
       allowedRoles={[...EQUIPMENT_SHOP_ROLES]}

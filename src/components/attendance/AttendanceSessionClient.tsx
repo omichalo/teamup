@@ -23,6 +23,7 @@ import {
 import { formatMinutesAsLabel } from "@/lib/club-registration-config/slot-schedule";
 import type { AttendanceLeadSearchHit, AttendanceMemberSearchHit, AttendanceRosterPerson } from "@/lib/attendance/types";
 import { resolveRole } from "@/lib/auth/roles";
+import { useEquipmentReleaseMode } from "@/components/equipment/EquipmentReleaseModeProvider";
 import { isEquipmentStaff } from "@/lib/equipment/access";
 import { useAttendanceSession } from "./useAttendanceSession";
 import { useAttendanceEquipmentHandover } from "./useAttendanceEquipmentHandover";
@@ -56,7 +57,8 @@ export function AttendanceSessionClient() {
     date,
     slotId
   );
-  const canHandOverEquipment = isEquipmentStaff(resolveRole(user?.role));
+  const equipmentMode = useEquipmentReleaseMode();
+  const canHandOverEquipment = equipmentMode === "open" && isEquipmentStaff(resolveRole(user?.role));
   const equipmentHandover = useAttendanceEquipmentHandover(
     session?.slot.siteId ?? null,
     canHandOverEquipment
@@ -298,9 +300,9 @@ export function AttendanceSessionClient() {
         />
       ) : null}
 
-      {actionError || error || equipmentHandover.error ? (
+      {actionError || error || (canHandOverEquipment && equipmentHandover.error) ? (
         <Alert severity="error" sx={{ mb: 2 }}>
-          {actionError ?? error ?? equipmentHandover.error}
+          {actionError ?? error ?? (canHandOverEquipment ? equipmentHandover.error : null)}
         </Alert>
       ) : null}
       <TabPanel value={tab} index={0} baseId="attendance">

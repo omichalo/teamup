@@ -30,6 +30,7 @@ import type {
 } from "@/lib/equipment/types";
 import { defaultVariantsForProfile } from "@/lib/equipment/variants";
 import { saveEquipmentProduct, seedEquipmentCatalogRequest } from "./equipment-api";
+import { useEquipmentReleaseMode } from "./EquipmentReleaseModeProvider";
 import { EquipmentRgSportSearch } from "./EquipmentRgSportSearch";
 
 export function EquipmentCatalogAddDialog({
@@ -45,6 +46,7 @@ export function EquipmentCatalogAddDialog({
   onSaved: () => Promise<void>;
   onMessage: (message: string) => void;
 }) {
+  const salesOpen = useEquipmentReleaseMode() === "open";
   const [name, setName] = useState("");
   const [category, setCategory] = useState<EquipmentCategory>("revetements");
   const [price, setPrice] = useState("");
@@ -68,7 +70,7 @@ export function EquipmentCatalogAddDialog({
       <DialogTitle>Ajouter un article</DialogTitle>
       <DialogContent>
         <Stack spacing={1.5} sx={{ pt: 1 }}>
-          <Button
+          {salesOpen ? <Button
             variant="outlined"
             disabled={busy}
             onClick={async () => {
@@ -87,7 +89,7 @@ export function EquipmentCatalogAddDialog({
             sx={{ minHeight: 44 }}
           >
             Importer le catalogue club
-          </Button>
+          </Button> : null}
           <EquipmentRgSportSearch
             onPick={(hint) => {
               setName(hint.name);

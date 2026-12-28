@@ -1,6 +1,7 @@
 export const runtime = "nodejs";
 
 import { NextResponse } from "next/server";
+import { publicEquipmentCatalogResponse } from "@/lib/equipment/api-auth";
 import { jsonNoStore } from "@/lib/http/cache-headers";
 import { getFirestoreAdmin } from "@/lib/firebase-admin";
 import { readEquipmentProductImage } from "@/lib/equipment/product-image";
@@ -13,6 +14,8 @@ type RouteContext = { params: Promise<{ id: string }> };
 export async function GET(req: Request, context: RouteContext) {
   const limited = shopReadRateLimitResponse(req, "image");
   if (limited) return limited;
+  const unavailable = await publicEquipmentCatalogResponse();
+  if (unavailable) return unavailable;
   const { id } = await context.params;
   const product = await getEquipmentProduct(getFirestoreAdmin(), id);
   if (!product || !isShopVisibleProduct(product)) {
@@ -35,7 +38,7 @@ export async function GET(req: Request, context: RouteContext) {
     return new NextResponse(new Uint8Array(image.buffer), {
       headers: {
         "Content-Type": image.contentType,
-        "Cache-Control": "public, max-age=300",
+        "Cache-Control": "private, no-store",
       },
     });
   } catch (error) {

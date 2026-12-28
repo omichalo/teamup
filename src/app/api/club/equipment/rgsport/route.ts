@@ -10,7 +10,7 @@ import {
 } from "@/lib/equipment/rgsport-lookup";
 
 export async function GET(req: Request) {
-  const auth = await requireEquipmentStaff();
+  const auth = await requireEquipmentStaff("catalog");
   if (!auth.ok) return auth.response;
   const rate = checkRateLimit(`equipment-rgsport:${auth.session.uid}`, 80, 15 * 60 * 1000);
   if (!rate.allowed) {

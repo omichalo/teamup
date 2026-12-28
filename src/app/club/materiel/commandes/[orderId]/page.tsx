@@ -1,3 +1,4 @@
+import { requireEquipmentPage } from "@/lib/equipment/api-auth";
 import { Suspense } from "react";
 import { AuthGuard } from "@/components/AuthGuard";
 import { EquipmentOrderDetailClient } from "@/components/equipment/EquipmentOrderDetailClient";
@@ -12,6 +13,7 @@ export default async function MaterielOrderPage({
 }: {
   params: Promise<{ orderId: string }>;
 }) {
+  await requireEquipmentPage("sales");
   const { orderId } = await params;
   return (
     <AuthGuard

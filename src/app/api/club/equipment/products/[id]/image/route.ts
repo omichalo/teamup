@@ -21,7 +21,7 @@ import {
 type RouteContext = { params: Promise<{ id: string }> };
 
 export async function GET(req: Request, context: RouteContext) {
-  const auth = await requireEquipmentShop();
+  const auth = await requireEquipmentShop("catalog");
   if (!auth.ok) return auth.response;
   const { id } = await context.params;
   const product = await getEquipmentProduct(auth.session.db, id);
@@ -53,7 +53,7 @@ export async function GET(req: Request, context: RouteContext) {
 
 export async function POST(req: Request, context: RouteContext) {
   if (!validateOrigin(req)) return invalidOriginResponse();
-  const auth = await requireEquipmentStaff();
+  const auth = await requireEquipmentStaff("catalog");
   if (!auth.ok) return auth.response;
   const rate = checkRateLimit(`equipment-image:${auth.session.uid}`, 30, 60 * 60 * 1000);
   if (!rate.allowed) {

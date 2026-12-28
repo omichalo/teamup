@@ -6,9 +6,9 @@ const WINDOW_MS = 15 * 60 * 1000;
 
 export function shopReadRateLimitResponse(
   req: Request,
-  bucket: "catalog" | "image"
+  bucket: "catalog" | "image" | "mode"
 ): ReturnType<typeof jsonNoStore> | null {
-  const max = bucket === "image" ? 400 : 90;
+  const max = bucket === "image" ? 400 : bucket === "mode" ? 180 : 90;
   const rate = checkRateLimit(
     `shop-equipment-${bucket}:${getClientIp(req)}`,
     max,

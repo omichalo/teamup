@@ -31,6 +31,7 @@ import {
   saveEquipmentProduct,
   uploadEquipmentProductImage,
 } from "./equipment-api";
+import { useEquipmentReleaseMode } from "./EquipmentReleaseModeProvider";
 import { EquipmentCatalogVariantEditor } from "./EquipmentCatalogVariantEditor";
 
 export function EquipmentCatalogEditDialog({
@@ -48,6 +49,7 @@ export function EquipmentCatalogEditDialog({
   onDeleted: () => Promise<void>;
   onAttach: () => void;
 }) {
+  const salesOpen = useEquipmentReleaseMode() === "open";
   const [name, setName] = useState("");
   const [category, setCategory] = useState<EquipmentCategory>("revetements");
   const [price, setPrice] = useState("");
@@ -232,7 +234,7 @@ export function EquipmentCatalogEditDialog({
               }}
             />
           </Button>
-          {confirmDelete ? (
+          {salesOpen && confirmDelete ? (
             <Typography color="error" variant="body2">
               Supprimer « {product?.name} » du catalogue ? Les commandes déjà
               livrées gardent leur nom et leur prix.
@@ -254,7 +256,7 @@ export function EquipmentCatalogEditDialog({
           pb: 2,
         }}
       >
-        <Button
+        {salesOpen ? <Button
           color="error"
           disabled={busy || !product}
           onClick={() => {
@@ -282,7 +284,7 @@ export function EquipmentCatalogEditDialog({
           sx={{ minHeight: 44, mr: { sm: "auto" } }}
         >
           {confirmDelete ? "Confirmer la suppression" : "Supprimer l’article"}
-        </Button>
+        </Button> : null}
         <Button onClick={onClose} sx={{ minHeight: 44 }}>
           Fermer
         </Button>

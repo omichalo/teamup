@@ -15,6 +15,7 @@ import {
 } from "./EquipmentProductVisual";
 import { EquipmentQuickAddButton } from "./EquipmentQuickAddButton";
 import { EquipmentShopPrice } from "./EquipmentShopPrice";
+import { useEquipmentReleaseMode } from "./EquipmentReleaseModeProvider";
 import { useEquipmentCart } from "./use-equipment-cart";
 
 export function EquipmentProductCard({
@@ -23,6 +24,7 @@ export function EquipmentProductCard({
   product: EquipmentPublicProduct;
   showFeaturedChip?: boolean;
 }) {
+  const salesOpen = useEquipmentReleaseMode() === "open";
   const { items } = useEquipmentCart();
   const variantCount = product.variants.length;
   const href = `/club/materiel/${product.id}`;
@@ -77,7 +79,7 @@ export function EquipmentProductCard({
             size="tile"
           />
         </Box>
-        <EquipmentQuickAddButton product={product} />
+        {salesOpen ? <EquipmentQuickAddButton product={product} /> : null}
       </Box>
       <Box
         component={Link}
@@ -138,7 +140,7 @@ export function EquipmentProductCard({
             {meta}
           </Typography>
         </Stack>
-        {cartQuantity > 0 ? (
+        {salesOpen && cartQuantity > 0 ? (
           <Typography
             sx={{
               mt: 0.35,

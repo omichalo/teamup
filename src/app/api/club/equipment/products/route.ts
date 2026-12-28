@@ -26,7 +26,7 @@ import {
 } from "@/lib/equipment/variants";
 
 export async function GET(req: Request) {
-  const auth = await requireEquipmentShop();
+  const auth = await requireEquipmentShop("catalog");
   if (!auth.ok) return auth.response;
   const staffView =
     new URL(req.url).searchParams.get("scope") === "manage" &&
@@ -46,7 +46,7 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   if (!validateOrigin(req)) return invalidOriginResponse();
-  const auth = await requireEquipmentStaff();
+  const auth = await requireEquipmentStaff("catalog");
   if (!auth.ok) return auth.response;
   const json = await readJsonBody(req);
   if (!json.ok) return json.response;

@@ -2,9 +2,10 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
-import { Badge, Button, Container, Tab } from "@mui/material";
+import { Alert, Badge, Button, Container, Tab } from "@mui/material";
 import ArrowBack from "@mui/icons-material/ArrowBack";
 import { PageHeader, SectionTabs, TabPanel } from "@/components/ui";
+import { useEquipmentReleaseMode } from "./EquipmentReleaseModeProvider";
 import { useAuth } from "@/hooks/useAuth";
 import {
   canRecordEquipmentPayment,
@@ -32,6 +33,7 @@ function isEquipmentReferentialTab(tab: EquipmentGestionTabId): boolean {
 
 export function EquipmentGestionClient() {
   const { user } = useAuth();
+  const mode = useEquipmentReleaseMode();
   const staff = user?.role ? isEquipmentStaff(user.role) : false;
   const canPay = user?.role ? canRecordEquipmentPayment(user.role) : false;
   const subtitle = staff
@@ -43,7 +45,7 @@ export function EquipmentGestionClient() {
   const { counts, reloadCounts } = useEquipmentGestionCounts({
     staff,
     canPay,
-    enabled: Boolean(user?.role),
+    enabled: Boolean(user?.role) && mode === "open",
   });
   const tabIndex = Math.max(0, tabs.indexOf(tab));
   const firstReferential = tabs.find(isEquipmentReferentialTab);
@@ -55,8 +57,22 @@ export function EquipmentGestionClient() {
     selected?.scrollIntoView({ inline: "center", block: "nearest" });
   }, [tabIndex, tabs.length, user?.role]);
 
-  if (!user?.role) {
+  if (!user?.role || mode === "disabled") {
     return <EquipmentGestionPageSkeleton />;
+  }
+
+  if (mode !== "open") {
+    return (
+      <Container maxWidth="lg" sx={{ py: { xs: 2, md: 3 } }}>
+        <PageHeader title="Gestion matériel" subtitle="Préparation de la boutique" actions={
+          <Button component={Link} href="/club/materiel" variant="outlined">Aperçu boutique</Button>
+        } />
+        <Alert severity="info" sx={{ mb: 2 }}>
+          Commandes et paiements désactivés. Préparez le catalogue avant l’ouverture.
+        </Alert>
+        {mode === "preparation" && staff ? <EquipmentCatalogPanel /> : null}
+      </Container>
+    );
   }
 
   return (

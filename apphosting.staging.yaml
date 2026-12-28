@@ -9,6 +9,12 @@ runConfig:
   concurrency: 80
 
 env:
+  # Equipment catalogue release gate; Firestore featureFlags/equipmentShop may override.
+  - variable: EQUIPMENT_SHOP_DEFAULT_MODE
+    value: "open"
+    availability:
+      - RUNTIME
+
   # Firebase client (sqyping-teamup-dev) — override apphosting.yaml (prod) après fusion
   - variable: NEXT_PUBLIC_FIREBASE_API_KEY
     value: AIzaSyDFcEfGk4_-OENR-SWy29QnoC5I9wMmbC0

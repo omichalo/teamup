@@ -23,12 +23,14 @@ import { EquipmentProductGallery } from "./EquipmentProductGallery";
 import { EquipmentShopPrice } from "./EquipmentShopPrice";
 import { EquipmentQtyStepper } from "./EquipmentQtyStepper";
 import { EquipmentShopChrome } from "./EquipmentShopChrome";
+import { useEquipmentReleaseMode } from "./EquipmentReleaseModeProvider";
 import { useEquipmentCart } from "./use-equipment-cart";
 
 export function EquipmentProductDetail({ productId }: { productId: string }) {
   const router = useRouter();
   const { loading: authLoading } = useAuth();
-  const canAddToCart = !authLoading;
+  const salesOpen = useEquipmentReleaseMode() === "open";
+  const canAddToCart = salesOpen && !authLoading;
   const [product, setProduct] = useState<EquipmentPublicProduct | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -181,7 +183,7 @@ export function EquipmentProductDetail({ productId }: { productId: string }) {
                   </Typography>
                 </Stack>
               </Stack>
-              <Box
+              {salesOpen ? <Box
                 sx={{
                   position: { xs: "sticky", md: "static" },
                   bottom: 0,
@@ -219,7 +221,7 @@ export function EquipmentProductDetail({ productId }: { productId: string }) {
                     Ajouter au panier
                   </Button>
                 </Stack>
-              </Box>
+              </Box> : null}
             </Stack>
           </SectionCard>
         </Box>
