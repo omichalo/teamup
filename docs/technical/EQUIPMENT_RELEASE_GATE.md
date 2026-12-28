@@ -21,9 +21,9 @@ désactiver les articles obsolètes dans le catalogue à la place.
 
 ## Configuration et retour arrière
 
-- App Hosting production : `EQUIPMENT_SHOP_DEFAULT_MODE=preparation`.
+- App Hosting production : `EQUIPMENT_SHOP_DEFAULT_MODE=preparation`. Le serveur plafonne explicitement le projet Firebase de production à `preparation`, même si le document Firestore ou le défaut demande `open`. `disabled` reste possible. L’ouverture commerciale nécessite une PR dédiée qui retire ce verrou.
 - App Hosting staging : `EQUIPMENT_SHOP_DEFAULT_MODE=open`.
-- Pour changer sans redéploiement, un administrateur habilité de **l'environnement concerné**
+- Pour changer dans la limite du verrou serveur, sans redéploiement, un administrateur habilité de **l'environnement concerné**
   peut créer ou actualiser dans Firestore le document `featureFlags/equipmentShop`,
   champ chaîne `mode` égal à `disabled`, `preparation` ou `open`.
   La règle Firestore de refus par défaut interdit tout accès client à cette collection.
@@ -54,13 +54,15 @@ désactiver les articles obsolètes dans le catalogue à la place.
   d'adhésion avec Stripe test, webhooks/idempotence/à rapprocher, exports
   comptables et justificatifs. Vérifier les règles Firestore et les projets
   staging/prod distincts ; aucune action réelle en production pendant la recette.
-- Avant déploiement : vérifier sur le projet Firebase de production que le
-  document de flag est absent ou explicitement en `preparation` / `disabled`.
+- Avant déploiement : vérifier le verrou serveur (tests automatisés) ; contrôler le
+  flag de production lorsque la console est disponible. Un flag `open` ne peut
+  pas ouvrir les ventes dans cette release.
   Vérifier la révision App Hosting réellement servie, puis health et smoke après
   déploiement. Conserver un plan de rollback et un responsable disponible.
 
 ## Ouverture ultérieure
 
 Après recette boutique (catalogue, variantes, prix, stock, livraison et
-Stripe test), relever la décision d'ouverture, basculer le flag en `open`,
+Stripe test), relever la décision d'ouverture, retirer le verrou serveur via une PR
+validée vers staging puis main, et seulement ensuite basculer le flag en `open`,
 vérifier le catalogue et les parcours autorisés avec des comptes de test.
