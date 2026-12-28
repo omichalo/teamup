@@ -271,6 +271,9 @@ export async function createStripeCheckoutForRegistration(params: {
       donationDiscountCents: donationPricing.donationDiscountCents,
       successUrl: params.successUrl,
       cancelUrl: params.cancelUrl,
+      extraMetadata: {
+        expectedAmountCents: String(remainingPayableCents),
+      },
     });
 
     return {
@@ -291,6 +294,9 @@ export async function createStripeCheckoutForRegistration(params: {
     adherentName: params.adherentName,
     successUrl: params.successUrl,
     cancelUrl: params.cancelUrl,
+    extraMetadata: {
+      expectedAmountCents: String(remainingPayableCents),
+    },
   });
 
   return {
