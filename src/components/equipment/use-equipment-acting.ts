@@ -18,7 +18,7 @@ import {
   type EquipmentActingBeneficiary,
 } from "./use-equipment-cart";
 
-export function useEquipmentActing() {
+export function useEquipmentActing(enabled = true) {
   const { user, loading } = useAuth();
   const staff = user?.role ? canOrderEquipmentForMember(user.role) : false;
   const roleReady = !loading && (!user || Boolean(user.role));
@@ -33,7 +33,7 @@ export function useEquipmentActing() {
   }, [user?.id]);
 
   useEffect(() => {
-    if (!roleReady) return;
+    if (!enabled || !roleReady) return;
     if (!user) {
       setLinked([]);
       return;
@@ -50,16 +50,16 @@ export function useEquipmentActing() {
     return () => {
       cancelled = true;
     };
-  }, [roleReady, user, user?.id]);
+  }, [enabled, roleReady, user, user?.id]);
 
   useEffect(() => {
-    if (!user?.id || staff || linked === null) return;
+    if (!enabled || !user?.id || staff || linked === null) return;
     const stored = readActingBeneficiary(user.id);
     const resolved = resolveLinkedActingBeneficiary(linked, stored);
     if (!sameActingBeneficiary(stored, resolved)) {
       writeActingBeneficiary(user.id, resolved);
     }
-  }, [linked, staff, user?.id]);
+  }, [enabled, linked, staff, user?.id]);
 
   function applyActing(value: EquipmentActingBeneficiary | null) {
     writeActingBeneficiary(user?.id, value);

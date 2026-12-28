@@ -22,7 +22,7 @@ type RouteContext = { params: Promise<{ id: string }> };
 
 export async function POST(req: Request, context: RouteContext) {
   if (!validateOrigin(req)) return invalidOriginResponse();
-  const auth = await requireEquipmentStaff();
+  const auth = await requireEquipmentStaff("catalog");
   if (!auth.ok) return auth.response;
   const rate = checkRateLimit(
     `equipment-rgsport-attach:${auth.session.uid}`,

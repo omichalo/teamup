@@ -20,7 +20,7 @@ const bodySchema = z.object({
 
 export async function POST(req: Request) {
   if (!validateOrigin(req)) return invalidOriginResponse();
-  const auth = await requireEquipmentStaff();
+  const auth = await requireEquipmentStaff("catalog");
   if (!auth.ok) return auth.response;
   const rate = checkRateLimit(
     `equipment-rgsport-photos:${auth.session.uid}`,

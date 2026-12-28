@@ -23,6 +23,7 @@ import { MemberClubDocumentsSection } from "./MemberClubDocumentsSection";
 import { MemberSlotsSection } from "./MemberSlotsSection";
 import { MemberAttendanceSection } from "./MemberAttendanceSection";
 import { MemberCampsSection } from "./MemberCampsSection";
+import { useEquipmentReleaseMode } from "@/components/equipment/EquipmentReleaseModeProvider";
 import { MemberEquipmentSection } from "./MemberEquipmentSection";
 import { MemberFinanceSection } from "./MemberFinanceSection";
 
@@ -58,6 +59,7 @@ function MemberProfileSkeleton() {
 }
 
 export function MemberProfileClient({ registrationId }: Props) {
+  const equipmentMode = useEquipmentReleaseMode();
   const [profile, setProfile] = useState<MemberProfileResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -196,10 +198,12 @@ export function MemberProfileClient({ registrationId }: Props) {
         />
       </Box>
 
-      <MemberEquipmentSection
-        registrationId={registrationId}
-        isOwner={profile.viewer.isOwner}
-      />
+      {equipmentMode === "open" ? (
+        <MemberEquipmentSection
+          registrationId={registrationId}
+          isOwner={profile.viewer.isOwner}
+        />
+      ) : null}
 
       {!profile.viewer.canManage ? (
         <Alert severity="info" variant="outlined">

@@ -26,7 +26,7 @@ import { listStockRecords } from "@/lib/equipment/store-stock";
 type RouteContext = { params: Promise<{ id: string }> };
 
 export async function GET(_req: Request, context: RouteContext) {
-  const auth = await requireEquipmentShop();
+  const auth = await requireEquipmentShop("catalog");
   if (!auth.ok) return auth.response;
   const { id } = await context.params;
   const product = await getEquipmentProduct(auth.session.db, id);
@@ -45,7 +45,7 @@ export async function GET(_req: Request, context: RouteContext) {
 
 export async function PATCH(req: Request, context: RouteContext) {
   if (!validateOrigin(req)) return invalidOriginResponse();
-  const auth = await requireEquipmentStaff();
+  const auth = await requireEquipmentStaff("catalog");
   if (!auth.ok) return auth.response;
   const { id } = await context.params;
   const existing = await getEquipmentProduct(auth.session.db, id);

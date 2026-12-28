@@ -1,3 +1,4 @@
+import { publicEquipmentCatalogResponse, requireEquipmentPage } from "@/lib/equipment/api-auth";
 import { EquipmentProductDetail } from "@/components/equipment/EquipmentProductDetail";
 import { getFirestoreAdmin } from "@/lib/firebase-admin";
 import { isShopVisibleProduct } from "@/lib/equipment/shop-catalog";
@@ -9,6 +10,7 @@ export async function generateMetadata({
   params: Promise<{ productId: string }>;
 }) {
   const { productId } = await params;
+  if (await publicEquipmentCatalogResponse()) return { title: "Article matériel" };
   try {
     const product = await getEquipmentProduct(getFirestoreAdmin(), productId);
     if (product && isShopVisibleProduct(product) && product.name.trim()) {
@@ -26,5 +28,6 @@ export default async function MaterielProductPage({
   params: Promise<{ productId: string }>;
 }) {
   const { productId } = await params;
+  await requireEquipmentPage("catalog");
   return <EquipmentProductDetail productId={productId} />;
 }

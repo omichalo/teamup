@@ -1,3 +1,6 @@
+import { notFound } from "next/navigation";
+import { getEquipmentReleaseMode } from "./release-mode-server";
+import { equipmentCapabilityAllowed, type EquipmentCapability } from "./release-mode";
 import { cookies } from "next/headers";
 import { jsonNoStore } from "@/lib/http/cache-headers";
 import { adminAuth, getFirestoreAdmin } from "@/lib/firebase-admin";
@@ -18,7 +21,8 @@ export type EquipmentSessionAuth = {
 };
 
 async function requireEquipmentRoles(
-  allowed: readonly UserRole[]
+  allowed: readonly UserRole[],
+  capability: EquipmentCapability = "sales"
 ): Promise<
   | { ok: true; session: EquipmentSessionAuth }
   | { ok: false; response: ReturnType<typeof jsonNoStore> }
@@ -50,6 +54,11 @@ async function requireEquipmentRoles(
       };
     }
 
+    const mode = await getEquipmentReleaseMode();
+    if (!equipmentCapabilityAllowed(mode, capability, role)) {
+      return { ok: false, response: shopUnavailableResponse() };
+    }
+
     return {
       ok: true,
       session: {
@@ -68,12 +77,12 @@ async function requireEquipmentRoles(
   }
 }
 
-export function requireEquipmentShop() {
-  return requireEquipmentRoles(EQUIPMENT_SHOP_ROLES);
+export function requireEquipmentShop(capability: EquipmentCapability = "sales") {
+  return requireEquipmentRoles(EQUIPMENT_SHOP_ROLES, capability);
 }
 
-export function requireEquipmentStaff() {
-  return requireEquipmentRoles(EQUIPMENT_STAFF_ROLES);
+export function requireEquipmentStaff(capability: EquipmentCapability = "sales") {
+  return requireEquipmentRoles(EQUIPMENT_STAFF_ROLES, capability);
 }
 
 export function requireEquipmentBackoffice() {
@@ -86,4 +95,28 @@ export function requireEquipmentPayment() {
 
 export function invalidOriginResponse() {
   return jsonNoStore({ error: "Invalid origin" }, { status: 403 });
+}
+
+function shopUnavailableResponse() {
+  return jsonNoStore({ error: "Boutique indisponible" }, { status: 404 });
+}
+
+/** Public catalogue in open mode; only verified backoffice sessions in preparation. */
+export async function publicEquipmentCatalogResponse() {
+  const mode = await getEquipmentReleaseMode();
+  if (mode === "open") return null;
+  if (mode === "preparation") {
+    const auth = await requireEquipmentRoles(EQUIPMENT_BACKOFFICE_ROLES, "catalog");
+    if (auth.ok) return null;
+  }
+  return shopUnavailableResponse();
+}
+
+/** Guard every page independently of the client navigation and middleware. */
+export async function requireEquipmentPage(capability: EquipmentCapability) {
+  if (capability === "catalog") {
+    if (await publicEquipmentCatalogResponse()) notFound();
+  } else if ((await getEquipmentReleaseMode()) !== "open") {
+    notFound();
+  }
 }

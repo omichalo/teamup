@@ -11,6 +11,12 @@ runConfig:
 
 # Environment variables and secrets.
 env:
+  # Equipment catalogue release gate; Firestore featureFlags/equipmentShop may override.
+  - variable: EQUIPMENT_SHOP_DEFAULT_MODE
+    value: "preparation"
+    availability:
+      - RUNTIME
+
   # Firebase Configuration (publiques, côté client)
   # Ces variables sont injectées dans le bundle JavaScript
   - variable: NEXT_PUBLIC_FIREBASE_API_KEY

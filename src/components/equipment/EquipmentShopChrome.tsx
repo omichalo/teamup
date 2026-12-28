@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
+  Alert,
   Badge,
   Box,
   Button,
@@ -23,6 +24,7 @@ import { canAccessEquipmentBackoffice } from "@/lib/equipment/access";
 import { EquipmentCartDrawer } from "./EquipmentCartDrawer";
 import { EquipmentLinkedPicker } from "./EquipmentLinkedPicker";
 import { EquipmentMemberPicker } from "./EquipmentMemberPicker";
+import { useEquipmentReleaseMode } from "./EquipmentReleaseModeProvider";
 import { useEquipmentCart } from "./use-equipment-cart";
 import { useEquipmentActing } from "./use-equipment-acting";
 
@@ -35,6 +37,7 @@ function ShopHeaderActions({
   roleReady,
   showMemberOrders,
   backoffice,
+  salesOpen,
 }: {
   labeledCart: boolean;
   onOpenCart: () => void;
@@ -42,6 +45,7 @@ function ShopHeaderActions({
   roleReady: boolean;
   showMemberOrders: boolean;
   backoffice: boolean;
+  salesOpen: boolean;
 }) {
   const { count, ready } = useEquipmentCart();
   const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
@@ -121,7 +125,7 @@ function ShopHeaderActions({
           Gestion
         </Button>
       ) : null}
-      {labeledCart ? (
+      {salesOpen && (labeledCart ? (
         <Button
           aria-label={cartLabel}
           color="primary"
@@ -147,7 +151,7 @@ function ShopHeaderActions({
         >
           {cartBadge}
         </IconButton>
-      )}
+      ))}
     </Stack>
   );
 }
@@ -169,6 +173,7 @@ export function EquipmentShopChrome({
   storefront?: boolean;
   children: ReactNode;
 }) {
+  const salesOpen = useEquipmentReleaseMode() === "open";
   const theme = useTheme();
   const labeledCart = useMediaQuery(theme.breakpoints.up("sm"));
   const compactHeader = useMediaQuery(theme.breakpoints.down("sm"));
@@ -185,14 +190,15 @@ export function EquipmentShopChrome({
     showLinkedPicker,
     selfEligible,
     applyActing,
-  } = useEquipmentActing();
+  } = useEquipmentActing(salesOpen);
   const headerActions = (
     <ShopHeaderActions
       labeledCart={labeledCart}
       onOpenCart={() => setCartOpen(true)}
       authLoading={authLoading}
       roleReady={roleReady}
-      showMemberOrders={Boolean(user)}
+      showMemberOrders={salesOpen && Boolean(user)}
+      salesOpen={salesOpen}
       backoffice={backoffice}
     />
   );
@@ -248,11 +254,12 @@ export function EquipmentShopChrome({
           </FilterCard>
         </Box>
       ) : null}
+      {!salesOpen ? <Alert severity="info" sx={{ mb: 2 }}>Aperçu de la boutique — commandes et paiements désactivés.</Alert> : null}
       {children}
-      <EquipmentCartDrawer
+      {salesOpen ? <EquipmentCartDrawer
         open={cartOpen}
         onClose={() => setCartOpen(false)}
-      />
+      /> : null}
     </Container>
   );
 }

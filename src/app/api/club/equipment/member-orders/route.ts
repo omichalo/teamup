@@ -1,5 +1,6 @@
 export const runtime = "nodejs";
 
+import { getEquipmentReleaseMode } from "@/lib/equipment/release-mode-server";
 import { cookies } from "next/headers";
 import { jsonNoStore } from "@/lib/http/cache-headers";
 import { adminAuth, getFirestoreAdmin } from "@/lib/firebase-admin";
@@ -18,6 +19,9 @@ import { listEquipmentOrders } from "@/lib/equipment/store-orders";
 
 /** GET /api/club/equipment/member-orders?registrationId= */
 export async function GET(req: Request) {
+  if ((await getEquipmentReleaseMode()) !== "open") {
+    return jsonNoStore({ error: "Boutique indisponible" }, { status: 404 });
+  }
   try {
     const cookieStore = await cookies();
     const sessionCookie = cookieStore.get("__session")?.value;

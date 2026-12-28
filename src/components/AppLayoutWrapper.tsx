@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { EquipmentReleaseModeProvider } from "./equipment/EquipmentReleaseModeProvider";
 import { Layout } from "./Layout";
 
 // Routes qui ne doivent pas avoir le Layout avec navigation
@@ -14,6 +15,6 @@ export function AppLayoutWrapper({ children }: { children: React.ReactNode }) {
     return <>{children}</>;
   }
 
-  return <Layout>{children}</Layout>;
+  return <EquipmentReleaseModeProvider><Layout>{children}</Layout></EquipmentReleaseModeProvider>;
 }
 

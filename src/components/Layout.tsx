@@ -27,6 +27,8 @@ import {
   NAV_DESKTOP_BREAKPOINT,
   resolveLayoutHomeHref,
 } from "@/components/layout-nav-utils";
+import { useEquipmentReleaseMode } from "./equipment/EquipmentReleaseModeProvider";
+import { equipmentLinkVisible } from "@/lib/equipment/release-mode";
 import { useAuth } from "@/hooks/useAuth";
 import { canAccessRegistrationsSpreadsheet } from "@/lib/club-registration/registration-access";
 import Link from "next/link";
@@ -79,10 +81,17 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
     ],
   );
 
-  const navigation = useMemo(
-    () => buildLayoutNavigation(navOptions),
-    [navOptions],
-  );
+  const equipmentMode = useEquipmentReleaseMode();
+  const navigation = useMemo(() => {
+    const nav = buildLayoutNavigation(navOptions);
+    const visible = (item: { href: string }) =>
+      equipmentLinkVisible(item.href, equipmentMode, user?.role);
+    return {
+      primary: nav.primary.filter(visible),
+      groups: nav.groups.map(group => ({ ...group, items: group.items.filter(visible) }))
+        .filter(group => group.items.length > 0),
+    };
+  }, [navOptions, equipmentMode, user?.role]);
 
   const accountMenuItems = useMemo(
     () => buildLayoutAccountMenuItems(navOptions),
