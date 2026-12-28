@@ -18,6 +18,7 @@ import {
 import { getAppBaseUrl } from "@/lib/club-registration/stripe";
 import { reconcileRegistrationStripePayment } from "@/lib/club-registration/payment/confirm-stripe-checkout-session";
 import { inspectStoredCheckoutSession } from "@/lib/stripe/checkout-session";
+import { expireOpenCheckoutIfAmountChanged } from "@/lib/stripe/open-checkout-reuse";
 import {
   formatRegistrationPaymentEmailsForStorage,
   resolveRegistrationPaymentRecipientEmails,
@@ -29,8 +30,36 @@ import {
 } from "@/lib/email/remaining-balance-payment-email";
 import { getSqyPingLogoAttachment } from "@/lib/email/logo-attachment";
 import { sendMail } from "@/lib/mailer";
+import type { RegistrationPayment } from "@/lib/club-registration/payment/types";
 
 const COLLECTION = "clubRegistrations";
+
+async function sendRemainingCardMail(params: {
+  paymentEmails: string[];
+  adherentName: string;
+  remainingAmountCents: number;
+  payment: RegistrationPayment;
+  checkoutUrl: string;
+  appOrigin: string;
+}): Promise<void> {
+  const mail = buildRemainingBalancePaymentEmail({
+    adherentName: params.adherentName,
+    remainingAmountCents: params.remainingAmountCents,
+    paidAmountCents: params.payment.paidAmountCents,
+    amountToPayCents: params.payment.amountToPayCents,
+    checkoutUrl: params.checkoutUrl,
+    appOrigin: params.appOrigin,
+    originalPaymentMethod: params.payment.paymentMethod,
+  });
+
+  await sendMail({
+    to: params.paymentEmails,
+    subject: buildRemainingBalancePaymentEmailSubject(params.adherentName),
+    html: mail.html,
+    text: mail.text,
+    attachments: [getSqyPingLogoAttachment()],
+  });
+}
 
 /**
  * POST /api/club/registration/[id]/payment/request-remaining-card
@@ -69,14 +98,11 @@ export async function POST(
       typeof data.stripeCheckoutSessionId === "string"
         ? data.stripeCheckoutSessionId
         : null;
-    let storedKind: "none" | "paid" | "open" | "other" = "none";
-    let openCheckoutUrl: string | null = null;
+    let stored: Awaited<ReturnType<typeof inspectStoredCheckoutSession>> = {
+      kind: "none",
+    };
     try {
-      const stored = await inspectStoredCheckoutSession(storedSessionId);
-      storedKind = stored.kind;
-      if (stored.kind === "open") {
-        openCheckoutUrl = stored.url;
-      }
+      stored = await inspectStoredCheckoutSession(storedSessionId);
       if (stored.kind === "paid") {
         await reconcileRegistrationStripePayment({
           db,
@@ -93,24 +119,55 @@ export async function POST(
         );
       }
     }
-    const afterInspect = storedKind === "paid" ? await docRef.get() : refreshed;
-    const live = afterInspect.data() ?? data;
-    const payment = normalizeRegistrationPayment(live);
-    const gate = assertCanRequestRemainingCardPayment({
+    const afterInspect = stored.kind === "paid" ? await docRef.get() : refreshed;
+    let live = afterInspect.data() ?? data;
+    let payment = normalizeRegistrationPayment(live);
+    let gate = assertCanRequestRemainingCardPayment({
       payment,
       registrationData: live as Record<string, unknown>,
     });
     if (!gate.ok) {
       return jsonNoStore(
         { error: gate.error },
-        { status: storedKind === "paid" ? 409 : 400 }
+        { status: stored.kind === "paid" ? 409 : 400 }
       );
     }
-    if (openCheckoutUrl) {
-      return jsonNoStore(
-        { success: true, checkoutUrl: openCheckoutUrl },
-        { status: 200 }
-      );
+
+    let reusedCheckoutUrl: string | null = null;
+    let reusedCheckoutSessionId: string | null = null;
+    if (stored.kind === "open") {
+      try {
+        const reuse = await expireOpenCheckoutIfAmountChanged({
+          session: stored.session,
+          requestedCents: gate.remainingAmountCents,
+        });
+        if (reuse === "reuse") {
+          reusedCheckoutUrl = stored.url;
+          reusedCheckoutSessionId = stored.session.id;
+        } else if (reuse === "paid") {
+          await reconcileRegistrationStripePayment({
+            db,
+            registrationId: id,
+            actorUid: auth.uid,
+          });
+          const afterPaidRace = await docRef.get();
+          live = afterPaidRace.data() ?? live;
+          payment = normalizeRegistrationPayment(live);
+          gate = assertCanRequestRemainingCardPayment({
+            payment,
+            registrationData: live as Record<string, unknown>,
+          });
+          if (!gate.ok) {
+            return jsonNoStore({ error: gate.error }, { status: 409 });
+          }
+        }
+      } catch (reuseError) {
+        console.error("[remaining-card] reuse", reuseError);
+        return jsonNoStore(
+          { error: "Impossible de vérifier le paiement en cours." },
+          { status: 503 }
+        );
+      }
     }
 
     const paymentEmails = resolveRegistrationPaymentRecipientEmails(live);
@@ -131,56 +188,55 @@ export async function POST(
         typeof live.lastName === "string" ? live.lastName : undefined
       ) || "adhérent";
     const baseUrl = getAppBaseUrl(req);
-    const successUrl = `${baseUrl}/club/mes-inscriptions?payment=success&registration=${encodeURIComponent(id)}`;
-    const cancelUrl = `${baseUrl}/club/mes-inscriptions?payment=cancelled&registration=${encodeURIComponent(id)}`;
-
     const preparedPayment = preparePaymentForRemainingCardCheckout(payment!);
-    const session = await createRemainingBalanceCheckoutSession({
-      registrationId: id,
-      remainingAmountCents: gate.remainingAmountCents,
-      customerEmail: paymentEmail,
-      adherentName,
-      successUrl,
-      cancelUrl,
-    });
 
-    if (!session.url) {
-      return jsonNoStore(
-        { error: "Stripe n’a pas renvoyé d’URL de paiement." },
-        { status: 502 }
+    let checkoutUrl = reusedCheckoutUrl;
+    let checkoutSessionId = reusedCheckoutSessionId;
+
+    if (!checkoutUrl || !checkoutSessionId) {
+      const successUrl = `${baseUrl}/club/mes-inscriptions?payment=success&registration=${encodeURIComponent(id)}`;
+      const cancelUrl = `${baseUrl}/club/mes-inscriptions?payment=cancelled&registration=${encodeURIComponent(id)}`;
+      const session = await createRemainingBalanceCheckoutSession({
+        registrationId: id,
+        remainingAmountCents: gate.remainingAmountCents,
+        customerEmail: paymentEmail,
+        adherentName,
+        successUrl,
+        cancelUrl,
+      });
+
+      if (!session.url) {
+        return jsonNoStore(
+          { error: "Stripe n’a pas renvoyé d’URL de paiement." },
+          { status: 502 }
+        );
+      }
+
+      checkoutUrl = session.url;
+      checkoutSessionId = session.id;
+
+      await docRef.set(
+        {
+          status: "payment_requested",
+          ...paymentToFirestoreUpdate(preparedPayment),
+          stripeCheckoutSessionId: session.id,
+          stripeCheckoutUrl: session.url,
+          paymentEmailSentTo: formatRegistrationPaymentEmailsForStorage(paymentEmails),
+          paymentRequestedAt: FieldValue.serverTimestamp(),
+          paymentRequestedBy: auth.uid,
+          updatedAt: FieldValue.serverTimestamp(),
+        },
+        { merge: true }
       );
     }
 
-    await docRef.set(
-      {
-        status: "payment_requested",
-        ...paymentToFirestoreUpdate(preparedPayment),
-        stripeCheckoutSessionId: session.id,
-        stripeCheckoutUrl: session.url,
-        paymentEmailSentTo: formatRegistrationPaymentEmailsForStorage(paymentEmails),
-        paymentRequestedAt: FieldValue.serverTimestamp(),
-        paymentRequestedBy: auth.uid,
-        updatedAt: FieldValue.serverTimestamp(),
-      },
-      { merge: true }
-    );
-
-    const mail = buildRemainingBalancePaymentEmail({
+    await sendRemainingCardMail({
+      paymentEmails,
       adherentName,
       remainingAmountCents: gate.remainingAmountCents,
-      paidAmountCents: preparedPayment.paidAmountCents,
-      amountToPayCents: preparedPayment.amountToPayCents,
-      checkoutUrl: session.url,
+      payment: preparedPayment,
+      checkoutUrl,
       appOrigin: baseUrl,
-      originalPaymentMethod: preparedPayment.paymentMethod,
-    });
-
-    await sendMail({
-      to: paymentEmails,
-      subject: buildRemainingBalancePaymentEmailSubject(adherentName),
-      html: mail.html,
-      text: mail.text,
-      attachments: [getSqyPingLogoAttachment()],
     });
 
     logAuditAction(AUDIT_ACTIONS.CLUB_REGISTRATION_PAYMENT_REQUESTED, auth.uid, {
@@ -190,7 +246,8 @@ export async function POST(
         action: "request_remaining_card",
         remainingAmountCents: gate.remainingAmountCents,
         originalPaymentMethod: preparedPayment.paymentMethod,
-        checkoutSessionId: session.id,
+        checkoutSessionId,
+        reusedOpenCheckout: Boolean(reusedCheckoutUrl),
       },
       success: true,
     });
@@ -200,8 +257,8 @@ export async function POST(
         success: true,
         payment: preparedPayment,
         remainingAmountCents: gate.remainingAmountCents,
-        checkoutUrl: session.url,
-        checkoutSessionId: session.id,
+        checkoutUrl,
+        checkoutSessionId,
       },
       { status: 200 }
     );
