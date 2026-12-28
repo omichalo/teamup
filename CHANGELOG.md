@@ -19,8 +19,8 @@ La version courante est aussi celle de `package.json` et de `GET /api/health`.
 - Préparation de la boutique matériel : le staff habilité peut consulter et préparer le catalogue (articles, tarifs club, rayons, photos, partenaires). L'accès des adhérents et les ventes restent fermés en production.
 
 ### Corrections
-- Paiement d'une adhésion : contrôle de la session Stripe existante avant création d'un nouveau paiement, rapprochement du paiement confirmé avec le dossier et protection contre les doublons.
-- Connexion et autorisations : les pages privées imposent une redirection serveur et une vérification de session et de rôle ; la disponibilité de la boutique n'affiche plus de faux aperçu au chargement.
+- Paiement d'une adhésion : contrôle de la session Stripe existante avant création d'un nouveau paiement, rapprochement du paiement confirmé avec le dossier et protection contre les doublons. Une session ouverte n'est réutilisée que si le montant est encore le bon ; le retour depuis Stripe conserve la session ; le secrétariat renvoie le mail de solde même si le lien est réutilisé, et les échéances restantes sont bien annulées.
+- Connexion et autorisations : les pages privées imposent une redirection serveur et une vérification de session et de rôle ; une boutique fermée répond désormais en page introuvable, sans aperçu transitoire.
 - Boutique (recette uniquement pour les ventes) : panier résilient, suivi des commandes, fiabilisation des encaissements, annulations, réceptions et inventaire.
 
 ### À savoir

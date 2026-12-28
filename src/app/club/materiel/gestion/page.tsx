@@ -1,4 +1,3 @@
-import { requireEquipmentPage } from "@/lib/equipment/api-auth";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { AuthGuard } from "@/components/AuthGuard";
@@ -11,7 +10,6 @@ export const metadata = pageMetadata("Gestion matériel");
 
 export default async function MaterielGestionPage() {
   await connection();
-  await requireEquipmentPage("catalog");
   return (
     <AuthGuard
       allowedRoles={[...EQUIPMENT_BACKOFFICE_ROLES]}

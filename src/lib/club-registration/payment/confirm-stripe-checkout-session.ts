@@ -203,6 +203,35 @@ export async function reconcileRegistrationStripePayment(params: {
   }
 }
 
+/** True seulement si le reçu Stripe de cette session est déjà écrit sur le dossier. */
+export async function registrationHasRecordedCheckout(params: {
+  db: Firestore;
+  registrationId: string;
+  sessionId: string;
+}): Promise<boolean> {
+  const snap = await params.db
+    .collection(COLLECTION)
+    .doc(params.registrationId)
+    .get();
+  if (!snap.exists) return false;
+  const payment = normalizeRegistrationPayment(snap.data() ?? {});
+  return Boolean(payment && hasStripeCheckoutReceipt(payment, params.sessionId));
+}
+
+/**
+ * Après détection d’un Checkout payé, exige l’enregistrement durable.
+ * Un échec de rapprochement ne doit pas autoriser un nouveau paiement.
+ */
+export async function requireRecordedPaidCheckout(params: {
+  db: Firestore;
+  registrationId: string;
+  sessionId: string;
+  actorUid: string;
+}): Promise<boolean> {
+  await reconcileRegistrationStripePayment(params);
+  return registrationHasRecordedCheckout(params);
+}
+
 export async function reconcileRegistrationsStripePayments(params: {
   db: Firestore;
   registrationIds: string[];

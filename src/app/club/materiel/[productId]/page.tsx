@@ -1,4 +1,4 @@
-import { publicEquipmentCatalogResponse, requireEquipmentPage } from "@/lib/equipment/api-auth";
+import { publicEquipmentCatalogResponse } from "@/lib/equipment/api-auth";
 import { EquipmentProductDetail } from "@/components/equipment/EquipmentProductDetail";
 import { getFirestoreAdmin } from "@/lib/firebase-admin";
 import { isShopVisibleProduct } from "@/lib/equipment/shop-catalog";
@@ -28,6 +28,5 @@ export default async function MaterielProductPage({
   params: Promise<{ productId: string }>;
 }) {
   const { productId } = await params;
-  await requireEquipmentPage("catalog");
   return <EquipmentProductDetail productId={productId} />;
 }

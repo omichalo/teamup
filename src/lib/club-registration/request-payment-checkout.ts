@@ -1,4 +1,8 @@
-import { FieldValue, type DocumentReference } from "firebase-admin/firestore";
+import {
+  FieldValue,
+  type DocumentReference,
+  type Firestore,
+} from "firebase-admin/firestore";
 import { buildPaymentInstructionsEmail } from "@/lib/email/payment-instructions-email";
 import { getSqyPingLogoAttachment } from "@/lib/email/logo-attachment";
 import { sendMail } from "@/lib/mailer";
@@ -309,15 +313,34 @@ export async function createStripeCheckoutForRegistration(params: {
 }
 
 export async function persistSelfServiceStripeCheckout(params: {
+  db: Firestore;
   docRef: DocumentReference;
   checkout: StripeCheckoutSessionResult;
-}): Promise<void> {
-  await params.docRef.set(
-    {
-      stripeCheckoutSessionId: params.checkout.session.id,
-      stripeCheckoutUrl: params.checkout.session.url,
-      updatedAt: FieldValue.serverTimestamp(),
-    },
-    { merge: true }
-  );
+  previousSessionId: string | null;
+}): Promise<"stored" | "superseded"> {
+  return params.db.runTransaction(async (tx) => {
+    const snap = await tx.get(params.docRef);
+    const currentId =
+      typeof snap.data()?.stripeCheckoutSessionId === "string"
+        ? snap.data()?.stripeCheckoutSessionId
+        : null;
+    const nextId = params.checkout.session.id;
+    if (
+      currentId &&
+      currentId !== params.previousSessionId &&
+      currentId !== nextId
+    ) {
+      return "superseded";
+    }
+    tx.set(
+      params.docRef,
+      {
+        stripeCheckoutSessionId: nextId,
+        stripeCheckoutUrl: params.checkout.session.url,
+        updatedAt: FieldValue.serverTimestamp(),
+      },
+      { merge: true }
+    );
+    return "stored";
+  });
 }
