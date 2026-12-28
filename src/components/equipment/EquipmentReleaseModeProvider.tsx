@@ -4,10 +4,15 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { usePathname } from "next/navigation";
 import { parseEquipmentReleaseMode, type EquipmentReleaseMode } from "@/lib/equipment/release-mode";
 
-const ReleaseModeContext = createContext<EquipmentReleaseMode>("disabled");
+type ReleaseState =
+  | { status: "loading" | "unavailable"; mode: "disabled" }
+  | { status: "ready"; mode: EquipmentReleaseMode };
+
+const initialState: ReleaseState = { status: "loading", mode: "disabled" };
+const ReleaseModeContext = createContext<ReleaseState>(initialState);
 
 export function EquipmentReleaseModeProvider({ children }: { children: ReactNode }) {
-  const [mode, setMode] = useState<EquipmentReleaseMode>("disabled");
+  const [state, setState] = useState<ReleaseState>(initialState);
   const pathname = usePathname();
   useEffect(() => {
     const controller = new AbortController();
@@ -17,15 +22,22 @@ export function EquipmentReleaseModeProvider({ children }: { children: ReactNode
     }).then(async (response) => {
       if (!response.ok) throw new Error("release mode unavailable");
       const data = await response.json();
-      if (!controller.signal.aborted) setMode(parseEquipmentReleaseMode(data.mode));
+      if (!controller.signal.aborted) {
+        setState({ status: "ready", mode: parseEquipmentReleaseMode(data.mode) });
+      }
     }).catch(() => {
-      if (!controller.signal.aborted) setMode("disabled");
+      if (!controller.signal.aborted) setState({ status: "unavailable", mode: "disabled" });
     });
     return () => controller.abort();
   }, [pathname]);
-  return <ReleaseModeContext.Provider value={mode}>{children}</ReleaseModeContext.Provider>;
+  return <ReleaseModeContext.Provider value={state}>{children}</ReleaseModeContext.Provider>;
 }
 
-export function useEquipmentReleaseMode() {
+export function useEquipmentReleaseState() {
   return useContext(ReleaseModeContext);
+}
+
+/** Fail closed until the mode is known. Server gates remain authoritative. */
+export function useEquipmentReleaseMode() {
+  return useEquipmentReleaseState().mode;
 }

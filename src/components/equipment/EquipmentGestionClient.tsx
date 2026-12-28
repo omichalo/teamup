@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Alert, Badge, Button, Container, Tab } from "@mui/material";
 import ArrowBack from "@mui/icons-material/ArrowBack";
 import { PageHeader, SectionTabs, TabPanel } from "@/components/ui";
-import { useEquipmentReleaseMode } from "./EquipmentReleaseModeProvider";
+import { useEquipmentReleaseState } from "./EquipmentReleaseModeProvider";
 import { useAuth } from "@/hooks/useAuth";
 import {
   canRecordEquipmentPayment,
@@ -33,7 +33,7 @@ function isEquipmentReferentialTab(tab: EquipmentGestionTabId): boolean {
 
 export function EquipmentGestionClient() {
   const { user } = useAuth();
-  const mode = useEquipmentReleaseMode();
+  const { mode, status } = useEquipmentReleaseState();
   const staff = user?.role ? isEquipmentStaff(user.role) : false;
   const canPay = user?.role ? canRecordEquipmentPayment(user.role) : false;
   const subtitle = staff
@@ -57,8 +57,17 @@ export function EquipmentGestionClient() {
     selected?.scrollIntoView({ inline: "center", block: "nearest" });
   }, [tabIndex, tabs.length, user?.role]);
 
-  if (!user?.role || mode === "disabled") {
+  if (!user?.role || status === "loading") {
     return <EquipmentGestionPageSkeleton />;
+  }
+
+  if (mode === "disabled") {
+    return (
+      <Container maxWidth="lg" sx={{ py: { xs: 2, md: 3 } }}>
+        <PageHeader title="Gestion matériel" />
+        <Alert severity="warning">Boutique temporairement indisponible.</Alert>
+      </Container>
+    );
   }
 
   if (mode !== "open") {

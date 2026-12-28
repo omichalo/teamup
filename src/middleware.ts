@@ -3,6 +3,8 @@ import type { NextRequest } from "next/server";
 import { adminAuth } from "@/lib/firebase-admin";
 import { USER_ROLES, resolveRole, hasAnyRole, hasPlayerLikeAccess } from "@/lib/auth/roles";
 import { validateInternalRedirect } from "@/lib/auth/redirect-utils";
+import { applyNoStoreHeaders } from "@/lib/http/cache-headers";
+import { canAccessEquipmentBackoffice } from "@/lib/equipment/access";
 import { isPublicEquipmentShopPath } from "@/lib/equipment/public-shop-path";
 
 const PROTECTED_PREFIXES = [
@@ -12,6 +14,7 @@ const PROTECTED_PREFIXES = [
   "/disponibilites",
   "/equipes",
   "/joueurs",
+  "/joueurs-firestore",
   "/joueur",
   "/settings",
   "/club",
@@ -34,13 +37,27 @@ const PUBLIC_ROUTES = [
 // Routes publiques en match exact (utile pour les pages-redirections).
 const PUBLIC_EXACT_ROUTES = ["/club"];
 
+function matchesRoute(pathname: string, route: string): boolean {
+  return pathname === route || pathname.startsWith(`${route}/`);
+}
+
+function redirect(req: NextRequest, pathname: string, login = false) {
+  const url = req.nextUrl.clone();
+  url.pathname = pathname;
+  url.search = "";
+  if (login) {
+    url.searchParams.set("next", validateInternalRedirect(req.nextUrl.pathname + req.nextUrl.search));
+  }
+  return applyNoStoreHeaders(NextResponse.redirect(url));
+}
+
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
   // Exclure les routes publiques
   if (
     PUBLIC_EXACT_ROUTES.includes(pathname) ||
-    PUBLIC_ROUTES.some((route) => pathname.startsWith(route)) ||
+    PUBLIC_ROUTES.some((route) => matchesRoute(pathname, route)) ||
     isPublicEquipmentShopPath(pathname)
   ) {
     return NextResponse.next();
@@ -48,21 +65,14 @@ export async function middleware(req: NextRequest) {
 
   // Protéger la racine et les autres préfixes protégés
   const isProtected =
-    pathname === "/" || PROTECTED_PREFIXES.some((p) => pathname.startsWith(p));
+    pathname === "/" || PROTECTED_PREFIXES.some((p) => matchesRoute(pathname, p));
 
   if (!isProtected) {
     return NextResponse.next();
   }
 
   const cookie = req.cookies.get("__session")?.value;
-  if (!cookie) {
-    const url = req.nextUrl.clone();
-    url.pathname = "/login";
-    // Valider le pathname pour éviter les open redirects
-    const safeNext = validateInternalRedirect(pathname);
-    url.searchParams.set("next", safeNext);
-    return NextResponse.redirect(url);
-  }
+  if (!cookie) return redirect(req, "/login", true);
 
   try {
     const decoded = await adminAuth.verifySessionCookie(cookie, true);
@@ -71,38 +81,35 @@ export async function middleware(req: NextRequest) {
     const role = resolveRole(decoded.role as string | undefined);
 
     // Vérification de rôle pour la route /admin (admin uniquement)
-    if (pathname.startsWith("/admin") || pathname.startsWith("/swagger")) {
+    if (matchesRoute(pathname, "/admin") || matchesRoute(pathname, "/swagger")) {
       if (!hasAnyRole(role, [USER_ROLES.ADMIN])) {
         // Rediriger vers la page d'accueil si l'utilisateur n'est pas admin
-        const url = req.nextUrl.clone();
-        url.pathname = "/";
-        return NextResponse.redirect(url);
+        return redirect(req, "/");
       }
     }
 
     // Vérification de rôle pour les pages admin/coach (compositions, disponibilites, joueurs, equipes)
-    const adminCoachPages = ["/compositions", "/disponibilites", "/joueurs", "/equipes"];
-    if (adminCoachPages.some((page) => pathname.startsWith(page))) {
+    const adminCoachPages = ["/compositions", "/disponibilites", "/joueurs", "/joueurs-firestore", "/equipes"];
+    if (adminCoachPages.some((page) => matchesRoute(pathname, page))) {
       if (!hasAnyRole(role, [USER_ROLES.ADMIN, USER_ROLES.COACH])) {
         // Rediriger vers la page joueur si l'utilisateur est un joueur, sinon vers la page d'accueil
-        const url = req.nextUrl.clone();
-        url.pathname = hasPlayerLikeAccess(role) ? "/joueur" : "/";
-        return NextResponse.redirect(url);
+        return redirect(req, hasPlayerLikeAccess(role) ? "/joueur" : "/");
       }
     }
 
-    return NextResponse.next();
+    if (matchesRoute(pathname, "/club/materiel/gestion") && !canAccessEquipmentBackoffice(role)) {
+      return redirect(req, "/");
+    }
+
+    return applyNoStoreHeaders(NextResponse.next());
   } catch {
-    const url = req.nextUrl.clone();
-    url.pathname = "/login";
-    // Valider le pathname pour éviter les open redirects
-    const safeNext = validateInternalRedirect(pathname);
-    url.searchParams.set("next", safeNext);
-    return NextResponse.redirect(url);
+    return redirect(req, "/login", true);
   }
 }
 
 export const config = {
+  // Firebase Admin uses Node.js APIs. Next.js 15.5 supports Node middleware.
+  runtime: "nodejs",
   matcher: [
     /*
      * Match all request paths except for the ones starting with:
