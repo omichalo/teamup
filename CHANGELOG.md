@@ -13,6 +13,21 @@ La version courante est aussi celle de `package.json` et de `GET /api/health`.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-28
+
+### Nouveautés
+- Préparation de la boutique matériel : seuls l’admin et la secrétaire peuvent consulter et préparer le catalogue (articles, tarifs club, rayons, photos, partenaires). Les autres profils ne voient ni le catalogue ni la gestion. L'accès des adhérents et les ventes restent fermés en production.
+
+### Corrections
+- Paiement d'une adhésion : contrôle de la session Stripe existante avant création d'un nouveau paiement, rapprochement du paiement confirmé avec le dossier et protection contre les doublons. Une session ouverte n'est réutilisée que si le montant est encore le bon ; le retour depuis Stripe conserve la session ; le secrétariat renvoie le mail de solde même si le lien est réutilisé, et les échéances restantes sont bien annulées.
+- Connexion et autorisations : les pages privées imposent une redirection serveur et une vérification de session et de rôle ; une boutique fermée répond désormais en page introuvable, sans aperçu transitoire.
+- Boutique (recette uniquement pour les ventes) : panier résilient, suivi des commandes, fiabilisation des encaissements, annulations, réceptions et inventaire.
+
+### À savoir
+- Le projet Firebase de production reste plafonné au mode préparation par le serveur, y compris si le flag Firestore demande l'ouverture. Une release distincte sera nécessaire pour autoriser les ventes.
+- Règles Firestore et Storage actualisées avec le lot. Les environnements de recette et de production sont séparés ; les clés Stripe live sont refusées hors production.
+- L'ouverture commerciale reste soumise à une recette complémentaire, à la validation du catalogue et à une décision explicite.
+
 ## [0.2.3] - 2026-12-22
 
 ### Corrections

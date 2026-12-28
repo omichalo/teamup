@@ -28,6 +28,7 @@ import {
 import { canBypassSlotEnrollmentClose } from "@/lib/club-registration-config/slot-enrollments";
 import { createRegistrationWithIdempotency } from "@/lib/club-registration/create-registration-with-idempotency";
 import { syncRosterAfterRegistrationChange } from "@/lib/championship/sync-after-registration";
+import { reconcileRegistrationStripePayment } from "@/lib/club-registration/payment/confirm-stripe-checkout-session";
 import {
   findRegistrationLicenseConflicts,
   formatBlockingLicenseConflictMessage,
@@ -94,9 +95,15 @@ export async function GET(req: Request) {
       return jsonNoStore({ error: "Accès refusé" }, { status: 403 });
     }
 
+    await reconcileRegistrationStripePayment({
+      db,
+      registrationId: id,
+      actorUid: decoded.uid,
+    });
+    const liveSnap = await db.collection(COLLECTION).doc(id).get();
     const registration = await hydrateRegistrationFfttLookup(
       db,
-      mapRegistrationDocToClient(snap)
+      mapRegistrationDocToClient(liveSnap.exists ? liveSnap : snap)
     );
 
     return jsonNoStore({ registration }, { status: 200 });

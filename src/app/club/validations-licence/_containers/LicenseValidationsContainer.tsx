@@ -6,14 +6,12 @@ import {
   Box,
   Button,
   Container,
-  Paper,
   Tab,
-  Tabs,
 } from "@mui/material";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import PaymentsOutlinedIcon from "@mui/icons-material/PaymentsOutlined";
 import VerifiedUserOutlinedIcon from "@mui/icons-material/VerifiedUserOutlined";
-import { PageHeader } from "@/components/ui";
+import { PageHeader, SectionTabs } from "@/components/ui";
 import type { LicenseValidationListItem } from "@/lib/license-validation/map-registration";
 import { LicenseValidationLicenseDetailPanel } from "@/components/license-validation/LicenseValidationLicenseDetailPanel";
 import { LicenseValidationListPanel } from "@/components/license-validation/LicenseValidationListPanel";
@@ -144,27 +142,26 @@ export function LicenseValidationsContainer() {
           marginBottom={2}
         />
 
-        <Paper sx={{ px: { xs: 1, sm: 2 }, pt: 1, pb: 1 }}>
-          <Tabs
-            value={workspace}
-            onChange={(_event, value: LicenseValidationWorkspace) => setWorkspace(value)}
-            variant="fullWidth"
-            aria-label="Espaces licences et encaissements"
-          >
-            <Tab
-              value="licenses"
-              icon={<VerifiedUserOutlinedIcon />}
-              iconPosition="start"
-              label={LICENSE_VALIDATION_WORKSPACE_LABELS.licenses}
-            />
-            <Tab
-              value="payments"
-              icon={<PaymentsOutlinedIcon />}
-              iconPosition="start"
-              label={LICENSE_VALIDATION_WORKSPACE_LABELS.payments}
-            />
-          </Tabs>
-        </Paper>
+        <SectionTabs
+          value={workspace}
+          onChange={(_event, value: LicenseValidationWorkspace) => setWorkspace(value)}
+          variant="fullWidth"
+          aria-label="Espaces licences et encaissements"
+          marginBottom={2}
+        >
+          <Tab
+            value="licenses"
+            icon={<VerifiedUserOutlinedIcon />}
+            iconPosition="start"
+            label={LICENSE_VALIDATION_WORKSPACE_LABELS.licenses}
+          />
+          <Tab
+            value="payments"
+            icon={<PaymentsOutlinedIcon />}
+            iconPosition="start"
+            label={LICENSE_VALIDATION_WORKSPACE_LABELS.payments}
+          />
+        </SectionTabs>
 
         {error && workspace === "licenses" ? (
           <Alert severity="error" sx={{ mt: 2 }}>

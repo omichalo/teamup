@@ -94,6 +94,10 @@ checkout.session.completed
    representant legal, ou au compte soumetteur selon les donnees disponibles.
 6. Lorsque Stripe envoie `checkout.session.completed`, le webhook marque le
    dossier comme paye.
+7. Le retour navigateur (`?payment=success`) ne marque jamais le paiement.
+   Si le webhook manque, le serveur relit la session Checkout stockee et
+   applique la meme confirmation. L'ecran attend cette confirmation avant
+   de reproposer **Payer en ligne**.
 
 ## Paiement en plusieurs fois (BNPL)
 

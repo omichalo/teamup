@@ -102,6 +102,8 @@ describe("buildRoleHomeContent", () => {
       "/club/creneaux",
       "/club/presences/essais",
       "/club/stages",
+      "/club/materiel",
+      "/club/materiel/commandes",
       "/club/idees",
     ]);
   });
@@ -112,7 +114,37 @@ describe("buildRoleHomeContent", () => {
       "/club/mes-inscriptions",
       "/club/ma-fiche",
       "/club/notes-de-frais",
+      "/club/materiel",
+      "/club/materiel/commandes",
       "/club/idees",
     ]);
+  });
+
+  it("keeps treasurer equipment cards out of the expenses section", () => {
+    const content = buildRoleHomeContent(USER_ROLES.TREASURER);
+    const expenses = content.sections.find((section) => section.id === "tresorerie");
+    const club = content.sections.find((section) => section.id === "club");
+    expect(expenses?.items.map((item) => item.href)).not.toContain(
+      "/club/materiel/gestion",
+    );
+    expect(club?.items.map((item) => item.href)).toEqual([
+      "/club/materiel/gestion",
+      "/club/materiel",
+      "/club/materiel/commandes",
+      "/club/idees",
+    ]);
+    expect(
+      club?.items.find((item) => item.href === "/club/materiel/gestion")
+        ?.description,
+    ).toBe("Relancer les impayés matériel et enregistrer les règlements.");
+  });
+
+  it("does not mention equipment collections on the coach gestion card", () => {
+    const gestion = buildRoleHomeContent(USER_ROLES.COACH)
+      .sections.flatMap((section) => section.items)
+      .find((item) => item.href === "/club/materiel/gestion");
+    expect(gestion?.description).toBe(
+      "Préparer les commandes, commander le matériel manquant, puis remettre au gymnase.",
+    );
   });
 });

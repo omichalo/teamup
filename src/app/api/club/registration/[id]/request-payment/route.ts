@@ -41,6 +41,7 @@ import {
   isRegistrationPaymentSettled,
   resolveSettledRequestPaymentAction,
 } from "@/lib/club-registration/resolve-settled-request-payment";
+import { reconcileRegistrationStripePayment } from "@/lib/club-registration/payment/confirm-stripe-checkout-session";
 import { dispatchPaymentConfirmedEmail } from "@/lib/email/dispatch-payment-confirmed-email";
 import { buildMesInscriptionsUrl } from "@/lib/club-registration/mes-inscriptions-url";
 import { formatPersonDisplayName } from "@/lib/shared/person-name-format";
@@ -90,7 +91,13 @@ export async function POST(
       return jsonNoStore({ error: "Dossier introuvable" }, { status: 404 });
     }
 
-    const data = snap.data() ?? {};
+    await reconcileRegistrationStripePayment({
+      db,
+      registrationId: id,
+      actorUid: decoded.uid,
+    });
+    const refreshed = await docRef.get();
+    const data = refreshed.data() ?? snap.data() ?? {};
     const requestedAmount = body.amountCents ?? data.paymentAmountCents;
 
     const adherentName =

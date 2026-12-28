@@ -34,12 +34,20 @@ import { buildMemberProfileHref } from "@/lib/member-profile/urls";
 type Props = {
   registration: MesInscriptionSummary;
   highlighted?: boolean;
+  hidePayOnline?: boolean;
   onPaymentError: (message: string | null) => void;
+  onCheckoutStart: () => void;
 };
 
 export const MesInscriptionRegistrationCard = forwardRef<HTMLDivElement, Props>(
   function MesInscriptionRegistrationCard(
-    { registration: r, highlighted = false, onPaymentError },
+    {
+      registration: r,
+      highlighted = false,
+      hidePayOnline = false,
+      onPaymentError,
+      onCheckoutStart,
+    },
     ref
   ) {
     const statusPresentation = resolveMesInscriptionStatusPresentation(
@@ -165,7 +173,17 @@ export const MesInscriptionRegistrationCard = forwardRef<HTMLDivElement, Props>(
             >
               Voir la fiche
             </Button>
-            <MesInscriptionPayOnlineButton registration={r} onError={onPaymentError} />
+            {hidePayOnline ? (
+              <Typography variant="caption" color="text.secondary">
+                Confirmation du paiement en cours…
+              </Typography>
+            ) : (
+              <MesInscriptionPayOnlineButton
+                registration={r}
+                onError={onPaymentError}
+                onCheckoutStart={onCheckoutStart}
+              />
+            )}
             <RegistrationPaymentDocumentsActions
               registrationId={r.id}
               invoiceAvailable={Boolean(r.invoiceAvailable)}

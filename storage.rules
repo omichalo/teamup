@@ -17,6 +17,10 @@ service firebase.storage {
       allow read, write: if false;
     }
 
+    match /equipment-products/{allPaths=**} {
+      allow read, write: if false;
+    }
+
     // Tout le reste : refuser par défaut (pas d’ouverture large).
     match /{allPaths=**} {
       allow read, write: if false;

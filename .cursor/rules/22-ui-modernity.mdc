@@ -10,7 +10,7 @@ alwaysApply: false
 
 ## Primitives & charte (obligatoire)
 
-- Réutiliser `PageHeader`, `SectionCard`, `ResponsiveDialog`, `FilterCard`, `TabPanel` (`@/components/ui`) — ne pas réinventer un header ou une carte maison.
+- Réutiliser `PageHeader`, `SectionCard`, `ResponsiveDialog`, `FilterCard`, `TabPanel`, `SectionTabs` (`@/components/ui`) — ne pas réinventer un header, une carte ou une barre d’onglets maison.
 - Couleurs / rayons / boutons / Alert / Chip : hériter de `src/theme/sqyping-theme.ts` (bleu `#28306d`, orange secondaire). Pas de thème générique (violet, cream terracotta, dark mode improvisé).
 - Titres de page : `pageMetadata` (cf. `10-nextjs-app-router.mdc`). Microcopy : `20-ui-and-state.mdc` + skill `teamup-ux-copy`.
 
@@ -24,8 +24,17 @@ alwaysApply: false
 
 - Champs liés (dates, horaires) : `Stack direction={{ xs: "column", sm: "row" }}`.
 - Actions de formulaire / dialog : stack `column-reverse` sur `xs`, row sur `sm+` ; boutons stretch sur mobile.
-- Onglets : surface paper + bordure légère ; `variant="scrollable"` + `allowScrollButtonsMobile`.
+- Onglets : `SectionTabs` (surface paper, rayon carte) ; le souligné marque l’onglet actif ; `variant="scrollable"` + `allowScrollButtonsMobile`.
 - Recherche / filtre : `TextField` + `InputAdornment` (icône Search).
+
+## Transitions de pages
+
+- Dès qu’on quitte une page, afficher le **squelette de la page cible** (ou un loader métier si la cible n’est pas un écran TeamUp, ex. Stripe). Ne pas laisser la page courante à l’écran pendant le chargement.
+- Chaque nouvelle route `src/app/**/page.tsx` a un `loading.tsx` du **même segment feuille** (pas un `loading.tsx` parent qui enveloppe d’autres pages).
+- `AuthGuard` reçoit un `loadingFallback` identique à ce squelette, pour éviter le spinner plein écran.
+- Le chargement client reprend le même squelette que `loading.tsx`. Pas de `CircularProgress` seul au centre d’une page de parcours.
+- Départ vers Stripe : écran d’attente métier (« Ouverture du paiement sécurisé ») jusqu’à la redirection. Retour Stripe : squelette de la page de destination, puis le contenu.
+- Référence : parcours `/club/materiel` (`loading.tsx`, skeletons de route, handoff paiement).
 
 ## Responsive & tactile
 

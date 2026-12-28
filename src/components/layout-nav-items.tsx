@@ -11,11 +11,14 @@ import {
   Groups,
   Home,
   HowToReg,
+  Inventory2,
+  ListAlt,
   Person,
   PersonSearch,
   PlaylistAddCheck,
   RateReview,
   ReceiptLong,
+  ShoppingBag,
   Sports,
   TableChart,
   BarChart,
@@ -154,6 +157,21 @@ const NAV = {
     label: "Stages",
     href: "/club/stages",
     icon: <Sports />,
+  },
+  boutiqueMateriel: {
+    label: "Boutique",
+    href: "/club/materiel",
+    icon: <ShoppingBag />,
+  },
+  mesCommandesMateriel: {
+    label: "Mes commandes",
+    href: "/club/materiel/commandes",
+    icon: <ListAlt />,
+  },
+  materielGestion: {
+    label: "Gestion matériel",
+    href: "/club/materiel/gestion",
+    icon: <Inventory2 />,
   },
 } as const satisfies Record<string, LayoutNavigationItem>;
 

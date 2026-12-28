@@ -1,6 +1,6 @@
 {
   "name": "teamup",
-  "version": "0.2.3",
+  "version": "0.3.0",
   "private": true,
   "engines": {
     "node": ">=22.12.0"
@@ -14,7 +14,7 @@
     "dev:ensure": "bash scripts/ensure-dev-server.sh",
     "dev:no-turbo": "next dev",
     "build": "next build",
-    "postbuild": "node scripts/prepare-standalone.mjs",
+    "postbuild": "node scripts/check-middleware-build.mjs && node scripts/prepare-standalone.mjs",
     "deploy:firestore:prod": "firebase deploy --only firestore:rules,firestore:indexes --project sqyping-teamup",
     "deploy:firestore:dev": "firebase deploy --only firestore:rules,firestore:indexes --project sqyping-teamup-dev",
     "build:strict": "tsc --noEmit && next build",
@@ -39,6 +39,7 @@
     "release:inventory": "node scripts/release-inventory.mjs",
     "release:dependabot": "node scripts/release-dependabot.mjs",
     "smoke:web": "bash scripts/smoke-web.sh",
+    "emulators": "firebase emulators:start --only auth,firestore,storage,functions",
     "emulators:smoke": "bash scripts/emulators-smoke.sh",
     "prepare": "husky"
   },
@@ -75,7 +76,7 @@
     "react-beautiful-dnd": "^13.1.1",
     "react-dom": "19.1.0",
     "react-hook-form": "^7.62.0",
-    "sanitize-html": "^2.18.1",
+    "sanitize-html": "^2.18.2",
     "swagger-ui-dist": "^5.34.0",
     "tweetnacl": "^1.0.3",
     "yup": "^1.7.0",
@@ -107,7 +108,7 @@
     "typescript": "^5"
   },
   "overrides": {
-    "axios": "^0.34.0",
+    "axios": "^0.36.0",
     "form-data": "^4.0.6",
     "undici": "^6.29.1",
     "uuid": "^11.1.1",

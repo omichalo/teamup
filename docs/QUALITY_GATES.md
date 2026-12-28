@@ -55,7 +55,7 @@ npm run smoke:web
 npm run emulators:smoke
 ```
 - Build les Firebase Functions
-- Démarre les emulators Firebase
+- Démarre les emulators Auth, Firestore, Storage et Functions
 - Vérifie que les emulators répondent
 - Arrête les emulators
 - **Utilisation**: Avant de déployer des Functions
@@ -74,11 +74,13 @@ La CI GitHub Actions exécute automatiquement:
 
 1. **Lint**: Vérifie le code avec ESLint (`eslint` en ligne de commande)
 2. **File sizes**: `npm run check:file-sizes` (plafonds universels `src/`, manifeste legacy)
-3. **Type-check**: Vérifie les types TypeScript
-3. **Tests**: `npm test -- --ci` (Jest, sans collecte de coverage — rapidité ; seuils coverage pour `npm run test:coverage` en local ou job dédié si besoin)
-4. **Build**: Compile l'application Next.js (**inclut ESLint** comme ci-dessus, doublon acceptable pour une détection précoce dans les logs de job)
-5. **TODO Check**: Vérifie qu'il n'y a pas de TODO dans le code
-6. **Security Audit**: Audit npm des dépendances de production (`npm audit --omit=dev --audit-level=moderate`) — **bloquant** sur échec (job CI `Security Audit` et workflow security-scan). Un rapport full (incl. devDependencies) est exporté en artifact pour les advisories sans patch upstream.
+3. **Page titles**: `npm run check:page-titles`
+4. **Staging env**: sur `staging`, la CI n’injecte que les vars `*_DEV` / `*_STAGING` (aucun repli prod) ; `scripts/assert-ci-staging-env.mjs` refuse une config Firebase / URL hors projet `sqyping-teamup-dev`
+5. **Type-check**: Vérifie les types TypeScript
+6. **Tests**: `npm test -- --ci` (Jest, sans collecte de coverage — rapidité ; seuils coverage pour `npm run test:coverage` en local ou job dédié si besoin)
+7. **Build**: Compile l'application Next.js (**inclut ESLint** comme ci-dessus, doublon acceptable pour une détection précoce dans les logs de job)
+8. **TODO Check**: Vérifie qu'il n'y a pas de TODO dans le code
+9. **Security Audit**: Audit npm des dépendances de production (`npm audit --omit=dev --audit-level=moderate`) — **bloquant** sur échec (job CI `Security Audit` et workflow security-scan). Un rapport full (incl. devDependencies) est exporté en artifact pour les advisories sans patch upstream.
 
 Le déploiement App Hosting (staging / prod) est déclenché par Firebase au merge sur `staging` ou `main` (option C). La CI GitHub ne déploie pas l’application.
 

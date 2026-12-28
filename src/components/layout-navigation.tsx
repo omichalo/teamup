@@ -87,6 +87,8 @@ export function buildLayoutNavigation(
       NAV.nouvelleAdhesion,
       NAV.mesDossiers,
       NAV.maFiche,
+      NAV.boutiqueMateriel,
+      NAV.mesCommandesMateriel,
       NAV.mesNotesDeFrais,
       NAV.boiteIdees,
     ];
@@ -112,11 +114,11 @@ export function buildLayoutNavigation(
       const clubItems: LayoutNavigationItem[] = [];
       if (isBoardMember) {
         clubItems.push(
-          NAV.presences,
-          NAV.creneaux,
-          NAV.presencesEssais,
-          NAV.stages,
-        );
+        NAV.presences,
+        NAV.creneaux,
+        NAV.presencesEssais,
+        NAV.stages,
+      );
       }
       if (isAssistantSecretary) {
         clubItems.push(NAV.stages);
@@ -138,6 +140,9 @@ export function buildLayoutNavigation(
       primary: [
         NAV.accueilStaff,
         NAV.notesDeFraisGestion,
+        NAV.materielGestion,
+        NAV.boutiqueMateriel,
+        NAV.mesCommandesMateriel,
         NAV.mesNotesDeFrais,
         NAV.boiteIdees,
       ],
@@ -177,7 +182,14 @@ export function buildLayoutNavigation(
         {
           id: "club",
           label: "Vie du club",
-          items: [NAV.presences, NAV.creneaux, NAV.stages],
+          items: [
+            NAV.presences,
+            NAV.creneaux,
+            NAV.stages,
+            NAV.boutiqueMateriel,
+            NAV.mesCommandesMateriel,
+            NAV.materielGestion,
+          ],
         },
       ],
     };
@@ -226,6 +238,9 @@ export function buildLayoutNavigation(
             NAV.creneaux,
             NAV.stages,
             NAV.presencesEssais,
+            NAV.boutiqueMateriel,
+            NAV.mesCommandesMateriel,
+            NAV.materielGestion,
           ],
         },
       ],
@@ -259,7 +274,14 @@ export function buildLayoutNavigation(
       {
         id: "club",
         label: "Vie du club",
-        items: [NAV.presences, NAV.creneaux, NAV.stages],
+        items: [
+          NAV.presences,
+          NAV.creneaux,
+          NAV.stages,
+          NAV.boutiqueMateriel,
+          NAV.mesCommandesMateriel,
+          NAV.materielGestion,
+        ],
       },
     ],
   };

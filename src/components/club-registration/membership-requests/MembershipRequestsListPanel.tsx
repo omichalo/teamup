@@ -12,7 +12,6 @@ import {
   InputAdornment,
   Stack,
   Tab,
-  Tabs,
   TextField,
   Typography,
 } from "@mui/material";
@@ -46,6 +45,7 @@ import {
   type ManagedListQueueViewId,
 } from "@/lib/club-registration/managed-list-saved-views";
 import { formatPersonDisplayName } from "@/lib/shared/person-name-format";
+import { SectionTabs } from "@/components/ui";
 
 function formatDate(iso: string | null | undefined): string {
   if (!iso) return "-";
@@ -201,7 +201,7 @@ export function MembershipRequestsListPanel({
       />
 
       {pipelineTabs.length > 0 ? (
-        <Tabs
+        <SectionTabs
           value={activeTabIndex >= 0 ? activeTabIndex : false}
           variant="scrollable"
           scrollButtons="auto"
@@ -227,7 +227,7 @@ export function MembershipRequestsListPanel({
               />
             );
           })}
-        </Tabs>
+        </SectionTabs>
       ) : null}
       </Stack>
 

@@ -18,6 +18,7 @@ import { resolveManagedListJerseyFollowUpFilter } from "@/lib/club-registration/
 import { resolveManagedListRegistrationCertificateFollowUpFilter } from "@/lib/club-registration/registration-certificate-follow-up";
 import { resolveManagedListAidReceiptFilter } from "@/lib/club-registration/payment/aid-receipt";
 import { resolveManagedListPaymentSupplementFilter } from "@/lib/club-registration/payment/supplement-managed-filter";
+import { reconcileRegistrationsStripePayments } from "@/lib/club-registration/payment/confirm-stripe-checkout-session";
 
 const MANAGER_ROLES = [USER_ROLES.ADMIN, USER_ROLES.SECRETARY] as const;
 
@@ -88,15 +89,33 @@ export async function GET(req: Request) {
         cursor,
         searchQuery,
       });
+      await reconcileRegistrationsStripePayments({
+        db,
+        registrationIds: page.registrations.map((registration) => registration.id),
+        actorUid: decoded.uid,
+      });
+      const refreshed = await listManagedRegistrations(db, {
+        statusFilter,
+        medicalCertificateFilter,
+        ppsFollowUpFilter,
+        criteriumFederalFilter,
+        jerseyFollowUpFilter,
+        registrationCertificateFollowUpFilter,
+        aidReceiptFilter,
+        paymentSupplementFilter,
+        pageSize,
+        cursor,
+        searchQuery,
+      });
 
       return jsonNoStore(
         {
-          registrations: page.registrations,
+          registrations: refreshed.registrations,
           pageInfo: {
-            hasNextPage: page.hasNextPage,
-            nextCursor: page.nextCursor,
-            searchMode: page.searchMode,
-            totalMatched: page.totalMatched ?? null,
+            hasNextPage: refreshed.hasNextPage,
+            nextCursor: refreshed.nextCursor,
+            searchMode: refreshed.searchMode,
+            totalMatched: refreshed.totalMatched ?? null,
           },
         },
         { status: 200 }
@@ -107,6 +126,12 @@ export async function GET(req: Request) {
        la dépendance à l'index composite `submitterUid + submittedAt desc`
        déclaré dans firestore.indexes.json mais qui peut ne pas être encore
        déployé sur l'environnement courant). */
+    const listed = await listPersonalRegistrations(db, decoded.uid);
+    await reconcileRegistrationsStripePayments({
+      db,
+      registrationIds: listed.registrations.map((registration) => registration.id),
+      actorUid: decoded.uid,
+    });
     const { registrations } = await listPersonalRegistrations(db, decoded.uid);
 
     return jsonNoStore({ registrations }, { status: 200 });

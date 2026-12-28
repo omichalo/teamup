@@ -19,6 +19,14 @@
 - [ ] DialogActions stacked on `xs`
 - [ ] Search adornment on filters
 
+### Transitions
+
+- [ ] `loading.tsx` on the leaf route, skeleton matches the target page
+- [ ] `AuthGuard` `loadingFallback` uses that same skeleton
+- [ ] Client loading reuses the skeleton; no lone page-level `CircularProgress`
+- [ ] Leaving for Stripe shows a payment handoff; return shows the destination skeleton
+- [ ] Current page is not left on screen during navigation
+
 ### Responsive
 
 - [ ] No horizontal overflow

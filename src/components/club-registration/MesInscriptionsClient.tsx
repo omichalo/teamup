@@ -3,11 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
-  Box,
   Button,
   Card,
   CardContent,
-  CircularProgress,
   Container,
   Stack,
   Typography,
@@ -21,6 +19,8 @@ import { ADHERENT_PAYMENT_EMAIL_LANDING_ALERT, ADHERENT_PAYMENT_PENDING_ALERT, A
 import { canSelfServiceCheckout } from "@/lib/club-registration/self-service-checkout";
 import { resolveMesInscriptionSupplementDue } from "@/lib/club-registration/mes-inscription-supplement-display";
 import { MesInscriptionRegistrationCard } from "@/components/club-registration/MesInscriptionRegistrationCard";
+import { AdhesionCheckoutHandoff } from "@/components/club-registration/AdhesionCheckoutHandoff";
+import { MesInscriptionsPageSkeleton } from "@/components/club-registration/AdhesionRouteSkeletons";
 import {
   isMesInscriptionPaid,
   type MesInscriptionSummary,
@@ -40,13 +40,27 @@ export function MesInscriptionsClient() {
   const [loading, setLoading] = useState(true);
   const [registrations, setRegistrations] = useState<MesInscriptionSummary[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [pollTimedOut, setPollTimedOut] = useState(false);
+  const [checkoutPending, setCheckoutPending] = useState(false);
   const highlightCardRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        setCheckoutPending(false);
+      }
+    };
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, []);
+
+  useEffect(() => {
     let cancelled = false;
-    (async () => {
-      setLoading(true);
-      setError(null);
+    async function load(showSpinner: boolean) {
+      if (showSpinner) {
+        setLoading(true);
+        setError(null);
+      }
       try {
         const res = await fetch("/api/club/registrations", {
           credentials: "include",
@@ -64,9 +78,10 @@ export function MesInscriptionsClient() {
           setError("Connexion impossible avec le serveur.");
         }
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled && showSpinner) setLoading(false);
       }
-    })();
+    }
+    void load(true);
     return () => {
       cancelled = true;
     };
@@ -84,6 +99,37 @@ export function MesInscriptionsClient() {
         : null,
     [registrations, paymentBanner, registrationFocusId]
   );
+
+  const awaitingStripeConfirm = Boolean(
+    paymentBanner === "success" &&
+      paymentJustCompleted &&
+      !isMesInscriptionPaid(paymentJustCompleted) &&
+      canSelfServiceCheckout(paymentJustCompleted) &&
+      !pollTimedOut
+  );
+
+  useEffect(() => {
+    if (!awaitingStripeConfirm) {
+      return;
+    }
+    let attempts = 0;
+    const timer = window.setInterval(() => {
+      attempts += 1;
+      void fetch("/api/club/registrations", { credentials: "include" })
+        .then(async (res) => {
+          const json = (await res.json()) as MesInscriptionsApiResponse;
+          if (res.ok && !("error" in json)) {
+            setRegistrations(json.registrations);
+          }
+        })
+        .catch(() => undefined);
+      if (attempts >= 20) {
+        window.clearInterval(timer);
+        setPollTimedOut(true);
+      }
+    }, 1500);
+    return () => window.clearInterval(timer);
+  }, [awaitingStripeConfirm]);
 
   const paymentCancelledRegistration = useMemo(
     () =>
@@ -125,6 +171,14 @@ export function MesInscriptionsClient() {
     [registrations]
   );
 
+  if (checkoutPending) {
+    return <AdhesionCheckoutHandoff />;
+  }
+
+  if (loading) {
+    return <MesInscriptionsPageSkeleton />;
+  }
+
   return (
     <Container maxWidth="md" sx={{ py: { xs: 3, sm: 5 } }}>
       <Stack spacing={3}>
@@ -156,7 +210,9 @@ export function MesInscriptionsClient() {
           </Alert>
         ) : null}
 
-        {paymentBanner === "success" && paymentJustCompleted ? (
+        {paymentBanner === "success" &&
+        paymentJustCompleted &&
+        isMesInscriptionPaid(paymentJustCompleted) ? (
           <Alert severity="success">
             Paiement enregistré pour{" "}
             <strong>
@@ -169,8 +225,7 @@ export function MesInscriptionsClient() {
             {paymentJustCompleted.invoiceAvailable ||
             paymentJustCompleted.situationAvailable ||
             paymentJustCompleted.receiptAvailable ||
-            paymentJustCompleted.registrationCertificateAvailable ||
-            isMesInscriptionPaid(paymentJustCompleted) ? (
+            paymentJustCompleted.registrationCertificateAvailable ? (
               <>
                 Votre <em>état de situation</em>, vos <em>reçus</em>, votre{" "}
                 <em>attestation d&apos;inscription</em> (si le dossier est soldé) et, le
@@ -179,6 +234,22 @@ export function MesInscriptionsClient() {
             ) : (
               <>Les justificatifs apparaîtront d’ici quelques instants sur cette page.</>
             )}
+          </Alert>
+        ) : null}
+
+        {awaitingStripeConfirm ? (
+          <Alert severity="info">
+            Confirmation du paiement en cours. Cette page se met à jour toute seule.
+          </Alert>
+        ) : null}
+
+        {paymentBanner === "success" &&
+        pollTimedOut &&
+        paymentJustCompleted &&
+        !isMesInscriptionPaid(paymentJustCompleted) ? (
+          <Alert severity="warning">
+            La confirmation bancaire n’est pas encore arrivée. Rechargez la page dans un
+            instant.
           </Alert>
         ) : null}
 
@@ -199,7 +270,9 @@ export function MesInscriptionsClient() {
           <Alert severity="info">{ADHERENT_PAYMENT_EMAIL_LANDING_ALERT}</Alert>
         ) : null}
 
-        {hasPendingSelfServicePayment && !paymentLandingRegistration ? (
+        {hasPendingSelfServicePayment &&
+        !paymentLandingRegistration &&
+        !awaitingStripeConfirm ? (
           <Alert severity="warning">
             {hasSupplementDue ? ADHERENT_SUPPLEMENT_DUE_ALERT : ADHERENT_PAYMENT_PENDING_ALERT}
           </Alert>
@@ -207,11 +280,7 @@ export function MesInscriptionsClient() {
 
         {error ? <Alert severity="error">{error}</Alert> : null}
 
-        {loading ? (
-          <Box sx={{ display: "flex", justifyContent: "center", py: 6 }}>
-            <CircularProgress />
-          </Box>
-        ) : registrations.length === 0 ? (
+        {registrations.length === 0 ? (
           <Card variant="outlined">
             <CardContent>
               <Typography variant="body1" color="text.secondary">
@@ -228,7 +297,12 @@ export function MesInscriptionsClient() {
                 ref={r.id === highlightRegistrationId ? highlightCardRef : undefined}
                 registration={r}
                 highlighted={r.id === highlightRegistrationId}
-                onPaymentError={setError}
+                hidePayOnline={awaitingStripeConfirm && r.id === registrationFocusId}
+                onPaymentError={(message) => {
+                  if (message) setCheckoutPending(false);
+                  setError(message);
+                }}
+                onCheckoutStart={() => setCheckoutPending(true)}
               />
             ))}
           </Stack>

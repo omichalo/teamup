@@ -20,7 +20,7 @@ description: >-
 1. Scope one PR-sized slice
 2. API + auth roles alignment
 3. Firestore rules/indexes if new data
-4. UI primitives + microcopy + modernity
+4. UI primitives + microcopy + modernity + transitions (`loading.tsx`, squelette cible, handoff Stripe)
 5. `npm run check:dev` → then `teamup-verify-flow` / ship
 
 ## Gotchas

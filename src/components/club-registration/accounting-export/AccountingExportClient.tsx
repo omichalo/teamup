@@ -134,8 +134,9 @@ export function AccountingExportClient() {
         Génère un ZIP avec les deux formats d&apos;écritures : XIMPORT.TXT
         (Sage 50 natif) et CSV TeamUp (import paramétrable), plus tiers,
         anomalies et contrôle. Importez l&apos;un ou l&apos;autre, pas les deux.
-        Chaque ZIP est un journal complet de la saison. Les notes de frais ont
-        un export CSV dédié ci-dessous (mêmes droits : admin / secrétariat).
+        Chaque ZIP est un journal complet de la saison, adhésions et ventes
+        matériel. Les notes de frais ont un export CSV dédié ci-dessous
+        (mêmes droits : admin / secrétariat).
       </Typography>
 
       <Paper variant="outlined" sx={{ p: 2.5, mb: 2 }}>
@@ -187,7 +188,7 @@ export function AccountingExportClient() {
       {control ? (
         <Paper variant="outlined" sx={{ p: 2.5, mb: 2 }}>
           <Typography variant="h6" gutterBottom>
-            Dernier export adhésions
+            Dernier export
           </Typography>
           <Stack spacing={0.75}>
             <Typography variant="body2">
@@ -196,6 +197,10 @@ export function AccountingExportClient() {
             <Typography variant="body2">
               Dossiers avec écritures : {control.registrationsWithEntries} /{" "}
               {control.registrationsRead}
+            </Typography>
+            <Typography variant="body2">
+              Commandes matériel avec écritures :{" "}
+              {control.equipmentOrdersWithEntries} / {control.equipmentOrdersRead}
             </Typography>
             <Typography variant="body2">
               Pièces : {control.summary.pieceCount} · Lignes :{" "}

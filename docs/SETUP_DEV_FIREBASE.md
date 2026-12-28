@@ -52,6 +52,24 @@ PWD_FFTT=...
 
 Ne jamais committer `.env.local` ni les fichiers `*-firebase-adminsdk-*.json`.
 
+### Émulateurs (opt-in)
+
+Par défaut, `npm run dev` parle encore à `sqyping-teamup-dev` live. Pour isoler Auth / Firestore / Storage :
+
+```bash
+npm run emulators
+```
+
+Puis dans `.env.local` :
+
+```bash
+NEXT_PUBLIC_USE_FIREBASE_EMULATORS=true
+```
+
+Les hôtes par défaut sont `127.0.0.1:9099` (Auth), `:8080` (Firestore), `:9199` (Storage). Ce mode est refusé si le projet est `sqyping-teamup` ou si `FIREBASE_WEBAPP_CONFIG` est présent (App Hosting).
+
+`firebase-tools` récent exige **Java 21+**. Sur Mac : `brew install openjdk@21`, puis `java -version` doit afficher 21.
+
 ### `.firebaserc`
 
 ```json

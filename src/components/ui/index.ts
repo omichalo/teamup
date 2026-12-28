@@ -1,5 +1,7 @@
 export { TabPanel } from "./TabPanel";
 export type { TabPanelProps } from "./TabPanel";
+export { SectionTabs } from "./SectionTabs";
+export type { SectionTabsProps } from "./SectionTabs";
 export { FilterCard } from "./FilterCard";
 export type { FilterCardProps } from "./FilterCard";
 export { PageHeader } from "./PageHeader";

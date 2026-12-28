@@ -25,9 +25,14 @@ type ChargeMode = "online" | "remaining";
 type Props = {
   registration: SelfServiceCheckoutRecord & { id: string };
   onError: (message: string | null) => void;
+  onCheckoutStart: () => void;
 };
 
-export function MesInscriptionPayOnlineButton({ registration, onError }: Props) {
+export function MesInscriptionPayOnlineButton({
+  registration,
+  onError,
+  onCheckoutStart,
+}: Props) {
   const [loadingCharge, setLoadingCharge] = useState<ChargeMode | null>(null);
   const canPayOnline = canSelfServiceOnlineCheckout(registration);
   const canPayRemaining = canSelfServiceRemainingOverride(registration);
@@ -55,6 +60,7 @@ export function MesInscriptionPayOnlineButton({ registration, onError }: Props) 
   const handlePay = async (charge: ChargeMode) => {
     setLoadingCharge(charge);
     onError(null);
+    onCheckoutStart();
     try {
       const res = await fetch(
         `/api/club/registration/${encodeURIComponent(registration.id)}/checkout`,

@@ -4,35 +4,8 @@ import { getAuth } from "firebase-admin/auth";
 import { getStorage } from "firebase-admin/storage";
 import * as fs from "fs";
 import * as path from "path";
-
-/** Projet Firebase côté serveur : aligné sur le projet hébergé (App Hosting / Cloud Run). */
-function resolveFirebaseAdminProjectId(): string {
-  if (process.env.FIREBASE_WEBAPP_CONFIG) {
-    try {
-      const parsed = JSON.parse(process.env.FIREBASE_WEBAPP_CONFIG) as {
-        projectId?: string;
-      };
-      if (parsed.projectId?.trim()) {
-        return parsed.projectId.trim();
-      }
-    } catch {
-      // ignore invalid JSON
-    }
-  }
-
-  const cloudProject =
-    process.env.GCLOUD_PROJECT?.trim() ||
-    process.env.GOOGLE_CLOUD_PROJECT?.trim();
-  if (cloudProject) {
-    return cloudProject;
-  }
-
-  return (
-    process.env.FB_PROJECT_ID?.trim() ||
-    process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID?.trim() ||
-    "sqyping-teamup"
-  );
-}
+import { resolveEffectiveFirebaseAdminProjectId } from "@/lib/firebase-admin-project";
+import { applyFirebaseAdminEmulatorEnv } from "@/lib/firebase-emulator-config";
 
 function resolveFirebaseAdminStorageBucket(projectId: string): string {
   if (process.env.FIREBASE_WEBAPP_CONFIG) {
@@ -68,7 +41,8 @@ const app = (() => {
     return getApps()[0];
   }
 
-  const projectId = resolveFirebaseAdminProjectId();
+  const projectId = resolveEffectiveFirebaseAdminProjectId();
+  applyFirebaseAdminEmulatorEnv(projectId);
 
   // Vérifier si un fichier de service account est spécifié via GOOGLE_APPLICATION_CREDENTIALS
   const rawServiceAccountPath = process.env.GOOGLE_APPLICATION_CREDENTIALS;
@@ -111,13 +85,27 @@ const app = (() => {
       }
 
       const serviceAccount = JSON.parse(fs.readFileSync(resolvedPath, "utf8"));
-      const serviceAccountProjectId = serviceAccount.project_id || projectId;
-      
+      const serviceAccountProjectId =
+        typeof serviceAccount.project_id === "string"
+          ? serviceAccount.project_id.trim()
+          : "";
+      if (serviceAccountProjectId && serviceAccountProjectId !== projectId) {
+        throw new Error(
+          "Firebase service account project does not match the configured project"
+        );
+      }
+
       return initializeApp({
         credential: cert(serviceAccount),
-        ...buildFirebaseAdminAppOptions(serviceAccountProjectId),
+        ...buildFirebaseAdminAppOptions(projectId),
       });
     } catch (error) {
+      if (
+        error instanceof Error &&
+        error.message.includes("does not match the configured project")
+      ) {
+        throw error;
+      }
       console.error("❌ Erreur lors de l'initialisation avec GOOGLE_APPLICATION_CREDENTIALS:", error);
       // Continue avec les autres méthodes
     }

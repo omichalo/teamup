@@ -1,6 +1,9 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import type { Firestore } from "firebase-admin/firestore";
+import { EQUIPMENT_ORDERS_COLLECTION } from "@/lib/equipment/collections";
+import { serializeOrder } from "@/lib/equipment/serialize";
+import { buildSageExportForEquipmentOrder } from "./build-equipment-sage-entries";
 import { buildSageExportForRegistration } from "./build-sage-entries";
 import { sageLinesToXImportTxt } from "./format-ximport";
 import {
@@ -22,6 +25,8 @@ export type SageExportControl = {
   generatedAt: string;
   registrationsRead: number;
   registrationsWithEntries: number;
+  equipmentOrdersRead: number;
+  equipmentOrdersWithEntries: number;
   summary: SageExportSummary;
   anomalyCounts: Record<string, number>;
   thirdPartyCount: number;
@@ -96,6 +101,8 @@ function buildReadme(control: SageExportControl): string {
     `Projet : ${control.projectId}`,
     control.seasonLabel ? `Saison : ${control.seasonLabel}` : "Saison : toutes",
     `Généré le : ${control.generatedAt}`,
+    "Inclut les adhésions de la saison et les pièces matériel MAT / RMT / AVM",
+    "dont la date tombe dans les années civiles de la saison.",
     "",
     "XIMPORT.TXT                 format Sage 50 / Ciel (largeur fixe) — import natif",
     "ecritures-sage.csv          CSV TeamUp (8 colonnes) — import paramétrable",
@@ -148,6 +155,7 @@ export async function buildSageExportPack(params: {
       : null;
 
   const snap = await params.db.collection(COLLECTION).get();
+  const registrationsById = new Map<string, Record<string, unknown>>();
   const lines: SageEntryLine[] = [];
   const anomalies: SageExportAnomaly[] = [];
   const parties: SageThirdParty[] = [];
@@ -156,6 +164,7 @@ export async function buildSageExportPack(params: {
 
   for (const doc of snap.docs) {
     const data = (doc.data() ?? {}) as Record<string, unknown>;
+    registrationsById.set(doc.id, data);
     if (!matchesSeasonFilter(data, seasonLabel)) {
       continue;
     }
@@ -166,6 +175,37 @@ export async function buildSageExportPack(params: {
     }
     if (exported.lines.length > 0) {
       exportedRegistrations += 1;
+    }
+    lines.push(...exported.lines);
+    anomalies.push(...exported.anomalies);
+    if (exported.thirdParty) {
+      parties.push(exported.thirdParty);
+    }
+  }
+
+  const ordersSnap = await params.db.collection(EQUIPMENT_ORDERS_COLLECTION).get();
+  let equipmentOrdersRead = 0;
+  let equipmentOrdersWithEntries = 0;
+  for (const doc of ordersSnap.docs) {
+    equipmentOrdersRead += 1;
+    const order = serializeOrder(doc.id, doc.data() ?? {});
+    const registrationId = order.beneficiaryRegistrationId;
+    const registrationData = registrationId
+      ? registrationsById.get(registrationId)
+      : undefined;
+    const exported = buildSageExportForEquipmentOrder({
+      order,
+      registration:
+        registrationId && registrationData
+          ? { id: registrationId, data: registrationData }
+          : null,
+      seasonLabel,
+    });
+    if (exported.lines.length === 0 && exported.anomalies.length === 0) {
+      continue;
+    }
+    if (exported.lines.length > 0) {
+      equipmentOrdersWithEntries += 1;
     }
     lines.push(...exported.lines);
     anomalies.push(...exported.anomalies);
@@ -187,6 +227,8 @@ export async function buildSageExportPack(params: {
     generatedAt: new Date().toISOString(),
     registrationsRead,
     registrationsWithEntries: exportedRegistrations,
+    equipmentOrdersRead,
+    equipmentOrdersWithEntries,
     summary,
     anomalyCounts,
     thirdPartyCount: thirdParties.rows.length,

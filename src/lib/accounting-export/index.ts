@@ -16,6 +16,7 @@ export type {
   SageChartJournalRow,
 } from "./chart-catalog";
 export { buildSageExportForRegistration } from "./build-sage-entries";
+export { buildSageExportForEquipmentOrder } from "./build-equipment-sage-entries";
 export { buildSageExportPack } from "./build-export-pack";
 export type { SageExportControl, SageExportPack } from "./build-export-pack";
 export {

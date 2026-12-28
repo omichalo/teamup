@@ -19,14 +19,16 @@ jobs:
     name: Lint, Type-check and Build
     runs-on: ubuntu-latest
     env:
-      NEXT_PUBLIC_FIREBASE_API_KEY: ${{ ((github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'staging') || (github.event_name == 'push' && github.ref_name == 'staging')) && vars.NEXT_PUBLIC_FIREBASE_API_KEY_DEV || vars.NEXT_PUBLIC_FIREBASE_API_KEY }}
-      NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ ((github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'staging') || (github.event_name == 'push' && github.ref_name == 'staging')) && vars.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN_DEV || vars.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN }}
-      NEXT_PUBLIC_FIREBASE_PROJECT_ID: ${{ ((github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'staging') || (github.event_name == 'push' && github.ref_name == 'staging')) && vars.NEXT_PUBLIC_FIREBASE_PROJECT_ID_DEV || vars.NEXT_PUBLIC_FIREBASE_PROJECT_ID }}
-      NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: ${{ ((github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'staging') || (github.event_name == 'push' && github.ref_name == 'staging')) && vars.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET_DEV || vars.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET }}
-      NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: ${{ ((github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'staging') || (github.event_name == 'push' && github.ref_name == 'staging')) && vars.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID_DEV || vars.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID }}
-      NEXT_PUBLIC_FIREBASE_APP_ID: ${{ ((github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'staging') || (github.event_name == 'push' && github.ref_name == 'staging')) && vars.NEXT_PUBLIC_FIREBASE_APP_ID_DEV || vars.NEXT_PUBLIC_FIREBASE_APP_ID }}
-      NEXT_PUBLIC_APP_URL: ${{ ((github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'staging') || (github.event_name == 'push' && github.ref_name == 'staging')) && vars.NEXT_PUBLIC_APP_URL_STAGING || vars.NEXT_PUBLIC_APP_URL }}
-      APP_URL: ${{ ((github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'staging') || (github.event_name == 'push' && github.ref_name == 'staging')) && vars.APP_URL_STAGING || vars.APP_URL }}
+      # Staging : uniquement *_DEV / *_STAGING. Une variable absente reste vide
+      # (pas de repli vers les vars prod) ; assert-ci-staging-env échoue ensuite.
+      NEXT_PUBLIC_FIREBASE_API_KEY: ${{ vars[format('NEXT_PUBLIC_FIREBASE_API_KEY{0}', ((github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'staging') || (github.event_name == 'push' && github.ref_name == 'staging')) && '_DEV' || '')] }}
+      NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ vars[format('NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN{0}', ((github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'staging') || (github.event_name == 'push' && github.ref_name == 'staging')) && '_DEV' || '')] }}
+      NEXT_PUBLIC_FIREBASE_PROJECT_ID: ${{ vars[format('NEXT_PUBLIC_FIREBASE_PROJECT_ID{0}', ((github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'staging') || (github.event_name == 'push' && github.ref_name == 'staging')) && '_DEV' || '')] }}
+      NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: ${{ vars[format('NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET{0}', ((github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'staging') || (github.event_name == 'push' && github.ref_name == 'staging')) && '_DEV' || '')] }}
+      NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: ${{ vars[format('NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID{0}', ((github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'staging') || (github.event_name == 'push' && github.ref_name == 'staging')) && '_DEV' || '')] }}
+      NEXT_PUBLIC_FIREBASE_APP_ID: ${{ vars[format('NEXT_PUBLIC_FIREBASE_APP_ID{0}', ((github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'staging') || (github.event_name == 'push' && github.ref_name == 'staging')) && '_DEV' || '')] }}
+      NEXT_PUBLIC_APP_URL: ${{ vars[format('NEXT_PUBLIC_APP_URL{0}', ((github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'staging') || (github.event_name == 'push' && github.ref_name == 'staging')) && '_STAGING' || '')] }}
+      APP_URL: ${{ vars[format('APP_URL{0}', ((github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'staging') || (github.event_name == 'push' && github.ref_name == 'staging')) && '_STAGING' || '')] }}
 
     steps:
       - name: Checkout code
@@ -47,6 +49,13 @@ jobs:
 
       - name: Check file size policy (src/)
         run: npm run check:file-sizes
+
+      - name: Check page titles
+        run: npm run check:page-titles
+
+      - name: Assert staging Firebase config (no prod fallback)
+        if: ${{ (github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'staging') || (github.event_name == 'push' && github.ref_name == 'staging') }}
+        run: node scripts/assert-ci-staging-env.mjs
 
       - name: Run type-check
         run: npm run type-check

@@ -17,7 +17,7 @@ You are the **orchestrator**. Do not skip verify before claiming done. For tiny 
 1. **Clarify / Plan** — Switch to Plan mode or write a short phased plan; gate with the user on risky domains (payments, roles, rules)
 2. **Explore** — Task/explore subagent if the codebase area is unfamiliar; keep only the conclusion in the main thread
 3. **Implement** — Apply `teamup-feature-slice` (vertical slice)
-4. **Polish if UI** — `teamup-ux-copy` then `teamup-ui-modernity`
+4. **Polish if UI** — `teamup-ux-copy` then `teamup-ui-modernity` (including page transitions)
 5. **Verify** — `teamup-verify-flow` (localhost avant PR ; smoke staging après merge + rollout — do not claim done on checks alone)
 6. **Review** (if user asks) — Bugbot / security-review skills
 7. **Ship** (if user asks) — `teamup-ship-staging` ; prod groupée → `teamup-release-prod`

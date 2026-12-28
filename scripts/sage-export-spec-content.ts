@@ -8,7 +8,7 @@ export type SpecBlock =
 export const SPEC_COVER_SUBTITLE =
   "Guide pour la secrétaire du club :\nexporter depuis TeamUp et importer dans Sage";
 
-export const SPEC_DATE_LABEL = "4 octobre 2026";
+export const SPEC_DATE_LABEL = "23 décembre 2026";
 
 export const SPEC_COVER_NOTE =
   "Les numéros de comptes sont une proposition. Avant le premier import, rapprochez-les du plan réellement ouvert dans le dossier Sage du club. Faites un essai sur une copie du dossier, pas sur la comptabilité définitive.";
@@ -23,7 +23,7 @@ export const specSections: Array<{ title: string; blocks: SpecBlock[] }> = [
       },
       {
         type: "p",
-        text: "L'export contient des écritures équilibrées. Une pièce TeamUp (facture, avoir, encaissement, aide) devient une écriture Sage. C'est une comptabilité d'engagement : la facture constate la créance de l'adhérent ; l'encaissement et l'aide reçue la soldent.",
+        text: "L'export contient des écritures équilibrées. Une pièce TeamUp (facture, avoir, encaissement, aide, vente de matériel) devient une écriture Sage. C'est une comptabilité d'engagement : la facture constate la créance de l'adhérent ; l'encaissement et l'aide reçue la soldent.",
       },
     ],
   },
@@ -37,7 +37,7 @@ export const specSections: Array<{ title: string; blocks: SpecBlock[] }> = [
       {
         type: "ul",
         items: [
-          "Vérifiez la saison (préremplie avec la campagne active). L'export ne contient que les dossiers de cette saison.",
+          "Vérifiez la saison (préremplie avec la campagne active). L'export contient les dossiers d'adhésion de cette saison, et les pièces matériel dont la date tombe dans les années civiles de la saison.",
           "Cliquez sur « Générer l'export ». Un fichier ZIP se télécharge.",
           "La page affiche un résumé : nombre de pièces, totaux débit et crédit, équilibre, tiers provisoires, codes d'anomalies. Les noms d'adhérents ne s'affichent pas à l'écran : ils sont dans le ZIP.",
           "Le plan de comptes proposé est listé plus bas sur la même page, à rapprocher de Sage avant import.",
@@ -45,7 +45,7 @@ export const specSections: Array<{ title: string; blocks: SpecBlock[] }> = [
       },
       {
         type: "note",
-        text: "L'export relit les dossiers d'adhésion sans les modifier. Vous pouvez le relancer autant de fois que nécessaire. En revanche, n'importez pas deux fois le même fichier dans Sage (voir section 5).",
+        text: "L'export relit les dossiers d'adhésion et les commandes matériel sans les modifier. Vous pouvez le relancer autant de fois que nécessaire. En revanche, n'importez pas deux fois le même fichier dans Sage (voir section 5).",
       },
     ],
   },
@@ -128,7 +128,7 @@ export const specSections: Array<{ title: string; blocks: SpecBlock[] }> = [
         type: "table",
         headers: ["Journal", "Usage"],
         rows: [
-          ["VE", "Factures, compléments, avoirs"],
+          ["VE", "Factures, compléments, avoirs, ventes matériel"],
           ["BQ", "Carte Stripe, SumUp, virement, chèque, chèques vacances, autre"],
           ["CA", "Espèces"],
           ["OD", "Aides reçues (Pass Sport, Labaz…)"],
@@ -139,6 +139,7 @@ export const specSections: Array<{ title: string; blocks: SpecBlock[] }> = [
         headers: ["Compte", "Intitulé", "Sens habituel"],
         rows: [
           ["411000", "Clients adhérents", "Débit à la facture"],
+          ["707000", "Ventes de matériel", "Crédit à la facture MAT"],
           ["756000", "Cotisations", "Crédit à la facture"],
           ["754000", "Dons", "Crédit à la facture"],
           ["467100", "FFTT — licences à reverser", "Crédit à la facture"],
@@ -189,11 +190,15 @@ export const specSections: Array<{ title: string; blocks: SpecBlock[] }> = [
     blocks: [
       {
         type: "p",
-        text: "Le numéro TeamUp (exemple FAC-2026-2027-00009) fait 19 caractères. Sage limite souvent la pièce à 17. L'export le compacte : FAC262700009 (préfixe, deux années sur deux chiffres, séquence sur cinq). Le numéro complet reste dans ecritures-sage-detail.csv, colonne NumeroTeamUp.",
+        text: "Le numéro TeamUp d'adhésion (exemple FAC-2026-2027-00009) fait 19 caractères. Sage limite souvent la pièce à 17. L'export le compacte : FAC262700009 (préfixe, deux années sur deux chiffres, séquence sur cinq). Le numéro complet reste dans ecritures-sage-detail.csv, colonne NumeroTeamUp.",
       },
       {
         type: "p",
-        text: "Une annulation d'encaissement reprend la même logique avec un X devant : XREC262700013. Les deux pièces restent sous 17 caractères.",
+        text: "Les pièces matériel gardent leur série annuelle : 2026-MAT0277 devient 2026MAT0277, 2026-RMT0001 devient 2026RMT0001, 2026-AVM0001 devient 2026AVM0001.",
+      },
+      {
+        type: "p",
+        text: "Une annulation d'encaissement d'adhésion reprend la même logique avec un X devant : XREC262700013. Les pièces restent sous 17 caractères.",
       },
     ],
   },
@@ -234,7 +239,7 @@ export const specSections: Array<{ title: string; blocks: SpecBlock[] }> = [
       },
       {
         type: "note",
-        text: "Maillot et compétitions restent en cotisations. Un compte 707 n'est utile que si vous voulez isoler la revente textile. Pass Sport et Labaz ne sont pas des lignes de facture : ils ne diminuent pas le 756000 ; ils soldent le 411 via une pièce d'aide.",
+        text: "Maillot et compétitions d'adhésion restent en cotisations (756000). La boutique matériel du club passe au 707000 (voir ventes de matériel). Pass Sport et Labaz ne sont pas des lignes de facture : ils ne diminuent pas le 756000 ; ils soldent le 411 via une pièce d'aide.",
       },
     ],
   },
@@ -289,7 +294,26 @@ export const specSections: Array<{ title: string; blocks: SpecBlock[] }> = [
     ],
   },
   {
-    title: "12. Aides",
+    title: "12. Ventes de matériel",
+    blocks: [
+      {
+        type: "p",
+        text: "La facture MAT constate la vente. Débit du 411000 (même auxiliaire que l'adhésion si le dossier est lié), crédit du 707000, journal VE. Le reçu RMT solde la créance comme un REC d'adhésion, avec les mêmes comptes de trésorerie. L'avoir AVM contrepasse la vente : débit 707000, crédit 411000.",
+      },
+      {
+        type: "ul",
+        items: [
+          "Facture 60,72 € : débit 411000 60,72 €, crédit 707000 60,72 €.",
+          "Règlement carte : débit 511200, crédit 411000, pièce RMT.",
+          "Annulation après facture : pièce AVM du même montant.",
+          "Commande sans dossier d'adhésion : auxiliaire provisoire M…, signalé dans anomalies.csv (materiel_sans_dossier).",
+          "Commande payée puis annulée : le reçu reste encaissé, l'avoir crée un solde à rembourser (materiel_remboursement).",
+        ],
+      },
+    ],
+  },
+  {
+    title: "13. Aides",
     blocks: [
       {
         type: "p",
@@ -306,7 +330,7 @@ export const specSections: Array<{ title: string; blocks: SpecBlock[] }> = [
     ],
   },
   {
-    title: "13. Remise exceptionnelle",
+    title: "14. Remise exceptionnelle",
     blocks: [
       {
         type: "p",
@@ -322,7 +346,7 @@ export const specSections: Array<{ title: string; blocks: SpecBlock[] }> = [
     ],
   },
   {
-    title: "14. Dates, libellés, lettrage",
+    title: "15. Dates, libellés, lettrage",
     blocks: [
       {
         type: "ul",
@@ -330,19 +354,19 @@ export const specSections: Array<{ title: string; blocks: SpecBlock[] }> = [
           "Dates en JJ/MM/AAAA, fuseau Europe/Paris. Une heure tardive en UTC peut tomber le lendemain à Paris.",
           "Devise EUR. Montants avec virgule, sans symbole. La colonne vide est le sens opposé.",
           "Libellé tronqué à 69 caractères : « Prénom NOM — nature saison ».",
-          "Lettrage : même auxiliaire 411 sur facture, encaissements, aides et avoirs. Le solde ouvert du tiers = facturé − encaissé − aides reçues − avoirs. Il doit coller au solde TeamUp.",
+          "Lettrage : même auxiliaire 411 sur facture, encaissements, aides, avoirs et pièces matériel. Le solde ouvert du tiers doit coller à TeamUp.",
         ],
       },
     ],
   },
   {
-    title: "15. Contrôles avant import",
+    title: "16. Contrôles avant import",
     blocks: [
       {
         type: "ul",
         items: [
           "controle.json : balanced = oui, unbalancedPieces vide, total débit = total crédit.",
-          "Lire anomalies.csv : aides non reçues (normales tant que le dossier n'est pas soldé par l'organisme), licences absentes sur la fiche (licence_absente), éventuellement d'autres codes.",
+          "Lire anomalies.csv : aides non reçues (normales tant que le dossier n'est pas soldé par l'organisme), licences absentes sur la fiche (licence_absente), ventes matériel sans dossier (materiel_sans_dossier), éventuellement d'autres codes.",
           "Une licence manquante n'empêche pas l'import : le code auxiliaire est déjà figé.",
           "Importer d'abord sur une copie, et contrôler un adhérent de bout en bout.",
         ],
@@ -350,7 +374,7 @@ export const specSections: Array<{ title: string; blocks: SpecBlock[] }> = [
     ],
   },
   {
-    title: "16. Hors de cet export",
+    title: "17. Hors de cet export",
     blocks: [
       {
         type: "ul",
@@ -365,7 +389,7 @@ export const specSections: Array<{ title: string; blocks: SpecBlock[] }> = [
       },
       {
         type: "p",
-        text: "Document mis à jour le 4 octobre 2026. Il reste un projet d'import tant que le plan Sage du club n'a pas été rapproché des numéros proposés ici.",
+        text: "Document mis à jour le 23 décembre 2026. Il reste un projet d'import tant que le plan Sage du club n'a pas été rapproché des numéros proposés ici.",
       },
     ],
   },

@@ -114,6 +114,9 @@ describe("export Sage", () => {
   it("compacte le numéro de pièce sous la limite Sage", () => {
     expect(compactPieceNumber("FAC-2026-2027-00009")).toBe("FAC262700009");
     expect(compactPieceNumber("FAC-2026-2027-00009").length).toBeLessThanOrEqual(SAGE_PIECE_MAX);
+    expect(compactPieceNumber("2026-MAT0277")).toBe("2026MAT0277");
+    expect(compactPieceNumber("2026-RMT0001")).toBe("2026RMT0001");
+    expect(compactPieceNumber("2026-AVM0001")).toBe("2026AVM0001");
   });
 
   it("ventile cotisation, licence et don, et utilise le code auxiliaire figé", () => {

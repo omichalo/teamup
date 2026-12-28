@@ -26,6 +26,8 @@ describe("buildLayoutNavigation", () => {
       "/club/inscription",
       "/club/mes-inscriptions",
       "/club/ma-fiche",
+      "/club/materiel",
+      "/club/materiel/commandes",
       "/club/notes-de-frais",
       "/club/idees",
     ]);
@@ -34,6 +36,8 @@ describe("buildLayoutNavigation", () => {
       "Nouvelle adhésion",
       "Mes dossiers",
       "Ma fiche",
+      "Boutique",
+      "Mes commandes",
       "Mes notes de frais",
       "Boîte à idées",
     ]);
@@ -51,6 +55,8 @@ describe("buildLayoutNavigation", () => {
       "/club/inscription",
       "/club/mes-inscriptions",
       "/club/ma-fiche",
+      "/club/materiel",
+      "/club/materiel/commandes",
       "/club/notes-de-frais",
       "/club/idees",
     ]);
@@ -73,6 +79,8 @@ describe("buildLayoutNavigation", () => {
       "/club/inscription",
       "/club/mes-inscriptions",
       "/club/ma-fiche",
+      "/club/materiel",
+      "/club/materiel/commandes",
       "/club/notes-de-frais",
       "/club/idees",
     ]);
@@ -97,6 +105,8 @@ describe("buildLayoutNavigation", () => {
       "/club/inscription",
       "/club/mes-inscriptions",
       "/club/ma-fiche",
+      "/club/materiel",
+      "/club/materiel/commandes",
       "/club/notes-de-frais",
       "/club/idees",
     ]);
@@ -138,6 +148,9 @@ describe("buildLayoutNavigation", () => {
       "/club/presences",
       "/club/creneaux",
       "/club/stages",
+      "/club/materiel",
+      "/club/materiel/commandes",
+      "/club/materiel/gestion",
     ]);
   });
 
@@ -169,6 +182,9 @@ describe("buildLayoutNavigation", () => {
       "/club/presences",
       "/club/creneaux",
       "/club/stages",
+      "/club/materiel",
+      "/club/materiel/commandes",
+      "/club/materiel/gestion",
     ]);
   });
 
@@ -215,6 +231,9 @@ describe("buildLayoutNavigation", () => {
       "/club/creneaux",
       "/club/stages",
       "/club/presences/essais",
+      "/club/materiel",
+      "/club/materiel/commandes",
+      "/club/materiel/gestion",
     ]);
   });
 
@@ -223,12 +242,18 @@ describe("buildLayoutNavigation", () => {
     expect(nav.primary.map((item) => item.href)).toEqual([
       "/",
       "/club/notes-de-frais/gestion",
+      "/club/materiel/gestion",
+      "/club/materiel",
+      "/club/materiel/commandes",
       "/club/notes-de-frais",
       "/club/idees",
     ]);
     expect(nav.primary.map((item) => item.label)).toEqual([
       "Accueil",
       "Notes à traiter",
+      "Gestion matériel",
+      "Boutique",
+      "Mes commandes",
       "Mes notes de frais",
       "Boîte à idées",
     ]);
@@ -314,6 +339,34 @@ describe("isNavItemActive", () => {
         "/compositions/defaults",
         "/compositions/defaults",
         compositionHrefs,
+      ),
+    ).toBe(true);
+  });
+
+  it("keeps boutique, commandes and gestion matériel distinct", () => {
+    const materielHrefs = [
+      "/club/materiel",
+      "/club/materiel/commandes",
+      "/club/materiel/gestion",
+    ];
+    expect(
+      isNavItemActive("/club/materiel/commandes", "/club/materiel", materielHrefs),
+    ).toBe(false);
+    expect(
+      isNavItemActive(
+        "/club/materiel/commandes/abc",
+        "/club/materiel/commandes",
+        materielHrefs,
+      ),
+    ).toBe(true);
+    expect(
+      isNavItemActive("/club/materiel/gestion", "/club/materiel", materielHrefs),
+    ).toBe(false);
+    expect(
+      isNavItemActive(
+        "/club/materiel/nuzn-48",
+        "/club/materiel",
+        materielHrefs,
       ),
     ).toBe(true);
   });

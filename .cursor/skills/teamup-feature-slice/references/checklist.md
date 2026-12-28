@@ -8,7 +8,8 @@
 6. **UI** : plafonds `check:file-sizes` ; primitives `components/ui/`.
 7. **Microcopy** : skill `teamup-ux-copy`.
 8. **Modernité** : règle `22-ui-modernity` + skill `teamup-ui-modernity`.
-9. **Qualité** : `npm run check:dev` en boucle ; `npm run check` avant push ; pas de TODO.
-10. **Tests** : Jest sur la règle métier / handler risqué si le périmètre est couvert.
+9. **Transitions** : `loading.tsx` feuille + squelette de la page cible ; `AuthGuard` avec le même fallback ; départ Stripe = écran d’attente ; retour Stripe = squelette destination. Ne pas laisser la page courante pendant le chargement.
+10. **Qualité** : `npm run check:dev` en boucle ; `npm run check` avant push ; pas de TODO.
+11. **Tests** : Jest sur la règle métier / handler risqué si le périmètre est couvert.
 
 Docs : `docs/QUALITY_GATES.md`, `docs/SECURITY.md`.

@@ -7,6 +7,7 @@ import {
 } from "firebase/auth";
 import { getFirestore, Firestore } from "firebase/firestore";
 import { getStorage, FirebaseStorage } from "firebase/storage";
+import { connectFirebaseClientEmulators } from "@/lib/firebase-emulators";
 
 function getFirebaseConfig() {
   // Firebase App Hosting fournit FIREBASE_WEBAPP_CONFIG (disponible au BUILD et RUNTIME côté serveur)
@@ -84,6 +85,7 @@ function initializeFirebase() {
   authInstance = getAuth(app);
   dbInstance = getFirestore(app);
   storageInstance = getStorage(app);
+  connectFirebaseClientEmulators(authInstance, dbInstance, storageInstance);
 
   // Persistance explicite : évite des surprises selon l'environnement
   if (typeof window !== "undefined") {

@@ -83,6 +83,12 @@ export const ADHERENT_SUPPLEMENT_DUE_ALERT =
 /** Statut affiché sur Mes dossiers. */
 export const MES_INSCRIPTION_SUPPLEMENT_STATUS_LABEL = "Complément à régler";
 
+/** Écran d'attente avant redirection Stripe. */
+export const ADHERENT_CHECKOUT_HANDOFF_TITLE = "Paiement en ligne";
+
+export const ADHERENT_CHECKOUT_HANDOFF_SUBTITLE =
+  "Ouverture du paiement sécurisé. Gardez cette page ouverte.";
+
 /** Bouton adhérent — Mes dossiers. */
 export const ADHERENT_PAY_ONLINE_BUTTON_LABEL = "Payer en ligne";
 

@@ -15,6 +15,7 @@ export const SAGE_JOURNALS = {
 
 export const SAGE_ACCOUNTS = {
   client: "411000",
+  merchandise: "707000",
   cotisation: "756000",
   donation: "754000",
   ffttPayable: "467100",

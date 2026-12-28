@@ -35,7 +35,9 @@ export const AuthGuard: React.FC<AuthGuardProps> = ({
 
     // Si la page nécessite une authentification et l'utilisateur n'est pas connecté
     if (requireAuth && !user) {
-      const safeNext = validateInternalRedirect(pathname || "/");
+      const search =
+        typeof window !== "undefined" ? window.location.search : "";
+      const safeNext = validateInternalRedirect(`${pathname || "/"}${search}`);
       router.push(`${redirectWhenUnauthorized}?next=${encodeURIComponent(safeNext)}`);
       return;
     }
