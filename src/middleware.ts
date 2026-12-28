@@ -6,6 +6,7 @@ import { validateInternalRedirect } from "@/lib/auth/redirect-utils";
 import { applyNoStoreHeaders } from "@/lib/http/cache-headers";
 import { canAccessEquipmentBackoffice } from "@/lib/equipment/access";
 import { isPublicEquipmentShopPath } from "@/lib/equipment/public-shop-path";
+import { isStripeCheckoutReturn } from "@/lib/stripe/checkout-return";
 
 const PROTECTED_PREFIXES = [
   "/dashboard",
@@ -72,7 +73,14 @@ export async function middleware(req: NextRequest) {
   }
 
   const cookie = req.cookies.get("__session")?.value;
-  if (!cookie) return redirect(req, "/login", true);
+  if (!cookie) {
+    // Retour Stripe : SameSite=Strict n’envoie pas le cookie sur ce GET.
+    // La page reste derrière AuthGuard ; les fetch same-site suivants ont le cookie.
+    if (isStripeCheckoutReturn(pathname, req.nextUrl.searchParams.get("payment"))) {
+      return applyNoStoreHeaders(NextResponse.next());
+    }
+    return redirect(req, "/login", true);
+  }
 
   try {
     const decoded = await adminAuth.verifySessionCookie(cookie, true);

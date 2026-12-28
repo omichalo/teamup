@@ -32,6 +32,7 @@ import {
   inspectStoredCheckoutSession,
   storedPaidSessionBlocksNewCheckout,
 } from "@/lib/stripe/checkout-session";
+import { expireOpenCheckoutIfAmountChanged } from "@/lib/stripe/open-checkout-reuse";
 import {
   parseStripeChargeMode,
   resolveCheckoutChargeAmounts,
@@ -135,10 +136,6 @@ export async function POST(
         );
       }
     }
-    if (stored.kind === "open" && canSelfServiceCheckout(live)) {
-      return jsonNoStore({ success: true, checkoutUrl: stored.url }, { status: 200 });
-    }
-
     if (!canSelfServiceCheckout(live)) {
       return jsonNoStore(
         { error: "Ce dossier n'est pas éligible au paiement en ligne." },
@@ -174,21 +171,80 @@ export async function POST(
         : null;
     const invoiceTotalCents = donationPricing?.invoiceTotalCents ?? quote?.totalCents ?? 0;
 
-    const payment = recalculatePaymentForRequest(
+    let payment = recalculatePaymentForRequest(
       normalizeRegistrationPayment(live),
       quote,
       invoiceTotalCents
     );
 
-    const charge = resolveCheckoutChargeAmounts(
+    const body = ((await req.json().catch(() => ({}))) ?? {}) as { charge?: unknown };
+    const chargeMode = parseStripeChargeMode(body.charge);
+    let charge = resolveCheckoutChargeAmounts(
       payment,
       resolveSelfServicePayableCents(live)
     );
-    const body = ((await req.json().catch(() => ({}))) ?? {}) as { charge?: unknown };
-    const stripeCharge = resolveStripeChargeForMode(charge, parseStripeChargeMode(body.charge));
+    let stripeCharge = resolveStripeChargeForMode(charge, chargeMode);
 
     if (stripeCharge.stripeCents <= 0) {
       return jsonNoStore({ error: "Aucun montant à régler en ligne pour ce dossier." }, { status: 400 });
+    }
+
+    if (stored.kind === "open" && canSelfServiceCheckout(live)) {
+      try {
+        const reuse = await expireOpenCheckoutIfAmountChanged({
+          session: stored.session,
+          requestedCents: stripeCharge.stripeCents,
+        });
+        if (reuse === "reuse") {
+          return jsonNoStore(
+            { success: true, checkoutUrl: stored.url },
+            { status: 200 }
+          );
+        }
+        if (reuse === "paid") {
+          await reconcileRegistrationStripePayment({
+            db,
+            registrationId: id,
+            actorUid: decoded.uid,
+          });
+          const afterPaidRace = await docRef.get();
+          live = afterPaidRace.data() ?? live;
+          if (storedPaidSessionBlocksNewCheckout(canSelfServiceCheckout(live))) {
+            return jsonNoStore(
+              { error: "Ce dossier est déjà payé." },
+              { status: 409 }
+            );
+          }
+          if (!canSelfServiceCheckout(live)) {
+            return jsonNoStore(
+              { error: "Ce dossier n'est pas éligible au paiement en ligne." },
+              { status: 400 }
+            );
+          }
+          payment = recalculatePaymentForRequest(
+            normalizeRegistrationPayment(live),
+            quote,
+            invoiceTotalCents
+          );
+          charge = resolveCheckoutChargeAmounts(
+            payment,
+            resolveSelfServicePayableCents(live)
+          );
+          stripeCharge = resolveStripeChargeForMode(charge, chargeMode);
+          if (stripeCharge.stripeCents <= 0) {
+            return jsonNoStore(
+              { error: "Aucun montant à régler en ligne pour ce dossier." },
+              { status: 400 }
+            );
+          }
+        }
+      } catch (reuseError) {
+        console.error("[api/club/registration/checkout] reuse", reuseError);
+        return jsonNoStore(
+          { error: "Impossible de vérifier le paiement en cours." },
+          { status: 503 }
+        );
+      }
     }
 
     const checkoutResult = await createStripeCheckoutForRegistration({
