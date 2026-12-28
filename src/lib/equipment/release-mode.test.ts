@@ -20,8 +20,8 @@ describe("equipment release gate policy", () => {
       expect(equipmentCapabilityAllowed("disabled", "sales", role)).toBe(false);
     }
   });
-  it("limits preparation catalogue to existing backoffice roles, and blocks sales for everyone", () => {
-    const allowed = ["admin", "secretary", "coach", "treasurer"];
+  it("limits preparation catalogue to admin and secretary, and blocks sales for everyone", () => {
+    const allowed = ["admin", "secretary"];
     for (const role of [...ALL_USER_ROLES, undefined]) {
       expect(equipmentCapabilityAllowed("preparation", "catalog", role)).toBe(allowed.includes(role ?? ""));
       expect(equipmentCapabilityAllowed("preparation", "sales", role)).toBe(false);

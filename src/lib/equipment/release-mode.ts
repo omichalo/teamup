@@ -1,4 +1,4 @@
-import { canAccessEquipmentBackoffice } from "./access";
+import { canPreviewEquipmentCatalog } from "./access";
 import type { UserRole } from "@/lib/auth/roles";
 
 export type EquipmentReleaseMode = "disabled" | "preparation" | "open";
@@ -8,7 +8,7 @@ export function parseEquipmentReleaseMode(value: unknown): EquipmentReleaseMode 
   return value === "open" || value === "preparation" ? value : "disabled";
 }
 
-/** Existing role checks still apply in open mode. Preparation is staff-only, read/write catalogue only. */
+/** Existing role checks still apply in open mode. Preparation catalogue is admin and secretary only. */
 export function equipmentCapabilityAllowed(
   mode: EquipmentReleaseMode,
   capability: EquipmentCapability,
@@ -16,7 +16,7 @@ export function equipmentCapabilityAllowed(
 ): boolean {
   if (mode === "open") return true;
   return mode === "preparation" && capability === "catalog" &&
-    Boolean(role && canAccessEquipmentBackoffice(role));
+    Boolean(role && canPreviewEquipmentCatalog(role));
 }
 
 export function equipmentLinkVisible(

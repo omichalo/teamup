@@ -43,6 +43,12 @@ it("denies public catalogue in preparation and disabled modes", async () => {
   expect((await publicEquipmentCatalogResponse())?.status).toBe(404);
   session("admin", false);
   expect((await publicEquipmentCatalogResponse())?.status).toBe(404);
+  session("coach");
+  expect((await publicEquipmentCatalogResponse())?.status).toBe(404);
+  session("treasurer");
+  expect((await publicEquipmentCatalogResponse())?.status).toBe(404);
+  session("secretary");
+  expect(await publicEquipmentCatalogResponse()).toBeNull();
   session("admin");
   expect(await publicEquipmentCatalogResponse()).toBeNull();
   mode.mockResolvedValue("disabled");
@@ -58,6 +64,10 @@ it("blocks all sales guards even for an authenticated admin in preparation", asy
     if (!result.ok) expect(result.response.status).toBe(404);
   }
   expect((await requireEquipmentStaff("catalog")).ok).toBe(true);
+  session("secretary");
+  expect((await requireEquipmentStaff("catalog")).ok).toBe(true);
+  session("coach");
+  expect((await requireEquipmentStaff("catalog")).ok).toBe(false);
 });
 
 it("preserves staff-only write access, player checkout, and verified-session requirements when open", async () => {
@@ -72,6 +82,8 @@ it("preserves staff-only write access, player checkout, and verified-session req
 it("rejects direct sales pages and catalogue pages independent of navigation", async () => {
   mode.mockResolvedValue("preparation");
   session("player");
+  await expect(requireEquipmentPage("catalog")).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
+  session("coach");
   await expect(requireEquipmentPage("catalog")).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
   session("admin");
   await expect(requireEquipmentPage("catalog")).resolves.toBeUndefined();

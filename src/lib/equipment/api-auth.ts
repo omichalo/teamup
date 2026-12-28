@@ -7,6 +7,7 @@ import { adminAuth, getFirestoreAdmin } from "@/lib/firebase-admin";
 import { hasAnyRole, resolveRole, type UserRole } from "@/lib/auth/roles";
 import {
   EQUIPMENT_BACKOFFICE_ROLES,
+  EQUIPMENT_CATALOG_PREVIEW_ROLES,
   EQUIPMENT_PAYMENT_ROLES,
   EQUIPMENT_SHOP_ROLES,
   EQUIPMENT_STAFF_ROLES,
@@ -101,12 +102,12 @@ function shopUnavailableResponse() {
   return jsonNoStore({ error: "Boutique indisponible" }, { status: 404 });
 }
 
-/** Public catalogue in open mode; only verified backoffice sessions in preparation. */
+/** Public catalogue in open mode; only verified admin and secretary sessions in preparation. */
 export async function publicEquipmentCatalogResponse() {
   const mode = await getEquipmentReleaseMode();
   if (mode === "open") return null;
   if (mode === "preparation") {
-    const auth = await requireEquipmentRoles(EQUIPMENT_BACKOFFICE_ROLES, "catalog");
+    const auth = await requireEquipmentRoles(EQUIPMENT_CATALOG_PREVIEW_ROLES, "catalog");
     if (auth.ok) return null;
   }
   return shopUnavailableResponse();

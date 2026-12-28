@@ -62,6 +62,9 @@ it("caps an explicit production open flag at preparation, including direct API a
   expect(mode).toBe("preparation");
   expect(equipmentCapabilityAllowed(mode, "sales", "admin")).toBe(false);
   expect(equipmentCapabilityAllowed(mode, "catalog", "admin")).toBe(true);
+  expect(equipmentCapabilityAllowed(mode, "catalog", "secretary")).toBe(true);
+  expect(equipmentCapabilityAllowed(mode, "catalog", "coach")).toBe(false);
+  expect(equipmentCapabilityAllowed(mode, "catalog", "treasurer")).toBe(false);
   expect(equipmentCapabilityAllowed(mode, "catalog", "player")).toBe(false);
   expect(equipmentLinkVisible("/club/materiel", mode, "player")).toBe(false);
   expect(equipmentLinkVisible("/club/materiel/panier", mode, "admin")).toBe(false);
