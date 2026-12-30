@@ -14,8 +14,9 @@
 | P0.3 / P0.4 / P0.8 console + premier run cloud | done | environnement `teamup-staging`, smoke P0 cloud OK |
 | P1.1 emulators | merged staging | https://github.com/omichalo/teamup/pull/640 |
 | P1.1 follow-up | merged staging | https://github.com/omichalo/teamup/pull/641 |
-| P1.2 seed synthétique | in progress | comptes émulateur `@emulator.teamup.test`, fail-closed |
-| P1.3–P1.8 | not started | recette, Playwright, rules, CI, skills, sink |
+| P1.2 seed synthétique | merged staging | https://github.com/omichalo/teamup/pull/650 |
+| P1.3 comptes de recette | in progress | `@recette.teamup.test` + secrets dashboard, sans Gmail |
+| P1.4–P1.8 | not started | Playwright, rules, CI, skills, sink |
 | P2 | not started | |
 
 ## Console déjà faite
@@ -31,8 +32,9 @@
 - Smoke P0 cloud limité à health + pages publiques.
 - P1.1 : les émulateurs restent opt-in (`NEXT_PUBLIC_USE_FIREBASE_EMULATORS`). Le live `sqyping-teamup-dev` reste le défaut Mac / smoke P0.
 - P1.2 : le seed n’écrit que dans les émulateurs ; il ne bascule pas `npm run dev` hors live.
+- P1.3 : comptes live staging distincts du seed émulateur ; secrets dashboard déjà saisis.
 
 ## Follow-ups
 
-- P1.2 : PR vers `staging`, merge humain.
-- P1.3 comptes de recette staging, puis Playwright.
+- P1.3 : merge humain de la PR.
+- P1.4 Playwright ensuite.

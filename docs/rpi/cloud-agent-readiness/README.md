@@ -1,6 +1,6 @@
 # RPI — Cloud Agent Readiness
 
-P0 livré. P1 en cours (émulateurs + seed). Pas de mise en production. Les PRs ciblent `staging` et attendent la CI. Le merge reste humain.
+P0 livré. P1 en cours (émulateurs, seed, recette). Pas de mise en production. Les PRs ciblent `staging` et attendent la CI. Le merge reste humain.
 
 | Doc | Contenu |
 |-----|---------|

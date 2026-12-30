@@ -9,6 +9,7 @@ Inventaire (noms seulement) : [../research/SECRETS_INVENTORY.md](../research/SEC
 - Runtime Secret pour le sensible ; Environment Variable pour URLs publiques.
 - Un secret ajouté après le start d’un agent n’est pas pris en compte : relancer l’agent.
 - Les captures, vidéos et PRs ne doivent contenir aucune valeur secrète.
+- Recette P1.3 : Runtime Secrets `TEAMUP_RECETTE_*_PASSWORD` uniquement. Génération locale : `npm run recette:secrets` → `.env.recette.local` (gitignoré).
 
 ## Où ça vit
 

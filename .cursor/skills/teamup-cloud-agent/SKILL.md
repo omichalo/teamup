@@ -26,7 +26,7 @@ Ne pas dupliquer ces instructions. Ce skill décrit uniquement les écarts cloud
 - Appliquer les skills métier existants (`teamup-feature-slice`, UX, UI, RPI, orchestrate).
 - Qualité : `npm run check` avant push. Un build vert n’est **pas** une validation fonctionnelle.
 - P0 : smoke `health` + pages publiques. Pas de login staging live, pas de Gmail perso.
-- P1+ : émulateurs / Playwright / comptes de recette dashboard, jamais une session Mac déjà ouverte.
+- P1+ : émulateurs / Playwright / comptes `@recette.teamup.test` via Runtime Secrets dashboard, jamais une session Mac déjà ouverte, jamais Gmail perso.
 
 ## Preuves
 

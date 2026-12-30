@@ -19,9 +19,9 @@ Aucune valeur. Rotation : révoquer l’ancienne après bascule, jamais logger l
 | `CLUB_CODE` | Code club public | tous | env | public | non | n/a |
 | `APP_URL` `NEXT_PUBLIC_APP_URL` | Origine CSRF / liens | local / staging / prod | env | public URL | oui | n/a |
 | `GITHUB_TOKEN` / `GH_TOKEN` | `gh` dans la VM | cloud | token VM étroit ; PAT en secret perso si besoin | repo | PR | PAT courte durée |
-| Comptes recette | Login Playwright | staging / emulator | Runtime Secret dashboard | rôles app | P1 | reset hors Gmail perso |
+| `TEAMUP_RECETTE_*_PASSWORD` | Login recette / Playwright | staging cloud + local gitignoré | Runtime Secret dashboard / `.env.recette.local` | rôles app | P1.3 | régénérer puis `recette:provision --apply` |
 | MCP Firebase | Ops console | local aujourd’hui | login user ; cloud = identité staging least privilege | staging only | non P0 | logout / revoke |
-| MCP Gmail | Reset recette actuel | local | compte perso | boîte mail | à retirer du chemin cloud | n/a |
+| MCP Gmail | Ancien reset recette | local | compte perso | boîte mail | hors chemin P1 | n/a |
 
 Règles :
 

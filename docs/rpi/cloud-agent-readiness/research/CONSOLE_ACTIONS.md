@@ -32,7 +32,7 @@ Ces étapes ne peuvent pas être faites depuis le dépôt seul.
 ## Firebase / Google Cloud
 
 1. Aucune action prod.
-2. P1 : comptes Auth de recette sur `sqyping-teamup-dev` uniquement.
+2. P1.3 : comptes Auth `@recette.teamup.test` sur `sqyping-teamup-dev` ; coller les `TEAMUP_RECETTE_*_PASSWORD` en Runtime Secrets du dashboard, sans les mettre dans le chat.
 3. P1 : confirmer Stripe **test** sur App Hosting staging.
 4. Plus tard : SA GitHub distinct staging vs prod ; WIF/OIDC.
 

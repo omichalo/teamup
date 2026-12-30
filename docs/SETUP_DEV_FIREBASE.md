@@ -78,6 +78,17 @@ Comptes : `admin|secretary|treasurer|coach|player@emulator.teamup.test`. Mot de 
 
 `firebase-tools` récent exige **Java 21+**. Sur Mac : `brew install openjdk@21`, puis `java -version` doit afficher 21.
 
+### Comptes de recette staging
+
+Les smokes connectés utilisent `@recette.teamup.test` sur `sqyping-teamup-dev`, pas Gmail perso. Générer les mots de passe hors git, puis provisionner :
+
+```bash
+npm run recette:secrets
+npm run recette:provision -- --apply
+```
+
+Ne jamais afficher ni committer `.env.recette.local`.
+
 ### `.firebaserc`
 
 ```json

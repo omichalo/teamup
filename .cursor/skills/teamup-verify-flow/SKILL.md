@@ -47,13 +47,13 @@ URL staging : `https://teamup-staging--sqyping-teamup-dev.us-east4.hosted.app`
 
 Localhost et staging partagent le projet Firebase `sqyping-teamup-dev`. Si le smoke exige une session :
 
-1. Choisir le compte de recette selon le rôle : alias `olivier.michalowicz+…@gmail.com` (secrétaire, admin, trésorier, coach, joueur)
-2. Ouvrir **Mot de passe oublié** (`/reset`) sur l’URL en cours de smoke (localhost ou staging)
-3. Lire le mail `Réinitialisation de votre mot de passe` dans Gmail (MCP `plugin-gmail-gmail` : chercher, puis `get_message`)
-4. Ouvrir le lien du mail, définir un mot de passe temporaire de recette, se connecter, reprendre le parcours
+1. Utiliser les comptes dédiés `@recette.teamup.test` (admin, secretary, treasurer, coach, player)
+2. Lire le mot de passe depuis `TEAMUP_RECETTE_*_PASSWORD` (`.env.recette.local` en local, Runtime Secret dashboard en cloud)
+3. Se connecter sur `/login` de l’URL en cours de smoke
+4. Ne **pas** utiliser Gmail perso, ni les alias `olivier.michalowicz+…@gmail.com`
 5. Ne **pas** réinitialiser les comptes **prod** du club (`sqyping-teamup` / `teamup.sqyping.fr`)
-6. Ne **pas** recopier le code de reset ni le mot de passe dans le chat ou le rapport
-7. Si Gmail est indisponible : demander à l’utilisateur de se connecter dans l’onglet, puis continuer
+6. Ne **pas** recopier le mot de passe dans le chat, les logs ou le rapport
+7. Si le secret manque : s’arrêter et demander à l’humain de le fournir hors chat ; ne pas basculer vers Gmail
 
 ## Cloud Agent (P0)
 
@@ -83,4 +83,4 @@ Un `npm run check` vert ne vaut pas smoke UI. Si le parcours métier n’a pas �
 - Hooks may restart the dev server after `check`/`push` — wait before health / browser
 - Prefer this skill over generic `verify-change` inside TeamUp
 - Staging smoke is part of ship/release, not optional « if I have time »
-- Cloud P0 : ne pas utiliser la connexion de recette Gmail ; les comptes dashboard arrivent en P1
+- Cloud : jamais Gmail perso ; login via comptes `@recette.teamup.test` et secrets dashboard

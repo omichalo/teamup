@@ -43,6 +43,8 @@
     "emulators:smoke": "bash scripts/emulators-smoke.sh",
     "emulators:seed": "tsx scripts/seed-firebase-emulators.ts",
     "emulators:seed:smoke": "bash scripts/emulators-seed-smoke.sh",
+    "recette:secrets": "tsx scripts/generate-staging-recette-secrets.ts",
+    "recette:provision": "tsx scripts/provision-staging-recette.ts",
     "prepare": "husky"
   },
   "dependencies": {
