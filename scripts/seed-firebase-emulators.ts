@@ -17,6 +17,7 @@ import {
   resolveEmulatorSeedProjectId,
   seedFirebaseEmulators,
 } from "../src/lib/firebase-emulator-seed";
+import { seedFirebaseEmulatorShop } from "../src/lib/firebase-emulator-seed-shop";
 
 dotenv.config({ path: ".env.local" });
 dotenv.config();
@@ -44,14 +45,16 @@ async function main(): Promise<void> {
     initializeApp({ projectId });
   }
 
+  const db = getFirestore();
   const result = await seedFirebaseEmulators({
     auth: getAuth(),
-    db: getFirestore(),
+    db,
     password: resolveEmulatorSeedPassword(),
   });
+  await seedFirebaseEmulatorShop({ db });
 
   console.log(
-    `Seed émulateur OK (${result.uids.length} comptes synthétiques, projet ${projectId}).`
+    `Seed émulateur OK (${result.uids.length} comptes synthétiques + boutique, projet ${projectId}).`
   );
 }
 

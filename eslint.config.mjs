@@ -22,6 +22,9 @@ const eslintConfig = [
       "scripts/**/*.js",
       ".history/**",
       "functions/lib/**",
+      "playwright-report/**",
+      "test-results/**",
+      "blob-report/**",
     ],
   },
 ];

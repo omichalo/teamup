@@ -11,6 +11,7 @@
 
 Suivre `teamup-verify-flow` section staging, depuis un navigateur y compris mobile.
 P0 n’automatise pas le login. P1.3 : comptes `@recette.teamup.test` + mots de passe dashboard / `.env.recette.local`. Pas de Gmail perso.
+P1.4 / P1.5 en local ou cloud : `npm run test:e2e` et `npm run test:rules` sur émulateurs, comptes `@emulator.teamup.test`.
 
 Provision staging (simulation puis `--apply`) :
 

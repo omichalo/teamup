@@ -18,6 +18,8 @@ Smoke P0 (sans login) : `bash scripts/cloud-agent-smoke.sh` — `/api/health`, `
 
 P1 seed émulateur (données synthétiques uniquement) : `npm run emulators` puis `npm run emulators:seed`. Les comptes live staging restent hors seed.
 
+P1 tests : `npm run test:rules` et `npm run test:e2e` (émulateurs + comptes `@emulator.teamup.test`, sans Gmail).
+
 Le hook `sessionStart` du dépôt **ne s’exécute pas** dans les Cloud Agents managés. Le serveur doit donc partir du terminal d’environnement, pas de `ensure-dev-server.sh`.
 
 ## Branche de travail vs Builds

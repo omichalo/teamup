@@ -74,7 +74,14 @@ Avec les émulateurs démarrés, charger les comptes **synthétiques** (aucun ad
 npm run emulators:seed
 ```
 
-Comptes : `admin|secretary|treasurer|coach|player@emulator.teamup.test`. Mot de passe fixture : `Emulator-TeamUp-1!` (surcharge possible via `TEAMUP_EMULATOR_SEED_PASSWORD`). Les emails sont déjà vérifiés. Ce seed refuse la prod, App Hosting, et toute écriture hors émulateur.
+Comptes : `admin|secretary|treasurer|coach|player@emulator.teamup.test`. Mot de passe fixture : `Emulator-TeamUp-1!` (surcharge possible via `TEAMUP_EMULATOR_SEED_PASSWORD`). Les emails sont déjà vérifiés. Le seed ouvre aussi la boutique émulateur avec l’article synthétique `Balle Émulateur`. Ce seed refuse la prod, App Hosting, et toute écriture hors émulateur.
+
+Tests associés :
+
+```bash
+npm run test:rules
+npm run test:e2e
+```
 
 `firebase-tools` récent exige **Java 21+**. Sur Mac : `brew install openjdk@21`, puis `java -version` doit afficher 21.
 

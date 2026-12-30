@@ -15,8 +15,10 @@
 | P1.1 emulators | merged staging | https://github.com/omichalo/teamup/pull/640 |
 | P1.1 follow-up | merged staging | https://github.com/omichalo/teamup/pull/641 |
 | P1.2 seed synthétique | merged staging | https://github.com/omichalo/teamup/pull/650 |
-| P1.3 comptes de recette | in progress | `@recette.teamup.test` + secrets dashboard, sans Gmail |
-| P1.4–P1.8 | not started | Playwright, rules, CI, skills, sink |
+| P1.3 comptes de recette | merged staging | https://github.com/omichalo/teamup/pull/651 |
+| P1.4 Playwright | in progress | login, rôles, panier, navigation desktop/mobile, traces |
+| P1.5 rules emulator | in progress | Firestore / Storage via `@firebase/rules-unit-testing` |
+| P1.6–P1.8 | not started | CI Playwright, skills, sink |
 | P2 | not started | |
 
 ## Console déjà faite
@@ -33,8 +35,10 @@
 - P1.1 : les émulateurs restent opt-in (`NEXT_PUBLIC_USE_FIREBASE_EMULATORS`). Le live `sqyping-teamup-dev` reste le défaut Mac / smoke P0.
 - P1.2 : le seed n’écrit que dans les émulateurs ; il ne bascule pas `npm run dev` hors live.
 - P1.3 : comptes live staging distincts du seed émulateur ; secrets dashboard déjà saisis.
+- P1.4 : Playwright tourne contre les émulateurs et le seed synthétique, pas contre staging live.
+- P1.5 : les tests de rules utilisent le projet `demo-teamup`, jamais la prod.
 
 ## Follow-ups
 
-- P1.3 : merge humain de la PR.
-- P1.4 Playwright ensuite.
+- P1.4 / P1.5 : ouvrir la PR vers `staging` (merge humain).
+- P1.6 ensuite : brancher Playwright en CI.

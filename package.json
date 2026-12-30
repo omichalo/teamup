@@ -43,6 +43,8 @@
     "emulators:smoke": "bash scripts/emulators-smoke.sh",
     "emulators:seed": "tsx scripts/seed-firebase-emulators.ts",
     "emulators:seed:smoke": "bash scripts/emulators-seed-smoke.sh",
+    "test:rules": "bash scripts/test-firebase-rules.sh",
+    "test:e2e": "bash scripts/playwright-e2e.sh",
     "recette:secrets": "tsx scripts/generate-staging-recette-secrets.ts",
     "recette:provision": "tsx scripts/provision-staging-recette.ts",
     "prepare": "husky"
@@ -88,6 +90,8 @@
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
+    "@firebase/rules-unit-testing": "^5.0.2",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4",
     "@testing-library/dom": "^10.4.1",
     "@testing-library/jest-dom": "^6.8.0",
