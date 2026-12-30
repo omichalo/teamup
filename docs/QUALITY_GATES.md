@@ -64,9 +64,26 @@ npm run emulators:smoke
 ```bash
 npm run emulators:seed:smoke
 ```
-- Démarre les émulateurs, seed les comptes synthétiques, vérifie le login Auth `emu-admin`
+- Démarre les émulateurs, seed les comptes synthétiques et la boutique, vérifie le login Auth `emu-admin`
 - Refuse le projet production
 - **Utilisation**: Après un changement du seed ou des émulateurs
+
+#### test:rules
+```bash
+npm run test:rules
+```
+- Lance les émulateurs Firestore / Storage sur le projet `demo-teamup`
+- Vérifie le moindre privilège des rules (lecture profil, escalade, collections Admin SDK, Storage fermé)
+- **Utilisation**: Après un changement de `firestore.rules` ou `storage.rules`
+
+#### test:e2e
+```bash
+npm run test:e2e
+```
+- Démarre émulateurs + seed synthétique + Next sur le port 3010
+- Playwright : login, rôles, panier, navigation desktop et mobile, traces en cas d’échec
+- Refuse le projet production ; n’utilise pas Gmail
+- **Utilisation**: Avant une PR qui touche l’auth, les rôles ou la boutique
 
 ## Règles Cursor et skills projet
 

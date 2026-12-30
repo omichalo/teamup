@@ -61,6 +61,10 @@ Localhost et staging partagent le projet Firebase `sqyping-teamup-dev`. Si le sm
 P0 cloud : `check` + `/api/health` + pages publiques (`/`, `/login`). Pas de login staging live, pas de Gmail perso.
 Un `npm run check` vert ne vaut pas smoke UI. Si le parcours métier n’a pas été joué : `UI: skip` avec la raison P0, jamais `OK`.
 
+## P1 — émulateurs
+
+`npm run test:rules` puis `npm run test:e2e` : login synthétique, rôles, panier, navigation. Pas de Gmail, pas de staging live pour ces deux commandes.
+
 ## Report
 
 ```

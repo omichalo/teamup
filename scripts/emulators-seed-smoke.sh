@@ -64,4 +64,14 @@ PROFILE=$(curl -sS \
 echo "$PROFILE" | grep -q 'admin@emulator.teamup.test'
 echo "$PROFILE" | grep -q '"stringValue": "admin"'
 
+SHOP_FLAG=$(curl -sS \
+  "http://127.0.0.1:8080/v1/projects/${PROJECT_ID}/databases/(default)/documents/featureFlags/equipmentShop" \
+  -H "Authorization: Bearer owner")
+echo "$SHOP_FLAG" | grep -q '"stringValue": "open"'
+
+PRODUCT=$(curl -sS \
+  "http://127.0.0.1:8080/v1/projects/${PROJECT_ID}/databases/(default)/documents/equipmentProducts/emu-balle-club" \
+  -H "Authorization: Bearer owner")
+echo "$PRODUCT" | grep -q 'Balle Émulateur'
+
 echo "Emulators seed smoke completed successfully"
