@@ -11,7 +11,7 @@ Ce guide couvre la configuration des workflows GitHub Actions du projet TeamUp (
 - Pull Request vers `staging` ou `main`
 - Push sur `staging` ou `main`
 
-**Actions** : lint, file-sizes, type-check, tests, build, détection TODO.
+**Actions** : lint, file-sizes, type-check, tests, build, détection TODO, rules émulateur, Playwright.
 
 **Variables** : pour les builds ciblant `staging`, les variables de dépôt `*_DEV` et `*_STAGING` sont **obligatoires**. La CI n’utilise pas les variables prod en repli. Si une variable staging manque, `scripts/assert-ci-staging-env.mjs` fait échouer le job.
 
@@ -108,12 +108,14 @@ Copier les valeurs du projet **sqyping-teamup-dev** (console Firebase ou `.env.l
 ### `staging`
 
 - Require PR before merging
-- Require status check : `check / check`
+- Require status check : `Lint, Type-check and Build`
+- Après P1.6 (humain, une fois la CI verte) : `Playwright, rules and emulators`, `Scan dependencies for vulnerabilities`, `Scan for secrets with TruffleHog`, `Scan for secrets with Gitleaks`
 
 ### `main`
 
 - Require PR before merging (depuis `staging` en release)
-- Require status check : `check / check`
+- Require status check : `Lint, Type-check and Build`
+- Après P1.6 (humain, une fois la CI verte) : `Playwright, rules and emulators`, `Scan dependencies for vulnerabilities`, `Scan for secrets with TruffleHog`, `Scan for secrets with Gitleaks`
 - Optionnel : GitHub Environment `production` avec reviewers
 
 ## Checklist

@@ -83,7 +83,9 @@ npm run test:rules
 npm run test:e2e
 ```
 
-`firebase-tools` récent exige **Java 21+**. Sur Mac : `brew install openjdk@21`, puis `java -version` doit afficher 21.
+Les émulateurs et le Cloud Agent capturent les mails (`sink`) et n’appellent pas Discord (`dry-run`). Staging / prod hébergés restent en envoi réel.
+
+Les émulateurs P1 utilisent **Java 21+** avec `firebase-tools` **15.38.1**. La CLI 16+ exige Java 25. Sur Mac : `brew install openjdk@21`, puis `java -version` doit afficher 21.
 
 ### Comptes de recette staging
 

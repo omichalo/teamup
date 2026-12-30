@@ -37,8 +37,10 @@ node -e '
   }
 '
 
-if ! command -v firebase >/dev/null 2>&1; then
-  sudo npm install -g firebase-tools
+# firebase-tools 16+ exige Java 25. Pin 15.38.1 tant que l’image reste en Java 21.
+firebase_version="$(firebase --version 2>/dev/null || true)"
+if [[ "$firebase_version" != "15.38.1" ]]; then
+  sudo npm install -g firebase-tools@15.38.1
 fi
 
 java_major="$(java -version 2>&1 | awk -F[\".] '/version/ {print $2; exit}')"

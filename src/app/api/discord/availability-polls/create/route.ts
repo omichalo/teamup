@@ -14,8 +14,11 @@ import {
   RATE_LIMIT_DISCORD_POLL_MUTATION_PER_UID,
 } from "@/lib/auth/rate-limit-http";
 import { isParisChampionshipIdEpreuve } from "@/lib/shared/epreuve-utils";
-
-const DISCORD_TOKEN = process.env.DISCORD_TOKEN;
+import {
+  discordApiFetch,
+  discordBotAuthHeaders,
+  hasDiscordBotConfig,
+} from "@/lib/discord/discord-api";
 
 /**
  * POST - Crée un sondage Discord de disponibilité
@@ -64,7 +67,7 @@ export async function POST(req: Request) {
     );
     if (pollRl) return pollRl;
 
-    if (!DISCORD_TOKEN) {
+    if (!hasDiscordBotConfig(false)) {
       return jsonNoStore(
         { success: false, error: "Configuration Discord manquante" },
         { status: 500 }
@@ -233,14 +236,11 @@ export async function POST(req: Request) {
     }
 
     // Envoyer le message Discord
-    const discordResponse = await fetch(
+    const discordResponse = await discordApiFetch(
       `https://discord.com/api/v10/channels/${targetChannelId}/messages`,
       {
         method: "POST",
-        headers: {
-          Authorization: `Bot ${DISCORD_TOKEN}`,
-          "Content-Type": "application/json",
-        },
+        headers: discordBotAuthHeaders(),
         body: JSON.stringify(message),
       }
     );

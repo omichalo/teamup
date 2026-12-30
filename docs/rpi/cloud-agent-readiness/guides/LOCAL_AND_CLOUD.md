@@ -2,7 +2,8 @@
 
 | Sujet | Mac | Cloud Agent |
 |-------|-----|-------------|
-| Start Next | hooks `sessionStart` / `npm run dev` | terminal `environment.json` |
+| Start Next | hooks `sessionStart` / `npm run dev` | terminal `cloud-agent-dev.sh` |
+| Mails / Discord | SMTP et bot live si secrets présents | sink + dry-run |
 | Env | `.env.local` | secrets dashboard |
 | MCP Firebase / Gmail | local | indisponible par défaut |
 | Skills user `~/.cursor/skills` | oui | non |

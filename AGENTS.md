@@ -27,6 +27,9 @@ Comment travailler efficacement avec Cursor sur ce repo.
 | `teamup-orchestrate-feature` | Gros chantier multi-couches |
 | `teamup-rpi` | Research → Plan → Implement documenté |
 | `teamup-cloud-agent` | Run Cloud Agent : partir de `staging`, preuves, PR, interdits prod |
+| `teamup-qa-agent` | Passe QA indépendante : rules, Playwright, smoke, compte rendu |
+| `teamup-security-agent` | Revue sécu : auth, rôles, rules, API, Stripe test, secrets |
+| `teamup-release-agent` | Prépare la release prod sans merger ni déployer |
 
 Skills Stripe : `.agents/skills/` (paiements / Connect).
 
@@ -34,7 +37,7 @@ Skills Stripe : `.agents/skills/` (paiements / Connect).
 
 Les Cloud Agents managés lisent `AGENTS.md`, `.cursor/rules/`, `.cursor/skills/` et `.cursor/environment.json`.
 Ils **ne** lisent **pas** `~/.cursor/mcp.json`, `~/.cursor/hooks.json`, ni le hook `sessionStart`.
-Le serveur Next doit partir du terminal d’environnement (`npm run dev`), pas du Mac.
+Le serveur Next doit partir du terminal d’environnement (`bash scripts/cloud-agent-dev.sh`), pas du Mac.
 Branche de travail : `staging`. Default GitHub : `main`. Détail : [`docs/rpi/cloud-agent-readiness/guides/ENVIRONMENTS.md`](docs/rpi/cloud-agent-readiness/guides/ENVIRONMENTS.md).
 Aucun agent de développement ne déploie la prod, n’utilise `sk_live`, ni ne merge sans autorisation humaine.
 

@@ -4,8 +4,12 @@ import { jsonNoStore } from "@/lib/http/cache-headers";
 import { cookies } from "next/headers";
 import { adminAuth } from "@/lib/firebase-admin";
 import { hasAnyRole, USER_ROLES, resolveRole } from "@/lib/auth/roles";
+import {
+  discordApiFetch,
+  discordBotAuthHeaders,
+  hasDiscordBotConfig,
+} from "@/lib/discord/discord-api";
 
-const DISCORD_TOKEN = process.env.DISCORD_TOKEN;
 const DISCORD_SERVER_ID = process.env.DISCORD_SERVER_ID;
 
 export async function GET() {
@@ -36,7 +40,7 @@ export async function GET() {
       );
     }
 
-    if (!DISCORD_TOKEN || !DISCORD_SERVER_ID) {
+    if (!hasDiscordBotConfig(true)) {
       return jsonNoStore(
         { success: false, error: "Configuration Discord manquante" },
         { status: 500 }
@@ -55,11 +59,8 @@ export async function GET() {
     do {
       const url = `https://discord.com/api/v10/guilds/${DISCORD_SERVER_ID}/members?limit=${limit}${after ? `&after=${after}` : ""}`;
 
-      const response: Response = await fetch(url, {
-        headers: {
-          Authorization: `Bot ${DISCORD_TOKEN}`,
-          "Content-Type": "application/json",
-        },
+      const response: Response = await discordApiFetch(url, {
+        headers: discordBotAuthHeaders(),
       });
 
       if (!response.ok) {

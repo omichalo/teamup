@@ -6,7 +6,7 @@
   "terminals": [
     {
       "name": "TeamUp dev",
-      "command": "npm run dev",
+      "command": "bash scripts/cloud-agent-dev.sh",
       "description": "Serveur Next.js TeamUp sur le port 3000"
     }
   ],

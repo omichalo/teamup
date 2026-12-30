@@ -22,6 +22,10 @@ need_tools() {
   if [[ -z "$java_major" || "$java_major" -lt 21 ]]; then
     return 0
   fi
+  firebase_version="$(firebase --version 2>/dev/null || true)"
+  if [[ "$firebase_version" != "15.38.1" ]]; then
+    return 0
+  fi
   return 1
 }
 
@@ -41,4 +45,6 @@ node -e '
 npm ci
 npm --prefix functions ci
 
-echo "cloud-agent-install: dépendances racine + functions OK"
+npx playwright install --with-deps chromium
+
+echo "cloud-agent-install: dépendances racine + functions + Playwright OK"

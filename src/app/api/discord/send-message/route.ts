@@ -10,6 +10,11 @@ import {
   RATE_LIMIT_DISCORD_PROXY_PER_UID,
 } from "@/lib/auth/rate-limit-http";
 import { hasAnyRole, resolveRole, USER_ROLES } from "@/lib/auth/roles";
+import {
+  discordApiFetch,
+  discordBotAuthHeaders,
+  hasDiscordBotConfig,
+} from "@/lib/discord/discord-api";
 
 const db = getFirestore();
 
@@ -22,15 +27,8 @@ export async function POST(req: Request) {
       );
     }
 
-    // Configuration du bot Discord (vérifier à l'intérieur de la fonction)
-    const DISCORD_TOKEN = process.env.DISCORD_TOKEN;
-    const DISCORD_SERVER_ID = process.env.DISCORD_SERVER_ID;
-
-    if (!DISCORD_TOKEN || !DISCORD_SERVER_ID) {
-      console.error("[Discord] Variables d'environnement manquantes:", {
-        hasToken: !!DISCORD_TOKEN,
-        hasServerId: !!DISCORD_SERVER_ID,
-      });
+    if (!hasDiscordBotConfig(true)) {
+      console.error("[Discord] Variables d'environnement manquantes");
       return jsonNoStore(
         {
           success: false,
@@ -109,14 +107,11 @@ export async function POST(req: Request) {
     }
 
     // Envoyer le message via le bot Discord
-    const response = await fetch(
+    const response = await discordApiFetch(
       `https://discord.com/api/v10/channels/${channelId}/messages`,
       {
         method: "POST",
-        headers: {
-          Authorization: `Bot ${DISCORD_TOKEN}`,
-          "Content-Type": "application/json",
-        },
+        headers: discordBotAuthHeaders(),
         body: JSON.stringify({
           content: finalContent,
           allowed_mentions: {

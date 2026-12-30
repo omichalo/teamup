@@ -11,7 +11,7 @@ Le schéma officiel reste [environment.schema.json](https://www.cursor.com/schem
 | Build `baseInstall` | `scripts/cloud-agent-base-install.sh` | Node ≥ 22.12, Java ≥ 21, `jq`, `lsof`, Firebase CLI |
 | Build `install` | `scripts/cloud-agent-install.sh` | Réinstalle l’outillage si besoin, puis `npm ci` racine + `functions` |
 | Start | `scripts/cloud-agent-start.sh` | Contrôle outils ; exige un projet Firebase non prod |
-| Terminal | `npm run dev` | Serveur Next sur le port 3000 |
+| Terminal | `bash scripts/cloud-agent-dev.sh` | Serveur Next sur le port 3000, mail sink + Discord dry-run |
 | Clone | `singleBranch: false` | Permet de récupérer `staging` et les branches feature |
 
 Smoke P0 (sans login) : `bash scripts/cloud-agent-smoke.sh` — `/api/health`, `/`, `/login`.
@@ -19,6 +19,8 @@ Smoke P0 (sans login) : `bash scripts/cloud-agent-smoke.sh` — `/api/health`, `
 P1 seed émulateur (données synthétiques uniquement) : `npm run emulators` puis `npm run emulators:seed`. Les comptes live staging restent hors seed.
 
 P1 tests : `npm run test:rules` et `npm run test:e2e` (émulateurs + comptes `@emulator.teamup.test`, sans Gmail).
+
+P1.8 : un Cloud Agent n’envoie ni mail SMTP ni message Discord réel (`TEAMUP_MAIL_MODE=sink`, `TEAMUP_DISCORD_MODE=dry-run`). Si le dashboard lance encore `npm run dev`, poser aussi `TEAMUP_CLOUD_AGENT=true`.
 
 Le hook `sessionStart` du dépôt **ne s’exécute pas** dans les Cloud Agents managés. Le serveur doit donc partir du terminal d’environnement, pas de `ensure-dev-server.sh`.
 
