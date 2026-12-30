@@ -10,7 +10,15 @@
 ## Après merge staging (humain)
 
 Suivre `teamup-verify-flow` section staging, depuis un navigateur y compris mobile.
-P0 n’automatise pas le login. Les comptes de recette dashboard sont P1.
+P0 n’automatise pas le login. P1.3 : comptes `@recette.teamup.test` + mots de passe dashboard / `.env.recette.local`. Pas de Gmail perso.
+
+Provision staging (simulation puis `--apply`) :
+
+```bash
+npm run recette:secrets
+npm run recette:provision
+npm run recette:provision -- --apply
+```
 
 ## Production
 

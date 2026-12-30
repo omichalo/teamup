@@ -41,4 +41,8 @@ Publiques : `NEXT_PUBLIC_FIREBASE_*` (projet `sqyping-teamup-dev`), `NEXT_PUBLIC
 Serveur : `APP_URL`, `CSRF_SECRET`.  
 Admin local : credentials **dev** uniquement.
 
+Comptes de recette P1.3 (Runtime Secrets, jamais Gmail perso) :
+`TEAMUP_RECETTE_ADMIN_PASSWORD`, `TEAMUP_RECETTE_SECRETARY_PASSWORD`, `TEAMUP_RECETTE_TREASURER_PASSWORD`, `TEAMUP_RECETTE_COACH_PASSWORD`, `TEAMUP_RECETTE_PLAYER_PASSWORD`.
+Emails : `admin|secretary|treasurer|coach|player@recette.teamup.test`.
+
 Ne pas copier `.env.local` du Mac dans un snapshot. Ne jamais injecter `sqyping-teamup` ni une clé Stripe `sk_live`.

@@ -5,6 +5,7 @@
 - [ ] Base branch = `staging` ; default GitHub reste `main`
 - [ ] Update stale builds activé
 - [ ] Secrets : projet `sqyping-teamup-dev`, `sk_test`, CSRF de dev ; aucun secret prod
+- [ ] P1.3 : Runtime Secrets `TEAMUP_RECETTE_*_PASSWORD` présents ; pas de Gmail perso
 - [ ] MCP Firebase cloud absent ou staging-only
 - [ ] Premier run : install, `node -v`, `check`, smoke P0, PR vers `staging`
 - [ ] Aucun merge automatique
