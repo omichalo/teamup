@@ -26,7 +26,7 @@ Ces étapes ne peuvent pas être faites depuis le dépôt seul.
 1. Settings → Variables : `*_DEV` / `*_STAGING` — **fait**.
 2. Vérifier Environments : aucun aujourd’hui ; optionnel `production` plus tard.
 3. `staging` : PR + CI obligatoires, 0 approbation GitHub — **fait**. `main` inchangé dans ce lot.
-4. Décider plus tard : rendre `Security Scan` requis.
+4. P1.6 : après CI verte du lot, rendre requis `Scan dependencies for vulnerabilities`, TruffleHog, Gitleaks, et `Playwright, rules and emulators`. Ne pas le faire tant que le scan functions est rouge.
 5. Ne pas coller de clé prod dans les variables de PR staging.
 
 ## Firebase / Google Cloud

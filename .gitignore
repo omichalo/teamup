@@ -104,6 +104,9 @@ Thumbs.db
 .history/
 **/.history/
 
+# Mail sink local (émulateurs / Cloud Agent)
+.mail-sink/
+
 # Security scan reports
 gitleaks-report.json
 trufflehog-report.json

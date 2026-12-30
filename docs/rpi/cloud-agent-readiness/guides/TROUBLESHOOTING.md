@@ -3,7 +3,8 @@
 | Symptôme | Cause probable | Action |
 |----------|----------------|--------|
 | Node trop ancien | `baseInstall` non joué | `bash scripts/cloud-agent-install.sh` |
-| `/api/health` down | `sessionStart` absent | `npm run dev` puis smoke |
+| `/api/health` down | `sessionStart` absent | `bash scripts/cloud-agent-dev.sh` puis smoke |
+| Mail / Discord réel depuis un agent | terminal `npm run dev` sans isolation | `cloud-agent-dev.sh` ou `TEAMUP_CLOUD_AGENT=true` |
 | Start refuse le projet | secret manquant ou prod | injecter `sqyping-teamup-dev`, relancer l’agent |
 | Agent part de `main` | base branch / startingRef | choisir `staging` |
 | Config ignorée | `environment.json location` ≠ fichier repo | pointer le dashboard vers `.cursor/environment.json` |

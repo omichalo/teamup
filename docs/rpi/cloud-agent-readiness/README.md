@@ -1,6 +1,6 @@
 # RPI — Cloud Agent Readiness
 
-P0 livré. P1 en cours (émulateurs, seed, recette, Playwright, rules). Pas de mise en production. Les PRs ciblent `staging` et attendent la CI. Le merge reste humain.
+P0 livré. P1 en cours (CI Playwright, skills, sink mail/Discord). Pas de mise en production. Les PRs ciblent `staging` et attendent la CI. Le merge reste humain.
 
 | Doc | Contenu |
 |-----|---------|
@@ -13,6 +13,7 @@ P0 livré. P1 en cours (émulateurs, seed, recette, Playwright, rules). Pas de m
 | [guides/ENVIRONMENTS.md](./guides/ENVIRONMENTS.md) | Local, cloud, staging, prod |
 | [guides/SECRETS.md](./guides/SECRETS.md) | Gestion des secrets cloud |
 | [guides/USAGE.md](./guides/USAGE.md) | Lancer un Cloud Agent |
+| [guides/PROMPTS.md](./guides/PROMPTS.md) | Prompts développeur, QA, sécu, release |
 | [guides/LOCAL_AND_CLOUD.md](./guides/LOCAL_AND_CLOUD.md) | Compatibilité Mac / cloud |
 | [guides/TESTS.md](./guides/TESTS.md) | Stratégie de tests |
 | [guides/RECETTE.md](./guides/RECETTE.md) | Recette P0 / staging |

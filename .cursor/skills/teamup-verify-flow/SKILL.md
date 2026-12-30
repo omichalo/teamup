@@ -57,7 +57,7 @@ Localhost et staging partagent le projet Firebase `sqyping-teamup-dev`. Si le sm
 
 ## Cloud Agent (P0)
 
-`sessionStart` ne démarre pas Next. Utiliser le terminal d’environnement ou `npm run dev`, puis `bash scripts/cloud-agent-smoke.sh`.
+`sessionStart` ne démarre pas Next. Utiliser le terminal d’environnement ou `bash scripts/cloud-agent-dev.sh`, puis `bash scripts/cloud-agent-smoke.sh`.
 P0 cloud : `check` + `/api/health` + pages publiques (`/`, `/login`). Pas de login staging live, pas de Gmail perso.
 Un `npm run check` vert ne vaut pas smoke UI. Si le parcours métier n’a pas été joué : `UI: skip` avec la raison P0, jamais `OK`.
 

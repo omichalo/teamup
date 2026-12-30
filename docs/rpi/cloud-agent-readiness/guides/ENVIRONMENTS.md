@@ -12,8 +12,9 @@
 - Fichier : `.cursor/environment.json`.
 - VM Ubuntu, Node ≥ 22.12, `npm ci` racine + functions.
 - Secrets dashboard staging / public uniquement.
-- App dans la VM, port 3000 forwardé.
+- App dans la VM, port 3000 forwardé (`bash scripts/cloud-agent-dev.sh`).
 - Smoke : `bash scripts/cloud-agent-smoke.sh`.
+- Mails / Discord : sink + dry-run.
 
 ## Staging hébergé
 

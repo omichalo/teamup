@@ -1,6 +1,6 @@
 # Plan — cloud-agent-readiness
 
-Phase actuelle : **P1 industrialisation**. P0 livré (console + smoke cloud). Arbitrages P0 tranchés le 2026-12-26.
+Phase actuelle : **P1 industrialisation** (P1.6–P1.8). P0 livré. P1.1–P1.5 mergés sur staging. Arbitrages P0 tranchés le 2026-12-26.
 
 ## Architecture cible
 

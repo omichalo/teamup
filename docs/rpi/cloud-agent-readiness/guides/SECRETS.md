@@ -6,6 +6,7 @@ Inventaire (noms seulement) : [../research/SECRETS_INVENTORY.md](../research/SEC
 
 - Ne jamais coller les secrets Mac dans le dashboard sans inventaire et rotation.
 - Cloud P0 : pas de prod, pas de `sk_live`, pas de SMTP/Discord prod.
+- Cloud P1.8 : même si un secret SMTP/Discord staging était ajouté, le runtime agent reste en sink / dry-run.
 - Runtime Secret pour le sensible ; Environment Variable pour URLs publiques.
 - Un secret ajouté après le start d’un agent n’est pas pris en compte : relancer l’agent.
 - Les captures, vidéos et PRs ne doivent contenir aucune valeur secrète.

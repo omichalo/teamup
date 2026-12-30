@@ -16,9 +16,11 @@
 | P1.1 follow-up | merged staging | https://github.com/omichalo/teamup/pull/641 |
 | P1.2 seed synthétique | merged staging | https://github.com/omichalo/teamup/pull/650 |
 | P1.3 comptes de recette | merged staging | https://github.com/omichalo/teamup/pull/651 |
-| P1.4 Playwright | in progress | login, rôles, panier, navigation desktop/mobile, traces |
-| P1.5 rules emulator | in progress | Firestore / Storage via `@firebase/rules-unit-testing` |
-| P1.6–P1.8 | not started | CI Playwright, skills, sink |
+| P1.4 Playwright | merged staging | https://github.com/omichalo/teamup/pull/652 |
+| P1.5 rules emulator | merged staging | https://github.com/omichalo/teamup/pull/652 |
+| P1.6 CI Playwright + scan | in progress | job émulateurs ; minimatch functions ; checks requis = console après CI verte |
+| P1.7 skills QA / sécu / release | in progress | skills + prompts |
+| P1.8 SMTP sink / Discord dry-run | in progress | isolation émulateur et Cloud Agent |
 | P2 | not started | |
 
 ## Console déjà faite
@@ -37,8 +39,11 @@
 - P1.3 : comptes live staging distincts du seed émulateur ; secrets dashboard déjà saisis.
 - P1.4 : Playwright tourne contre les émulateurs et le seed synthétique, pas contre staging live.
 - P1.5 : les tests de rules utilisent le projet `demo-teamup`, jamais la prod.
+- P1.6 : rendre les checks sécu / Playwright requis reste une action GitHub humaine, après CI verte.
+- P1.8 : staging / prod App Hosting restent en SMTP et Discord live.
 
 ## Follow-ups
 
-- P1.4 / P1.5 : ouvrir la PR vers `staging` (merge humain).
-- P1.6 ensuite : brancher Playwright en CI.
+- Ouvrir la PR P1.6–P1.8 vers `staging` (merge humain).
+- Après CI verte : checks requis GitHub.
+- Si le dashboard Cloud Agent ignore encore le fichier repo : terminal `cloud-agent-dev.sh` ou variables `TEAMUP_CLOUD_AGENT` / sink / dry-run.

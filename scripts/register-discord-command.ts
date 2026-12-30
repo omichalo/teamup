@@ -76,6 +76,18 @@ if (process.env.DISCORD_SERVER_ID) {
   );
 }
 
+const discordMode = process.env.TEAMUP_DISCORD_MODE?.trim().toLowerCase();
+const isolatedDiscord =
+  discordMode === "dry-run" ||
+  process.env.TEAMUP_CLOUD_AGENT === "true" ||
+  process.env.NEXT_PUBLIC_USE_FIREBASE_EMULATORS === "true";
+if (isolatedDiscord) {
+  console.log(
+    "Discord dry-run : aucune commande n'est enregistrée sur un serveur réel."
+  );
+  process.exit(0);
+}
+
 // Vérifier les variables d'environnement requises
 if (!DISCORD_TOKEN) {
   console.error("\n❌ Erreur: DISCORD_TOKEN n'est pas défini");

@@ -106,6 +106,7 @@ La CI GitHub Actions exécute automatiquement:
 7. **Build**: Compile l'application Next.js (**inclut ESLint** comme ci-dessus, doublon acceptable pour une détection précoce dans les logs de job)
 8. **TODO Check**: Vérifie qu'il n'y a pas de TODO dans le code
 9. **Security Audit**: Audit npm des dépendances de production (`npm audit --omit=dev --audit-level=moderate`) — **bloquant** sur échec (job CI `Security Audit` et workflow security-scan). Un rapport full (incl. devDependencies) est exporté en artifact pour les advisories sans patch upstream.
+10. **Playwright, rules and emulators**: `npm run test:rules` puis `npm run test:e2e` sur Java 21, émulateurs, seed synthétique, mail sink. Artefacts Playwright en cas d’échec.
 
 Le déploiement App Hosting (staging / prod) est déclenché par Firebase au merge sur `staging` ou `main` (option C). La CI GitHub ne déploie pas l’application.
 

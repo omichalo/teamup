@@ -1,8 +1,11 @@
 import { getFirestoreAdmin, initializeFirebaseAdmin } from "@/lib/firebase-admin";
 import { DiscordPollServiceAdmin } from "@/lib/services/discord-poll-service-admin";
 import type { SelectMenuOption } from "./poll-interactions-types";
-
-const DISCORD_TOKEN = process.env.DISCORD_TOKEN;
+import {
+  discordApiFetch,
+  discordBotAuthHeaders,
+  hasDiscordBotConfig,
+} from "@/lib/discord/discord-api";
 
 export async function updateEphemeralMessage(
   applicationId: string,
@@ -24,7 +27,7 @@ export async function updateEphemeralMessage(
     }>;
   }>
 ): Promise<void> {
-  if (!DISCORD_TOKEN) {
+  if (!hasDiscordBotConfig(false)) {
     console.warn(
       "[Discord Poll] DISCORD_TOKEN non configuré, impossible de mettre à jour le message"
     );
@@ -32,14 +35,11 @@ export async function updateEphemeralMessage(
   }
 
   try {
-    const response = await fetch(
+    const response = await discordApiFetch(
       `https://discord.com/api/v10/webhooks/${applicationId}/${interactionToken}/messages/@original`,
       {
         method: "PATCH",
-        headers: {
-          Authorization: `Bot ${DISCORD_TOKEN}`,
-          "Content-Type": "application/json",
-        },
+        headers: discordBotAuthHeaders(),
         body: JSON.stringify({
           content,
           components,

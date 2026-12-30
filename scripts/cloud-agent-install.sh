@@ -41,4 +41,6 @@ node -e '
 npm ci
 npm --prefix functions ci
 
-echo "cloud-agent-install: dépendances racine + functions OK"
+npx playwright install --with-deps chromium
+
+echo "cloud-agent-install: dépendances racine + functions + Playwright OK"

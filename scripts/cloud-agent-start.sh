@@ -22,4 +22,8 @@ if [[ "$project_id" == "sqyping-teamup" ]]; then
   exit 1
 fi
 
-echo "cloud-agent-start: node $(node -v) projet ${project_id} prêt"
+export TEAMUP_CLOUD_AGENT=true
+export TEAMUP_MAIL_MODE="${TEAMUP_MAIL_MODE:-sink}"
+export TEAMUP_DISCORD_MODE="${TEAMUP_DISCORD_MODE:-dry-run}"
+
+echo "cloud-agent-start: node $(node -v) projet ${project_id} prêt (mail sink, Discord dry-run)"

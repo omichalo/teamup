@@ -65,6 +65,10 @@ export NEXT_PUBLIC_FIREBASE_PROJECT_ID="$PROJECT_ID"
 export NEXT_PUBLIC_APP_URL="$BASE_URL"
 export APP_URL="$BASE_URL"
 export PLAYWRIGHT_BASE_URL="$BASE_URL"
+export TEAMUP_MAIL_MODE=sink
+export TEAMUP_DISCORD_MODE=dry-run
+export TEAMUP_MAIL_SINK_DIR="${TEAMUP_MAIL_SINK_DIR:-/tmp/teamup-mail-sink}"
+export CSRF_SECRET="${CSRF_SECRET:-[REDACTED]}"
 
 npx tsx scripts/seed-firebase-emulators.ts
 

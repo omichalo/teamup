@@ -83,6 +83,8 @@ npm run test:rules
 npm run test:e2e
 ```
 
+Les émulateurs et le Cloud Agent capturent les mails (`sink`) et n’appellent pas Discord (`dry-run`). Staging / prod hébergés restent en envoi réel.
+
 `firebase-tools` récent exige **Java 21+**. Sur Mac : `brew install openjdk@21`, puis `java -version` doit afficher 21.
 
 ### Comptes de recette staging

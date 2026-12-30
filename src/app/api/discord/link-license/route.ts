@@ -9,6 +9,11 @@ import {
 } from "@/lib/players/resolve-player-doc";
 import { FieldValue } from "firebase-admin/firestore";
 import { secureCompareBearer } from "@/lib/auth/secure-compare";
+import {
+  discordApiFetch,
+  discordBotAuthHeaders,
+  hasDiscordBotConfig,
+} from "@/lib/discord/discord-api";
 
 const DISCORD_LICENSE_CHANNEL_ID = process.env.DISCORD_LICENSE_CHANNEL_ID;
 const DISCORD_WEBHOOK_SECRET = process.env.DISCORD_WEBHOOK_SECRET;
@@ -180,18 +185,14 @@ async function sendDiscordErrorMessage(
   errorMessage: string
 ): Promise<void> {
   try {
-    const DISCORD_TOKEN = process.env.DISCORD_TOKEN;
-    if (!DISCORD_TOKEN) {
+    if (!hasDiscordBotConfig(false)) {
       console.error("[Discord Link License] DISCORD_TOKEN non configuré, impossible d'envoyer le message d'erreur");
       return;
     }
 
-    await fetch(`https://discord.com/api/v10/channels/${channelId}/messages`, {
+    await discordApiFetch(`https://discord.com/api/v10/channels/${channelId}/messages`, {
       method: "POST",
-      headers: {
-        Authorization: `Bot ${DISCORD_TOKEN}`,
-        "Content-Type": "application/json",
-      },
+      headers: discordBotAuthHeaders(),
       body: JSON.stringify({
         content: errorMessage,
         message_reference: {
@@ -213,18 +214,14 @@ async function sendDiscordSuccessMessage(
   successMessage: string
 ): Promise<void> {
   try {
-    const DISCORD_TOKEN = process.env.DISCORD_TOKEN;
-    if (!DISCORD_TOKEN) {
+    if (!hasDiscordBotConfig(false)) {
       console.error("[Discord Link License] DISCORD_TOKEN non configuré, impossible d'envoyer le message de succès");
       return;
     }
 
-    await fetch(`https://discord.com/api/v10/channels/${channelId}/messages`, {
+    await discordApiFetch(`https://discord.com/api/v10/channels/${channelId}/messages`, {
       method: "POST",
-      headers: {
-        Authorization: `Bot ${DISCORD_TOKEN}`,
-        "Content-Type": "application/json",
-      },
+      headers: discordBotAuthHeaders(),
       body: JSON.stringify({
         content: successMessage,
         message_reference: {

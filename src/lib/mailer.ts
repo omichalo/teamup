@@ -1,4 +1,6 @@
 import { SQYPING_EMAIL_APP_NAME } from "@/lib/email/brand";
+import { writeMailSink } from "@/lib/mail-sink";
+import { resolveMailOutboundMode } from "@/lib/outbound-safety";
 import * as nodemailer from "nodemailer";
 import type { Attachment } from "nodemailer";
 
@@ -20,6 +22,12 @@ function getEnv(name: string, fallback?: string): string {
 }
 
 export async function sendMail(options: MailOptions): Promise<void> {
+  if (resolveMailOutboundMode() === "sink") {
+    writeMailSink(options);
+    console.info("[mail-sink] message capturé, aucun envoi SMTP");
+    return;
+  }
+
   const host = getEnv("SMTP_HOST");
   const port = Number(getEnv("SMTP_PORT", "587"));
   const user = getEnv("SMTP_USER");
@@ -49,5 +57,3 @@ export async function sendMail(options: MailOptions): Promise<void> {
     attachments: options.attachments,
   });
 }
-
-
