@@ -68,6 +68,14 @@ NEXT_PUBLIC_USE_FIREBASE_EMULATORS=true
 
 Les hôtes par défaut sont `127.0.0.1:9099` (Auth), `:8080` (Firestore), `:9199` (Storage). Ce mode est refusé si le projet est `sqyping-teamup` ou si `FIREBASE_WEBAPP_CONFIG` est présent (App Hosting).
 
+Avec les émulateurs démarrés, charger les comptes **synthétiques** (aucun adhérent réel) :
+
+```bash
+npm run emulators:seed
+```
+
+Comptes : `admin|secretary|treasurer|coach|player@emulator.teamup.test`. Mot de passe fixture : `Emulator-TeamUp-1!` (surcharge possible via `TEAMUP_EMULATOR_SEED_PASSWORD`). Les emails sont déjà vérifiés. Ce seed refuse la prod, App Hosting, et toute écriture hors émulateur.
+
 `firebase-tools` récent exige **Java 21+**. Sur Mac : `brew install openjdk@21`, puis `java -version` doit afficher 21.
 
 ### `.firebaserc`

@@ -41,6 +41,8 @@
     "smoke:web": "bash scripts/smoke-web.sh",
     "emulators": "firebase emulators:start --only auth,firestore,storage,functions",
     "emulators:smoke": "bash scripts/emulators-smoke.sh",
+    "emulators:seed": "tsx scripts/seed-firebase-emulators.ts",
+    "emulators:seed:smoke": "bash scripts/emulators-seed-smoke.sh",
     "prepare": "husky"
   },
   "dependencies": {
