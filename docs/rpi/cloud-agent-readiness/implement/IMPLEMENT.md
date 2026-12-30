@@ -40,6 +40,7 @@
 - P1.4 : Playwright tourne contre les émulateurs et le seed synthétique, pas contre staging live.
 - P1.5 : les tests de rules utilisent le projet `demo-teamup`, jamais la prod.
 - P1.6 : rendre les checks sécu / Playwright requis reste une action GitHub humaine, après CI verte.
+- P1.6 : la CI pin `firebase-tools@15.38.1` ; la CLI 16+ exige Java 25, alors que P1 reste sur Java 21.
 - P1.8 : staging / prod App Hosting restent en SMTP et Discord live.
 
 ## Follow-ups

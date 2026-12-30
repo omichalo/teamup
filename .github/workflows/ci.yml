@@ -155,7 +155,8 @@ jobs:
           echo "CI émulateur projet=$NEXT_PUBLIC_FIREBASE_PROJECT_ID"
 
       - name: Install Firebase CLI
-        run: npm install -g firebase-tools
+        # firebase-tools 16+ exige Java 25. Les émulateurs P1 restent sur Java 21.
+        run: npm install -g firebase-tools@15.38.1
 
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium

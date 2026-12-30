@@ -10,4 +10,5 @@
 | Config ignorée | `environment.json location` ≠ fichier repo | pointer le dashboard vers `.cursor/environment.json` |
 | Snapshot obsolète | stale builds off | Update stale builds, seuil 0 |
 | CI staging rouge | vars `*_DEV` manquantes | GitHub Variables, pas les secrets Mac |
+| Émulateurs : Java 25 requis | `firebase-tools` 16+ installé | réinstaller `firebase-tools@15.38.1` (Java 21) |
 | MCP Firebase absent | config Mac | ne pas copier `~/.cursor/mcp.json` ; P1 identité staging |
