@@ -6,6 +6,7 @@
 | Qualité | chaque PR | lint, types, file-sizes, page titles, build |
 | Smoke P0 | Cloud Agent | health + `/` + `/login` |
 | Staging hébergé | après merge | recette humaine du parcours |
+| Seed émulateur | P1.2 | `npm run emulators:seed:smoke` — comptes synthétiques, login Auth |
 | Recette P1.3 | login staging | comptes `@recette.teamup.test`, secrets dashboard, sans Gmail |
 | Playwright / émulateurs / rules | P1 | login, rôles, panier, autorisations négatives |
 

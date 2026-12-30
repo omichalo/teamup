@@ -60,6 +60,14 @@ npm run emulators:smoke
 - Arrête les emulators
 - **Utilisation**: Avant de déployer des Functions
 
+#### emulators:seed:smoke
+```bash
+npm run emulators:seed:smoke
+```
+- Démarre les émulateurs, seed les comptes synthétiques, vérifie le login Auth `emu-admin`
+- Refuse le projet production
+- **Utilisation**: Après un changement du seed ou des émulateurs
+
 ## Règles Cursor et skills projet
 
 - **Règles modulaires** : `.cursor/rules/*.mdc` contiennent le détail des standards (frontmatter `alwaysApply: true` sauf `99-legacy`). C’est la **source de vérité**.
